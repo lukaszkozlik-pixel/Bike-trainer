@@ -8,7 +8,7 @@ const state = {
   lastCommand: null, lastCommandAt: 0, lastSpeed: null, lastPower: null, lastCadence: null,
   lastSpeedAt: 0, lastPositionAt: 0, startedAt: null, elapsedBase: 0, timer: null,
   controlGranted: false, supportedInclinationRange: null, ftmsFeatures: null, controlMode: null, hrDevice: null, hrServer: null, hrCharacteristic: null, hrBpm: null, map: null, routeLayer: null, positionMarker: null, followMap: true, lastFollowPanAt: 0,
-  elevationSource: "GPX", routeName: "", db: null, cpWaiter: null, lastControlError: ""
+  elevationSource: "GPX", routeName: "", db: null, cpWaiter: null, lastControlError: "", performanceHistory: []
 };
 const FTMS = {service:0x1826, feature:0x2acc, indoorBikeData:0x2ad2, fitnessMachineControlPoint:0x2ad9, supportedInclinationRange:0x2ad5};
 const HEART_RATE = {service:0x180d, measurement:0x2a37};
@@ -87,7 +87,7 @@ async function connectHeartRate(){
     if(state.hrDevice?.gatt?.connected){try{state.hrDevice.gatt.disconnect();}catch(_){}}
     state.hrDevice=device;
     device.addEventListener("gattserverdisconnected",()=>{
-      state.hrCharacteristic=null;state.hrBpm=null;state.hrServer=null;updateHeartRateUI();
+      state.hrCharacteristic=null;state.hrBpm=null;state.hrServer=null;updateHeartRateUI();recordPerformanceSample();
     });
     state.hrServer=await device.gatt.connect();
     const service=await state.hrServer.getPrimaryService(HEART_RATE.service);
@@ -112,7 +112,48 @@ function readHeartRate(event){
   const flags=d.getUint8(0);
   state.hrBpm=(flags&0x01)?d.getUint16(1,true):d.getUint8(1);
   updateHeartRateUI();
+  recordPerformanceSample();
 }
+const PERFORMANCE_WINDOW_SECONDS = 300; // pokazuj ostatnie 5 minut, zachowując historię całej jazdy
+function recordPerformanceSample(){
+  if(!state.running)return;
+  const connected=!!(state.hrDevice?.gatt?.connected&&state.hrCharacteristic);
+  const t=getElapsed();
+  const last=state.performanceHistory[state.performanceHistory.length-1];
+  const sample={t,power:Number.isFinite(state.lastPower)?state.lastPower:null,hr:connected&&Number.isFinite(state.hrBpm)?state.hrBpm:null};
+  if(last&&t-last.t<0.08){state.performanceHistory[state.performanceHistory.length-1]=sample;}
+  else state.performanceHistory.push(sample);
+  // Ochrona pamięci: nawet przy bardzo długim treningu zachowujemy kilka godzin danych.
+  if(state.performanceHistory.length>22000)state.performanceHistory.splice(0,state.performanceHistory.length-22000);
+  drawPerformanceChart();
+}
+function drawPerformanceChart(){
+  const canvas=$("performanceChart");if(!canvas)return;
+  const ctx=canvas.getContext("2d"),w=canvas.clientWidth||320,h=Math.max(70,canvas.clientHeight||112),dpr=window.devicePixelRatio||1;
+  canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+  const now=getElapsed(),start=Math.max(0,now-PERFORMANCE_WINDOW_SECONDS),span=Math.max(1,now-start),visible=state.performanceHistory.filter(s=>s.t>=start&&s.t<=now+0.1);
+  const connected=!!(state.hrDevice?.gatt?.connected&&state.hrCharacteristic);
+  $("chartPowerValue").textContent=Number.isFinite(state.lastPower)?`${state.lastPower} W`:"— W";
+  $("chartHeartValue").textContent=connected&&Number.isFinite(state.hrBpm)?`${state.hrBpm} bpm`:"— bpm";
+  const left=34,right=w-8,top=5,bottom=h-17,plotW=Math.max(1,right-left),plotH=Math.max(1,bottom-top),gap=8,bandH=(plotH-gap)/2;
+  const powerTop=top,powerBottom=top+bandH,hrTop=powerBottom+gap,hrBottom=bottom;
+  ctx.font="10px system-ui";ctx.textBaseline="middle";
+  const maxPower=Math.max(200,Math.ceil(Math.max(0,...visible.map(s=>s.power??0))/100)*100);
+  // Siatka i opisy osi: moc ma własną skalę w górnym paśmie, tętno w dolnym.
+  ctx.strokeStyle="#ffffff18";ctx.lineWidth=1;
+  for(let i=0;i<=2;i++){const y=powerTop+bandH*i/2;ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(right,y);ctx.stroke();}
+  for(let i=0;i<=2;i++){const y=hrTop+bandH*i/2;ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(right,y);ctx.stroke();}
+  ctx.fillStyle="#56d39b";ctx.textAlign="left";ctx.fillText(String(maxPower),2,powerTop+5);ctx.fillText("W",4,powerBottom-4);
+  ctx.fillStyle="#ff8292";ctx.fillText("200",2,hrTop+5);ctx.fillText("40",7,hrBottom-4);ctx.fillText("bpm",2,hrTop+bandH/2);
+  const xAt=t=>left+Math.max(0,Math.min(1,(t-start)/span))*plotW;
+  const drawSeries=(key,color,yAt)=>{let begun=false;ctx.strokeStyle=color;ctx.lineWidth=2;ctx.lineJoin="round";ctx.lineCap="round";ctx.beginPath();for(const sample of visible){const value=sample[key];if(!Number.isFinite(value)){begun=false;continue;}const x=xAt(sample.t),y=yAt(value);if(!begun){ctx.moveTo(x,y);begun=true;}else ctx.lineTo(x,y);}ctx.stroke();};
+  drawSeries("power", "#56d39b",v=>powerBottom-(Math.max(0,Math.min(maxPower,v))/maxPower)*(bandH-4)-2);
+  drawSeries("hr", "#ff8292",v=>hrBottom-(Math.max(40,Math.min(200,v))-40)/160*(bandH-4)-2);
+  ctx.fillStyle="#9aabb8";ctx.textAlign="center";ctx.textBaseline="top";
+  for(let i=0;i<=4;i++){const x=left+plotW*i/4,elapsed=start+span*i/4;ctx.fillText(now>=PERFORMANCE_WINDOW_SECONDS?(i===4?"teraz":`-${4-i}m`):formatTime(elapsed),x,h-13);}
+  if(!visible.length){ctx.fillStyle="#9aabb8";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("Wykres pojawi się po rozpoczęciu treningu",(left+right)/2,(top+bottom)/2);}
+}
+
 function toggleRideMode(){
   const active=document.body.classList.contains("ride-mode");
   if(active){
@@ -168,7 +209,7 @@ function openDB(){return new Promise((resolve,reject)=>{if(!("indexedDB" in wind
 function dbRequest(mode,fn){return new Promise((resolve,reject)=>{if(!state.db){resolve(null);return;}const tx=state.db.transaction("routes",mode),store=tx.objectStore("routes"),req=fn(store);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
 async function saveRoute(){if(!state.points.length||!state.db)return;const id=crypto.randomUUID?crypto.randomUUID():String(Date.now());const route={id,name:state.routeName||"Trasa "+new Date().toLocaleString("pl-PL"),points:state.points,totalM:state.totalM,elevationSource:state.elevationSource,savedAt:Date.now()};await dbRequest("readwrite",s=>s.put(route));await refreshSavedRoutes(id);}
 async function refreshSavedRoutes(selectId=""){const routes=await dbRequest("readonly",s=>s.getAll())||[];const sel=$("savedRoutes");sel.innerHTML='<option value="">Zapisane trasy…</option>';routes.sort((a,b)=>b.savedAt-a.savedAt).forEach(r=>{const o=document.createElement("option");o.value=r.id;o.textContent=r.name;sel.appendChild(o);});if(selectId)sel.value=selectId;$("deleteRouteBtn").disabled=!sel.value;}
-async function loadSavedRoute(id){if(!id)return;const r=await dbRequest("readonly",s=>s.get(id));if(!r)return;state.points=r.points;state.routeName=r.name;state.elevationSource=r.elevationSource||"zapisane dane";state.positionM=0;state.elapsedBase=0;state.lastCommand=null;buildDistances();updateRouteUI();updateLive();$("startBtn").disabled=!state.controlGranted;$("resetBtn").disabled=false;}
+async function loadSavedRoute(id){if(!id)return;const r=await dbRequest("readonly",s=>s.get(id));if(!r)return;state.points=r.points;state.routeName=r.name;state.elevationSource=r.elevationSource||"zapisane dane";state.positionM=0;state.elapsedBase=0;state.lastCommand=null;state.performanceHistory=[];drawPerformanceChart();buildDistances();updateRouteUI();updateLive();$("startBtn").disabled=!state.controlGranted;$("resetBtn").disabled=false;}
 async function deleteSavedRoute(){const id=$("savedRoutes").value;if(!id)return;await dbRequest("readwrite",s=>s.delete(id));await refreshSavedRoutes();}
 
 function onDisconnected(){state.running=false;clearInterval(state.timer);state.controlGranted=false;state.supportedInclinationRange=null;state.ftmsFeatures=null;state.controlMode=null;$("connectionState").textContent="Połączenie przerwane";$("connectBtn").textContent="Połącz ponownie";$("startBtn").disabled=true;$("pauseBtn").disabled=true;}
@@ -240,6 +281,7 @@ function readBikeData(event){
     if(flags&0x2000)i+=2; // Elapsed Time
     if(flags&0x4000)i+=2; // Remaining Time
     $("power").textContent=state.lastPower??"—";$("speed").textContent=state.lastSpeed!=null?state.lastSpeed.toFixed(1):"—";$("cadence").textContent=state.lastCadence!=null?Math.round(state.lastCadence):"—";
+    recordPerformanceSample();
     if(state.running&&state.lastSpeed!=null){const now=performance.now(),dt=state.lastPositionAt?(now-state.lastPositionAt)/1000:0;state.lastPositionAt=now;if(dt>0&&dt<3)state.positionM=Math.min(state.totalM,state.positionM+(state.lastSpeed/3.6)*dt);updateLive();}
   }catch(e){console.warn("Nie udało się odczytać Indoor Bike Data",e);}
 }
@@ -275,14 +317,14 @@ async function setSimulationGrade(grade){
 }
 let commandBusy=false;
 async function controlTick(){if(!state.running||commandBusy||!state.controlGranted||!hasElevations())return;const look=LOOKAHEAD_METERS[Number($("smoothing").value)]||0;const future=gradeAt(Math.min(state.totalM,state.positionM+look));if(future==null)return;const difficulty=Number($("difficulty").value)/100;const requested=Math.max(-10,Math.min(20,future*difficulty));const range=state.supportedInclinationRange||{min:-100,max:200};const target=Math.max(range.min,Math.min(range.max,Math.round(requested*10)))/10;const now=Date.now();if(state.lastCommand!==null&&Math.abs(target-state.lastCommand)<0.35&&now-state.lastCommandAt<2500)return;commandBusy=true;try{state.lastCommand=await setSimulationGrade(requested);state.lastCommandAt=now;state.lastControlError="";}catch(e){state.lastControlError=e.message;$("connectionState").textContent="Połączono • błąd sterowania: "+e.message;console.warn("FTMS command failed",e);}finally{commandBusy=false;}}
-function startRoute(){if(!state.points.length)return;if(!hasElevations()){alert("Trasa nie ma kompletnych danych wysokości. Nie uruchamiam symulacji nachylenia.");return;}if(!state.controlGranted){alert("Najpierw połącz trenażer i uzyskaj zgodę na sterowanie.");return;}if(!state.controlMode){alert("Trenażer nie zgłosił obsługi komendy symulacji nachylenia FTMS. Nie uruchamiam sterowania w ciemno.");return;}state.running=true;state.followMap=true;state.lastFollowPanAt=0;updateFollowButton();const startPoint=pointAt(state.positionM);if(startPoint)state.map?.setView([startPoint.lat,startPoint.lon],Math.max(state.map.getZoom(),15),{animate:false});state.startedAt=Date.now();state.lastPositionAt=performance.now();$("startBtn").disabled=true;$("pauseBtn").disabled=false;$("resetBtn").disabled=false;state.timer=setInterval(()=>{updateLive();controlTick();if(state.positionM>=state.totalM)pauseRoute();},1000);}
-function pauseRoute(){if(!state.running)return;state.elapsedBase=getElapsed();state.running=false;state.startedAt=null;clearInterval(state.timer);$("startBtn").disabled=false;$("pauseBtn").disabled=true;}
-function resetRoute(){pauseRoute();state.positionM=0;state.elapsedBase=0;state.lastCommand=null;state.lastPositionAt=0;updateLive();$("startBtn").disabled=!state.points.length||!state.controlGranted;}
+function startRoute(){if(!state.points.length)return;if(!hasElevations()){alert("Trasa nie ma kompletnych danych wysokości. Nie uruchamiam symulacji nachylenia.");return;}if(!state.controlGranted){alert("Najpierw połącz trenażer i uzyskaj zgodę na sterowanie.");return;}if(!state.controlMode){alert("Trenażer nie zgłosił obsługi komendy symulacji nachylenia FTMS. Nie uruchamiam sterowania w ciemno.");return;}state.running=true;state.followMap=true;state.lastFollowPanAt=0;updateFollowButton();const startPoint=pointAt(state.positionM);if(startPoint)state.map?.setView([startPoint.lat,startPoint.lon],Math.max(state.map.getZoom(),15),{animate:false});state.startedAt=Date.now();state.lastPositionAt=performance.now();$("startBtn").disabled=true;$("pauseBtn").disabled=false;$("resetBtn").disabled=false;recordPerformanceSample();drawPerformanceChart();state.timer=setInterval(()=>{updateLive();recordPerformanceSample();controlTick();if(state.positionM>=state.totalM)pauseRoute();},1000);}
+function pauseRoute(){if(!state.running)return;recordPerformanceSample();state.elapsedBase=getElapsed();state.running=false;state.startedAt=null;clearInterval(state.timer);$("startBtn").disabled=false;$("pauseBtn").disabled=true;drawPerformanceChart();}
+function resetRoute(){pauseRoute();state.positionM=0;state.elapsedBase=0;state.lastCommand=null;state.lastPositionAt=0;state.performanceHistory=[];updateLive();drawPerformanceChart();$("startBtn").disabled=!state.points.length||!state.controlGranted;}
 
 $("connectBtn").addEventListener("click",connectTrainer);$("connectHrBtn").addEventListener("click",connectHeartRate);$("fullscreenBtn").addEventListener("click",toggleRideMode);
-$("gpxInput").addEventListener("change",async e=>{const file=e.target.files?.[0];if(!file)return;try{$("routeStatus").textContent="Wczytywanie…";state.routeName=file.name;state.points=parseGPX(await file.text());buildDistances();interpolateSmallGaps();state.elevationSource="GPX";if(!hasElevations()){ $("routeInfo").textContent="Brak pełnych wysokości w GPX — pobieranie wysokości z modelu terenu…";await fetchElevations();}if(!hasElevations())throw new Error("Nie udało się uzyskać wysokości dla każdego punktu. Nie będę zgadywać profilu podjazdów.");const smooth=smoothElevations();state.points.forEach((p,i)=>p.ele=smooth[i]);state.positionM=0;state.elapsedBase=0;state.lastCommand=null;updateRouteUI();updateLive();$("startBtn").disabled=!state.controlGranted;$("resetBtn").disabled=false;await saveRoute();}catch(err){console.error(err);$("routeStatus").textContent="Błąd";alert("Błąd GPX: "+err.message);}finally{e.target.value="";}});
+$("gpxInput").addEventListener("change",async e=>{const file=e.target.files?.[0];if(!file)return;try{$("routeStatus").textContent="Wczytywanie…";state.routeName=file.name;state.points=parseGPX(await file.text());buildDistances();interpolateSmallGaps();state.elevationSource="GPX";if(!hasElevations()){ $("routeInfo").textContent="Brak pełnych wysokości w GPX — pobieranie wysokości z modelu terenu…";await fetchElevations();}if(!hasElevations())throw new Error("Nie udało się uzyskać wysokości dla każdego punktu. Nie będę zgadywać profilu podjazdów.");const smooth=smoothElevations();state.points.forEach((p,i)=>p.ele=smooth[i]);state.positionM=0;state.elapsedBase=0;state.lastCommand=null;state.performanceHistory=[];drawPerformanceChart();updateRouteUI();updateLive();$("startBtn").disabled=!state.controlGranted;$("resetBtn").disabled=false;await saveRoute();}catch(err){console.error(err);$("routeStatus").textContent="Błąd";alert("Błąd GPX: "+err.message);}finally{e.target.value="";}});
 $("savedRoutes").addEventListener("change",async e=>{await loadSavedRoute(e.target.value);$("deleteRouteBtn").disabled=!e.target.value;});$("deleteRouteBtn").addEventListener("click",deleteSavedRoute);
 $("startBtn").addEventListener("click",startRoute);$("pauseBtn").addEventListener("click",pauseRoute);$("resetBtn").addEventListener("click",resetRoute);
 $("difficulty").addEventListener("input",e=>$("difficultyValue").textContent=e.target.value+"%");$("smoothing").addEventListener("input",e=>$("smoothingValue").textContent=LOOKAHEAD_METERS[Number(e.target.value)]+" m");
-window.addEventListener("resize",()=>{if(state.points.length)drawProfile();if(state.map)setTimeout(()=>state.map.invalidateSize(),100);});
-(async()=>{initMap();try{state.db=await openDB();await refreshSavedRoutes();}catch(e){console.warn("Lokalna baza tras niedostępna",e);$("routeInfo").textContent="Pamięć tras niedostępna w tej przeglądarce; możesz nadal importować GPX.";}if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js",{scope:"./",updateViaCache:"none"}).then(reg=>reg.update()).catch(console.warn);if(!navigator.bluetooth)$("connectionState").textContent="Bluetooth wymaga Chrome na Androidzie";updateHeartRateUI();updateRideModeButton();})();
+window.addEventListener("resize",()=>{if(state.points.length)drawProfile();drawPerformanceChart();if(state.map)setTimeout(()=>state.map.invalidateSize(),100);});
+(async()=>{initMap();try{state.db=await openDB();await refreshSavedRoutes();}catch(e){console.warn("Lokalna baza tras niedostępna",e);$("routeInfo").textContent="Pamięć tras niedostępna w tej przeglądarce; możesz nadal importować GPX.";}if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js",{scope:"./",updateViaCache:"none"}).then(reg=>reg.update()).catch(console.warn);if(!navigator.bluetooth)$("connectionState").textContent="Bluetooth wymaga Chrome na Androidzie";updateHeartRateUI();updateRideModeButton();drawPerformanceChart();})();
