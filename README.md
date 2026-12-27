@@ -1,39 +1,33 @@
-# ELITE TRAIN PWA — prototyp 0.1
+# ELITE TRAIN — wersja 0.2
 
-## Co zawiera
-- Import GPX (track/route/waypoint points)
-- Analizę dystansu i wysokości
-- Uzupełnianie wysokości przez Open-Meteo Elevation, jeśli GPX ich nie ma
-- Profil wysokości i schematyczny podgląd przebiegu trasy
-- Eksperymentalne połączenie Web Bluetooth z usługą FTMS
-- Odczyt Indoor Bike Data i próbę sterowania nachyleniem FTMS
-- PWA / Service Worker
+PWA do treningu na trenażerze Elite Direto XR-T na podstawie tras GPX.
+
+## Co nowego w 0.2
+- Mapa 2D Leaflet + kafelki OpenStreetMap i przebieg GPX.
+- Znacznik pozycji aktualizowany na podstawie prędkości raportowanej przez trenażer.
+- Profil wysokości z kursorem aktualnej pozycji i odczytem dystansu.
+- Nachylenie liczone z interpolowanej wysokości w oknie dystansu, a nie z przypadkowej liczby punktów.
+- Suwak wyprzedzenia reakcji oporu (0–60 m).
+- Zapis i odczyt tras w IndexedDB.
+- Poprawione dekodowanie flag FTMS Indoor Bike Data.
+- Oczekiwanie na potwierdzenie FTMS Control Point dla Request Control i Set Target Inclination.
+- Brak symulacji, jeśli aplikacja nie ma kompletnych danych wysokości.
 
 ## Uruchomienie
-Web Bluetooth wymaga bezpiecznego kontekstu: HTTPS albo localhost. Nie uruchamiaj przez zwykły `file://`.
+1. Rozpakuj ZIP na serwerze HTTPS (Web Bluetooth nie działa na zwykłym HTTP poza localhost).
+2. Otwórz aplikację w Chrome na Androidzie.
+3. Wczytaj GPX. Jeśli brakuje wysokości, aplikacja spróbuje pobrać je z Open-Meteo.
+4. Połącz Direto XR-T i zaakceptuj dostęp Bluetooth.
+5. Użyj Start trasy.
 
-Najprościej:
-1. Wgraj zawartość katalogu na hosting obsługujący HTTPS.
-2. Otwórz adres w Chrome na Androidzie.
-3. Wybierz „Dodaj do ekranu głównego”.
-4. Wczytaj plik GPX.
-5. Naciśnij „Połącz Direto”.
+Mapa i brakujące dane wysokości wymagają internetu. Zapisane trasy pozostają w lokalnej bazie IndexedDB.
 
-Możesz też uruchomić lokalny serwer developerski na komputerze i wejść z telefonu przez adres HTTPS (lub testować localhost bezpośrednio na tym samym urządzeniu).
+## Ważne ograniczenia / testy
+- Pozycja na trasie jest estymowana z prędkości raportowanej przez trenażer; poślizg, przerwy w raportowaniu i różnice kalibracji mogą powodować dryf. To nie jest GPS ani pomiar koła.
+- Sterowanie używa FTMS Set Target Inclination (opcode 0x03). Zakres i zachowanie oporu zależą od firmware oraz implementacji FTMS w danym trenażerze. Przetestuj ostrożnie, bez polegania na tej aplikacji jako certyfikowanym urządzeniu treningowym.
+- Sterowanie może nie być utrzymane po wygaszeniu ekranu lub przejściu Chrome w tło. Podczas jazdy trzymaj aplikację na pierwszym planie i ekran aktywny.
+- OpenStreetMap standard tile service ma zasady użycia i limity; nie należy masowo pobierać kafelków.
+- Jeśli Leaflet lub mapa się nie załadują, sprawdź połączenie internetowe. Sam profil GPX pozostaje niezależny od mapy.
 
-## Ważne ograniczenia prototypu
-- To pierwszy prototyp, nie zweryfikowany jeszcze na fizycznym Direto XR-T.
-- Web Bluetooth działa w Chrome na Androidzie; nie działa jednakowo we wszystkich przeglądarkach.
-- Sterowanie FTMS wymaga poprawnej sekwencji odpowiedzi Control Point. Prototyp wysyła Request Control i Set Target Inclination, ale przed treningiem trzeba potwierdzić odpowiedzi protokołu i zakresy obsługiwane przez konkretny firmware.
-- Nie zostawiaj roweru bez nadzoru. Pierwsze testy sterowania wykonuj na niskiej trudności i przy gotowości do przerwania treningu.
-- Wysokości z Open-Meteo wymagają internetu podczas pierwszego przygotowania trasy. Zapisanie ich offline i pełna mapa uliczna są kolejnym krokiem.
-- Podgląd mapy w wersji 0.1 jest schematyczny, bez podkładu mapowego.
-- Pozycja na trasie jest liczona z prędkości raportowanej przez trenażer. Należy ją później skalibrować z dystansem GPX.
-- Wersja 0.1 nie gwarantuje sterowania po zgaszeniu ekranu ani w tle. Podczas jazdy pozostaw Chrome aktywny i ekran włączony.
-
-## Następny etap
-1. Sprawdzić połączenie i odczyt danych z Direto XR-T.
-2. Odczytać odpowiedzi FTMS i potwierdzić sterowanie nachyleniem.
-3. Dodać mapę uliczną (np. Leaflet + OpenStreetMap).
-4. Zapisywać gotowe trasy i wysokości w IndexedDB.
-5. Dopracować synchronizację pozycji i profil nachylenia.
+## Wersja
+0.2 — etap mapy i synchronizacji pozycji. Nie zmieniaj numeru wersji w aplikacji bez równoczesnej zmiany cache service workera.

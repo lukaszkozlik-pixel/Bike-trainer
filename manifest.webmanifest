@@ -1,10 +1,1 @@
-{
-  "name": "ELITE TRAIN",
-  "short_name": "ELITE TRAIN",
-  "description": "Trening na Elite Direto XR-T z tras GPX",
-  "start_url": "./",
-  "display": "standalone",
-  "background_color": "#101820",
-  "theme_color": "#101820",
-  "orientation": "portrait"
-}
+{"name":"ELITE TRAIN","short_name":"ELITE TRAIN","start_url":"./","display":"standalone","background_color":"#101820","theme_color":"#101820","description":"Trening na Elite Direto XR-T z tras GPX"}
