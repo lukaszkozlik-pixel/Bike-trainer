@@ -31,3 +31,10 @@ Mapa i brakujące dane wysokości wymagają internetu. Zapisane trasy pozostają
 
 ## Wersja
 0.2 — etap mapy i synchronizacji pozycji. Nie zmieniaj numeru wersji w aplikacji bez równoczesnej zmiany cache service workera.
+\n\n### Śledzenie mapy (v0.2.1)\nPodczas jazdy mapa automatycznie podąża za znacznikiem pozycji. Ręczne przeciągnięcie mapy wyłącza śledzenie; przycisk „Wróć do pozycji” ponownie centruje mapę i włącza śledzenie.\n
+
+### v0.2.2 – poprawka sterowania FTMS
+- Poprawiono skalowanie Set Target Inclination: jednostka FTMS to 0,1% (mnożnik 10), a nie 0,01% (mnożnik 100).
+- Wartość jest kodowana jako signed 16-bit little-endian.
+- Aplikacja odczytuje Supported Inclination Range (FTMS 0x2AD5), jeśli trenażer ją udostępnia, i ogranicza polecenia do tego zakresu. Gdy zakres nie jest dostępny, pozostaje ograniczenie aplikacji od -10% do +20%.
+- Zachowano poprawkę śledzenia mapy z v0.2.1.
