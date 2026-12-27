@@ -88,3 +88,15 @@ async function downloadPNG(){
   }catch(e){console.warn(e);alert("Nie udało się utworzyć obrazka: "+e.message);}
   btn.disabled=false;btn.textContent="Pobierz obrazek";
 }
+
+/* --- Menu na pełnym ekranie --- */
+const menuBtn=document.createElement("button");menuBtn.id="menuBtn";menuBtn.type="button";menuBtn.className="primary";menuBtn.textContent="☰ Menu";
+document.querySelector(".ride-top-controls").append(menuBtn);
+const menuDlg=sheet("menuDlg","Menu");
+const item=(label,cls,action)=>{const b=document.createElement("button");b.type="button";b.className=cls;b.textContent=label;b.onclick=()=>{menuDlg.close();action();};menuDlg.lastElementChild.append(b);return b;};
+const mStart=item("▶ Start / wznów","primary",()=>$("startBtn").click());
+const mPause=item("⏸ Pauza","secondary",()=>$("pauseBtn").click());
+const mFinish=item("⏹ Zakończ trening","secondary",()=>$("finishBtn").click());
+item("⚙️ Ustawienia","secondary",()=>settingsDlg.showModal());
+item("✕ Zamknij pełny ekran","secondary",toggleRideMode);
+menuBtn.onclick=()=>{mStart.disabled=$("startBtn").disabled;mPause.disabled=$("pauseBtn").disabled;mFinish.disabled=$("finishBtn").disabled;menuDlg.showModal();};

@@ -1,5 +1,5 @@
-/* ELITE TRAIN PWA service worker v0.7.0 */
-const CACHE_NAME = "elite-train-v070";
+/* ELITE TRAIN PWA service worker v0.8.0 */
+const CACHE_NAME = "elite-train-v080";
 const CORE_ASSETS = [
   "./index.html",
   "./styles.css",
@@ -21,7 +21,7 @@ self.addEventListener("install", (event) => {
     const cache = await caches.open(CACHE_NAME);
     // Cache the application shell. Do not cache the scope root here: some hosts
     // redirect it, which can make Cache.addAll reject the entire installation.
-    await cache.addAll(CORE_ASSETS.map(assetUrl));
+    await cache.addAll(CORE_ASSETS.map((p) => new Request(assetUrl(p), { cache: "reload" })));
     await self.skipWaiting();
   })());
 });
@@ -60,17 +60,18 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // Najpierw sieć, żeby po aktualizacji nie działał stary kod; bez sieci z pamięci.
   event.respondWith((async () => {
-    const cached = await caches.match(request);
-    if (cached) return cached;
     try {
-      const response = await fetch(request);
+      const response = await fetch(request, { cache: "no-cache" });
       if (response && response.ok) {
         const cache = await caches.open(CACHE_NAME);
         await cache.put(request, response.clone());
       }
       return response;
     } catch (error) {
+      const cached = await caches.match(request, { ignoreSearch: true });
+      if (cached) return cached;
       throw error;
     }
   })());

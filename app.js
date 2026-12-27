@@ -165,7 +165,7 @@ function recordPerformanceSample(kind="power"){
     if(t-state.lastHrChartAt<1.95)return;
     state.lastHrChartAt=t;
     const connected=!!(state.hrDevice?.gatt?.connected&&state.hrCharacteristic);
-    const fresh=connected&&Number.isFinite(state.hrBpm)&&t-(state.hrUpdatedAt??-Infinity)<=5;
+    const fresh=connected&&Number.isFinite(state.hrBpm)&&t-(state.hrUpdatedAt??-Infinity)<=10;
     state.hrLog.push({t,hr:fresh?state.hrBpm:null});
   }else if(Number.isFinite(state.lastPower)){
     // Jedna komórka na sekundę: cała jazda zostaje w pamięci bez obcinania.
