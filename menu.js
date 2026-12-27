@@ -38,7 +38,7 @@ async function renderHistory(){
     row.innerHTML=`<button class="secondary open"><b></b><small>${new Date(r.id).toLocaleString("pl-PL")} • ${(r.dist/1000).toFixed(1)} km • ${formatTime(r.elapsed)}${r.finished?"":" • niezakończony"}</small></button><button class="secondary" aria-label="Usuń">🗑</button>`;
     row.querySelector("b").textContent=r.title||r.name.replace(/\.gpx$/i,"").replace(/_+/g," ")||"Trening";
     row.firstElementChild.onclick=()=>openRide(r);
-    row.lastElementChild.onclick=async()=>{if(confirm("Usunąć ten trening?")){await rideTx("readwrite",s=>s.delete(r.id));renderHistory();}};
+    row.lastElementChild.onclick=async()=>{if(confirm("Usunąć ten trening?")){if(state.rec[0]?.ts===r.id){state.rec=[];$("finishBtn").disabled=true;document.body.classList.remove("paused");}await rideTx("readwrite",s=>s.delete(r.id));renderHistory();}};
     box.append(row);
   }
 }
@@ -60,11 +60,13 @@ async function drawMapImage(x,W,H){
   let z=17,xs,ys;
   for(;;z--){const m=P.map(p=>merc(p,z));xs=m.map(a=>a[0]);ys=m.map(a=>a[1]);var x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);if(z<=2||(x1-x0<W-100&&y1-y0<H-100))break;}
   const ox=(x0+x1-W)/2,oy=(y0+y1-H)/2,jobs=[];
+  x.save();x.beginPath();x.rect(0,0,W,H);x.clip(); // kafle nie mogą wyjść pod tytuł
   for(let i=Math.floor(ox/256);i*256<ox+W;i++)for(let j=Math.floor(oy/256);j*256<oy+H;j++)jobs.push(tile(`https://tile.openstreetmap.org/${z}/${i}/${j}.png`).then(im=>im&&x.drawImage(im,i*256-ox,j*256-oy)));
   await Promise.all(jobs);
   const line=(a,b,color,width)=>{const A=merc(a,z),B=merc(b,z);x.strokeStyle=color;x.lineWidth=width;x.lineCap="round";x.beginPath();x.moveTo(A[0]-ox,A[1]-oy);x.lineTo(B[0]-ox,B[1]-oy);x.stroke();};
   for(let i=1;i<P.length;i++)line(P[i-1],P[i],"#26344a",10);
   for(let i=1;i<state.rec.length;i++)line(state.rec[i-1],state.rec[i],currentPowerZone(state.rec[i].power)?.color||"#7f8ea3",8);
+  x.restore();
 }
 async function downloadPNG(){
   const btn=$("pngBtn");btn.disabled=true;btn.textContent="Tworzę obrazek…";
@@ -82,11 +84,12 @@ async function downloadPNG(){
     text(`ELITE TRAIN • ${new Date(state.rec[0].ts).toLocaleDateString("pl-PL",{dateStyle:"long"})}`,50,748,26,"#cff412");
     const n=(v,d=0)=>v==null?"—":v.toFixed(d).replace(".",",");
     [[n(s.dist/1000,1)+" km","Dystans"],[formatTime(s.time),"Czas"],[n(s.speed*3.6,1)+" km/h","Śr. prędkość"],[n(s.power)+" W","Śr. moc"],[n(s.maxPower)+" W","Maks. moc"],[n(s.hr)+" bpm","Śr. tętno"],[n(s.cad)+" rpm","Kadencja"],[n(s.ascent)+" m","Przewyższenie"]].forEach(([v,l],i)=>{const px=50+i%4*255,py=835+Math.floor(i/4)*105;text(v,px,py,42);text(l,px,py+34,22,"#9aabb8",false);});
-    text("Przebieg jazdy",50,1070);x.drawImage($("sumChart"),50,1090,980,300);
+    text("Przebieg jazdy",50,1070);const offscreen=(height,draw)=>{const el=document.createElement("canvas");el.style.cssText=`position:fixed;left:-9999px;top:0;width:490px;height:${height}px`;document.body.append(el);draw(el);el.remove();return el;};
+    x.drawImage(offscreen(150,el=>drawPerformanceChart(el)),50,1090,980,300);
     text("Czas w strefach mocy",50,1440);
     const sec=POWER_ZONES.map(z=>state.rec.filter(p=>currentPowerZone(p.power)===z).length),total=sec.reduce((a,b)=>a+b,0)||1;
     let px=50;POWER_ZONES.forEach((z,i)=>{const w=sec[i]/total*980;x.fillStyle=z.color;x.fillRect(px,1460,w,40);px+=w;text(`${z.name} ${formatTime(sec[i])}`,50+i%4*255,1545+Math.floor(i/4)*38,24,z.color);});
-    text("Profil trasy",50,1650);x.drawImage($("sumProfile"),50,1670,980,200);
+    text("Profil trasy",50,1650);x.drawImage(offscreen(100,el=>drawSummaryProfile(s.dist,el)),50,1670,980,200);
     const blob=await new Promise(ok=>c.toBlob(ok,"image/png")),a=document.createElement("a");
     a.href=URL.createObjectURL(blob);a.download=fileName("png");a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
   }catch(e){console.warn(e);alert("Nie udało się utworzyć obrazka: "+e.message);}

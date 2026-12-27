@@ -93,8 +93,8 @@ function showSummary(){
     for(let i=1;i<state.rec.length;i++){const a=state.rec[i-1],b=state.rec[i];L.polyline([[a.lat,a.lon],[b.lat,b.lon]],{color:currentPowerZone(b.power)?.color||"#7f8ea3",weight:5}).addTo(summaryMap);}
   }
 }
-function drawSummaryProfile(done){
-  const c=$("sumProfile"),x=c.getContext("2d"),w=c.clientWidth,h=c.clientHeight,el=state.points.map(p=>p.ele);
+function drawSummaryProfile(done,target){
+  const c=target||$("sumProfile"),x=c.getContext("2d"),w=c.clientWidth,h=c.clientHeight,el=state.points.map(p=>p.ele);
   const k=window.devicePixelRatio||1;c.width=w*k;c.height=h*k;x.scale(k,k);
   const lo=el.reduce((a,b)=>Math.min(a,b)),hi=el.reduce((a,b)=>Math.max(a,b)),X=d=>d/(state.totalM||1)*w,Y=e=>h-8-(e-lo)/((hi-lo)||1)*(h-24);
   const path=limit=>{x.beginPath();x.moveTo(0,h);let last=0;state.points.forEach((p,i)=>{if(state.distances[i]<=limit){last=X(state.distances[i]);x.lineTo(last,Y(p.ele));}});x.lineTo(last,h);x.fill();};
@@ -105,6 +105,6 @@ function finishRide(){
   if(!state.rec.length)return;
   if(state.running){if(!confirm("Zakończyć trening?"))return;pauseRoute();}
   if(document.body.classList.contains("ride-mode"))toggleRideMode();
-  $("startBtn").disabled=true;saveRide(true);showSummary();
+  $("startBtn").disabled=true;document.body.classList.remove("paused");saveRide(true);showSummary();
 }
 $("finishBtn").addEventListener("click",finishRide);
