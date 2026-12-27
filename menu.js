@@ -18,7 +18,7 @@ async function saveRide(finished=false){
   const id=state.rec[0].ts;
   try{
     const old=await rideTx("readonly",s=>s.get(id));
-    await rideTx("readwrite",s=>s.put({id,name:state.routeName,title:state.title||old?.title||"",ftp:state.ftp,elapsed:getElapsed(),finished:finished||!!old?.finished,dist:state.rec[state.rec.length-1].dist,rec:state.rec,points:state.points.map(p=>({lat:p.lat,lon:p.lon,ele:p.ele}))}));
+    await rideTx("readwrite",s=>s.put({id,name:state.routeName,title:state.title||old?.title||"",ftp:state.ftp,elapsed:getElapsed(),startM:state.startM||0,finished:finished||!!old?.finished,dist:state.rec[state.rec.length-1].dist,rec:state.rec,points:state.points.map(p=>({lat:p.lat,lon:p.lon,ele:p.ele}))}));
   }catch(e){console.warn("Zapis treningu nieudany",e);if(!saveWarned){saveWarned=true;alert("Nie można zapisać treningu w pamięci telefonu. Pobierz FIT przed zamknięciem aplikacji.");}}
 }
 setInterval(()=>{if(state.running)saveRide();},10000);
@@ -39,15 +39,16 @@ async function renderHistory(){
     row.querySelector("b").textContent=r.title||r.name.replace(/\.gpx$/i,"").replace(/_+/g," ")||"Trening";
     row.firstElementChild.onclick=()=>openRide(r);
     row.lastElementChild.onclick=async()=>{if(confirm("Usunąć ten trening?")){if(state.rec[0]?.ts===r.id){state.rec=[];$("finishBtn").disabled=true;document.body.classList.remove("paused");}await rideTx("readwrite",s=>s.delete(r.id));renderHistory();}};
+    if(resumable(r)&&state.rec[0]?.ts!==r.id){const b=document.createElement("button");b.className="resume";b.textContent="▶ Wznów";b.onclick=()=>resumeRide(r);row.insertBefore(b,row.lastElementChild);}
     box.append(row);
   }
 }
-const SWAP=["rec","points","distances","totalM","ftp","routeName","title","elapsedBase","powerLog","hrLog","lastPower"];
+const SWAP=["rec","points","distances","totalM","ftp","routeName","title","startM","elapsedBase","powerLog","hrLog","lastPower"];
 function openRide(r){
   if(state.running){alert("Najpierw wstrzymaj jazdę.");return;}
   historyDlg.close();
   viewing=Object.fromEntries(SWAP.map(k=>[k,state[k]]));
-  Object.assign(state,{rec:r.rec,points:r.points,ftp:r.ftp,routeName:r.name,title:r.title||"",elapsedBase:r.elapsed,lastPower:null,
+  Object.assign(state,{rec:r.rec,points:r.points,ftp:r.ftp,routeName:r.name,title:r.title||"",startM:r.startM||0,elapsedBase:r.elapsed,lastPower:null,
     powerLog:r.rec.map(s=>Number.isFinite(s.power)?{sum:s.power,n:1}:undefined),hrLog:r.rec.filter((s,i)=>i%2===0).map((s,i)=>({t:i*2,hr:s.hr}))});
   buildDistances();showSummary();
 }
@@ -89,7 +90,7 @@ async function downloadPNG(){
     text("Czas w strefach mocy",50,1440);
     const sec=POWER_ZONES.map(z=>state.rec.filter(p=>currentPowerZone(p.power)===z).length),total=sec.reduce((a,b)=>a+b,0)||1;
     let px=50;POWER_ZONES.forEach((z,i)=>{const w=sec[i]/total*980;x.fillStyle=z.color;x.fillRect(px,1460,w,40);px+=w;text(`${z.name} ${formatTime(sec[i])}`,50+i%4*255,1545+Math.floor(i/4)*38,24,z.color);});
-    text("Profil trasy",50,1650);x.drawImage(offscreen(100,el=>drawSummaryProfile(s.dist,el)),50,1670,980,200);
+    text("Profil trasy",50,1650);x.drawImage(offscreen(100,el=>drawSummaryProfile((state.startM||0)+s.dist,el)),50,1670,980,200);
     const blob=await new Promise(ok=>c.toBlob(ok,"image/png")),a=document.createElement("a");
     a.href=URL.createObjectURL(blob);a.download=fileName("png");a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
   }catch(e){console.warn(e);alert("Nie udało się utworzyć obrazka: "+e.message);}
@@ -101,11 +102,11 @@ const menuBtn=document.createElement("button");menuBtn.id="menuBtn";menuBtn.type
 document.querySelector(".ride-top-controls").append(menuBtn);
 const menuDlg=sheet("menuDlg","Menu");
 const item=(label,cls,action)=>{const b=document.createElement("button");b.type="button";b.className=cls;b.textContent=label;b.onclick=()=>{menuDlg.close();action();};menuDlg.lastElementChild.append(b);return b;};
-const mStart=item("▶ Start / wznów","primary",()=>$("startBtn").click());
+const mStart=item("▶ Start / wznów","primary",()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen?.().catch(()=>{});$("startBtn").click();});
 const mPause=item("⏸ Pauza","secondary",()=>$("pauseBtn").click());
 const mFinish=item("⏹ Zakończ trening","secondary",()=>$("finishBtn").click());
 item("⚙️ Ustawienia","secondary",()=>settingsDlg.showModal());
-item("✕ Zamknij pełny ekran","secondary",toggleRideMode);
+item("⏏ Menu główne (pauza)","secondary",()=>goHome());
 menuBtn.onclick=()=>{mStart.disabled=$("startBtn").disabled;mPause.disabled=$("pauseBtn").disabled;mFinish.disabled=$("finishBtn").disabled;menuDlg.showModal();};
 
 // Start włącza pełny ekran (tylko gdy jazda faktycznie ruszyła).
