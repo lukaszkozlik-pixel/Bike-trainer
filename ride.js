@@ -57,4 +57,3 @@ function updateHud(){
     x.fillStyle="#fff";x.font="9px system-ui";x.textAlign="center";x.fillText(Math.round(g)+"%",(x0+x1)/2,h-3);
   }
 }
-const liveUpdate=updateLive;updateLive=()=>{liveUpdate();updateHud();};

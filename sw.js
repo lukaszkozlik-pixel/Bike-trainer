@@ -1,14 +1,18 @@
-/* ELITE TRAIN PWA service worker v1.1.5 */
-const CACHE_NAME = "elite-train-v115";
+/* ELITE TRAIN PWA service worker */
+importScripts("./version.js");
+const CACHE_NAME = "elite-train-" + APP_VERSION;
 const CORE_ASSETS = [
   "./index.html",
   "./styles.css",
   "./app.js",
   "./summary.js",
-  "./menu.js",
+  "./version.js",
+  "./rides.js",
+  "./image.js",
   "./flow.js",
   "./ride.js",
-  "./extra.js",
+  "./settings.js",
+  "./theme.js",
   "./manifest.webmanifest",
   "./icon-192.png",
   "./icon-512.png",

@@ -12,7 +12,7 @@ const activeRide=()=>state.rec.length>0&&state.done!==state.rec[0].ts;
 function goHome(){
   if(state.running){pauseRoute();saveRide();}
   if(document.body.classList.contains("ride-mode"))toggleRideMode();
-  home.hidden=false;$("resumeTile").hidden=!activeRide();$("homeStatus").textContent="";
+  home.hidden=false;$("resumeTile").hidden=!activeRide();$("homeStatus").textContent="";setTimeout(refreshResume,400);
 }
 const goRide=()=>{home.hidden=true;if(!document.body.classList.contains("ride-mode"))toggleRideMode();window.scrollTo(0,0);setTimeout(()=>{updateHud();state.map?.invalidateSize();drawProfile();drawPerformanceChart();});};
 const mayLeave=async()=>{if(!activeRide())return true;if(!confirm("Masz niezakończony trening. Zostanie w historii. Wybrać nową trasę?"))return false;await saveRide();return true;};
@@ -39,8 +39,9 @@ async function openRoute(){
   box.innerHTML=`<div id="previewMap"></div><div class="sum-grid">${stat(fmtKm(state.totalM),"Długość")}${stat(Math.round(up)+" m","Przewyższenie")}${stat(Math.round(el.reduce((a,b)=>Math.max(a,b)))+" m","Najwyższy punkt")}</div><canvas id="previewProfile"></canvas><p class="route-meta">${state.points.length} punktów • wysokości: <span id="previewSource"></span></p><p id="previewTime">Sprawdzam historię…</p><div class="go"><button id="goBtn" class="primary">JEDŹ ▶</button><button id="delRoute" class="secondary">Usuń trasę</button></div>`;
   $("previewSource").textContent=state.elevationSource;routeDlg.showModal();drawSummaryProfile(0,$("previewProfile"));
   if(window.L){previewMap=L.map("previewMap",{dragging:false,touchZoom:false,scrollWheelZoom:false,doubleClickZoom:false,boxZoom:false,keyboard:false,zoomControl:false,tap:false});L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(previewMap);const line=L.polyline(state.points.map(p=>[p.lat,p.lon]),{color:"#e5484d",weight:5}).addTo(previewMap);previewMap.fitBounds(line.getBounds(),{padding:[16,16]});}
-  $("goBtn").onclick=()=>{if($("startBtn").disabled){$("previewTime").textContent="Połącz Direto, zamknij ustawienia i naciśnij JEDŹ jeszcze raz.";settingsDlg.showModal();return;}routeDlg.close();goRide();$("startBtn").click();};
   $("delRoute").onclick=async()=>{if(!confirm("Usunąć tę trasę? Historia treningów zostanie."))return;await deleteSavedRoute();routeDlg.close();showRoutes();};
+  const startAt=addStartPicker();
+  $("goBtn").onclick=()=>{if($("startBtn").disabled){$("previewTime").textContent="Połącz Direto, zamknij ustawienia i naciśnij JEDŹ jeszcze raz.";settingsDlg.showModal();return;}state.startM=startAt();state.positionM=state.startM;routeDlg.close();goRide();updateLive();$("startBtn").click();};
   try{
     const key=routeKey(state.points),same=(await rideTx("readonly",s=>s.getAll())).filter(r=>routeKey(r.points)===key),full=same.filter(r=>!r.startM&&r.dist>=state.totalM*.98);
     $("previewTime").textContent=full.length?`Najlepszy czas: ${formatTime(Math.min(...full.map(r=>r.elapsed)))} • przejazdów: ${full.length}`:same.length?`Ostatnio: ${fmtKm(same[same.length-1].dist)} w ${formatTime(same[same.length-1].elapsed)}`:"Jeszcze nie jechana.";
@@ -57,11 +58,9 @@ home.onclick=async e=>{
   else if(go==="gpx"){if(await mayLeave()){$("gpxInput").value="";$("gpxInput").click();}}
 };
 // Po wczytaniu i zapisaniu GPX od razu podgląd trasy.
-const storeRoute=saveRoute;saveRoute=async()=>{await storeRoute();if(!home.hidden){$("homeStatus").textContent="";openRoute();}};
+function afterRouteSaved(){if(!home.hidden){$("homeStatus").textContent="";openRoute();}}
 new MutationObserver(()=>{if(!home.hidden){const t=$("routeInfo").textContent;$("homeStatus").textContent=t.includes("pobieranie")?t:"";}}).observe($("routeInfo"),{childList:true,characterData:true,subtree:true});
 
-const back=document.createElement("button");back.id="homeBtn";back.className="secondary";back.textContent="← Menu główne";back.onclick=goHome;
-document.querySelector(".import-panel").before(back);
 $("finishBtn").addEventListener("click",()=>{if(!$("summary").hidden)state.done=state.rec[0].ts;});
 document.addEventListener("click",e=>{if(e.target.id!=="closeSumBtn")return;const fromHistory=!!viewing;setTimeout(()=>{if(fromHistory){renderHistory();historyDlg.showModal();}else goHome();});},true);
 
@@ -85,13 +84,11 @@ async function refreshResume(){
   tile.textContent=last?"▶ Wznów przerwany trening":"▶ Wróć do treningu";
   tile.onclick=e=>{e.stopPropagation();if(last)resumeRide(last);else goRide();};
 }
-const homeBase=goHome;goHome=()=>{homeBase();setTimeout(refreshResume,400);};refreshResume();
+refreshResume();
 
 /* --- Punkt startu na trasie --- */
-let startIdx=0;
-const openBase=openRoute;
-openRoute=async()=>{
-  startIdx=0;const done=openBase();
+function addStartPicker(){
+  let startIdx=0;
   $("previewProfile").insertAdjacentHTML("afterend",`<label class="start-pick"><span id="startLabel">Start: początek trasy</span><input id="startRange" type="range" min="0" max="${state.points.length-2}" value="0"><small>Przesuń suwak albo dotknij trasy na mapie.</small></label>`);
   let mark=null;
   const pick=i=>{
@@ -103,7 +100,5 @@ openRoute=async()=>{
   $("startRange").oninput=e=>pick(Number(e.target.value));
   previewMap?.on("click",e=>{const k=Math.cos(e.latlng.lat*Math.PI/180);let best=0,min=Infinity;state.points.forEach((p,i)=>{const d=(p.lat-e.latlng.lat)**2+((p.lon-e.latlng.lng)*k)**2;if(d<min){min=d;best=i;}});pick(best);});
   pick(0);
-  const go=$("goBtn").onclick;
-  $("goBtn").onclick=()=>{if(!$("startBtn").disabled){state.startM=state.distances[startIdx];state.positionM=state.startM;updateLive();}go();};
-  await done;
-};
+  return ()=>state.distances[startIdx];
+}
