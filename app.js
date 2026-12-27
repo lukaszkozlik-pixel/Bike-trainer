@@ -7,10 +7,10 @@ const state = {
   device: null, server: null, ftms: null, control: null, indoorBike: null,
   lastCommand: null, lastCommandAt: 0, lastSpeed: null, lastPower: null, lastCadence: null,
   lastSpeedAt: 0, lastPositionAt: 0, startedAt: null, elapsedBase: 0, timer: null,
-  controlGranted: false, supportedInclinationRange: null, map: null, routeLayer: null, positionMarker: null, followMap: true,
+  controlGranted: false, supportedInclinationRange: null, ftmsFeatures: null, controlMode: null, map: null, routeLayer: null, positionMarker: null, followMap: true,
   elevationSource: "GPX", routeName: "", db: null, cpWaiter: null, lastControlError: ""
 };
-const FTMS = {service:0x1826, indoorBikeData:0x2ad2, fitnessMachineControlPoint:0x2ad9, supportedInclinationRange:0x2ad5};
+const FTMS = {service:0x1826, feature:0x2acc, indoorBikeData:0x2ad2, fitnessMachineControlPoint:0x2ad9, supportedInclinationRange:0x2ad5};
 const LOOKAHEAD_METERS = [0,10,20,30,45,60];
 
 function haversine(a,b){const r=6371000,rad=x=>x*Math.PI/180,dLat=rad(b.lat-a.lat),dLon=rad(b.lon-a.lon);const x=Math.sin(dLat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLon/2)**2;return 2*r*Math.asin(Math.sqrt(x));}
@@ -84,20 +84,55 @@ async function refreshSavedRoutes(selectId=""){const routes=await dbRequest("rea
 async function loadSavedRoute(id){if(!id)return;const r=await dbRequest("readonly",s=>s.get(id));if(!r)return;state.points=r.points;state.routeName=r.name;state.elevationSource=r.elevationSource||"zapisane dane";state.positionM=0;state.elapsedBase=0;state.lastCommand=null;buildDistances();updateRouteUI();updateLive();$("startBtn").disabled=!state.controlGranted;$("resetBtn").disabled=false;}
 async function deleteSavedRoute(){const id=$("savedRoutes").value;if(!id)return;await dbRequest("readwrite",s=>s.delete(id));await refreshSavedRoutes();}
 
-function onDisconnected(){state.running=false;clearInterval(state.timer);state.controlGranted=false;state.supportedInclinationRange=null;$("connectionState").textContent="Połączenie przerwane";$("connectBtn").textContent="Połącz ponownie";$("startBtn").disabled=true;$("pauseBtn").disabled=true;}
+function onDisconnected(){state.running=false;clearInterval(state.timer);state.controlGranted=false;state.supportedInclinationRange=null;state.ftmsFeatures=null;state.controlMode=null;$("connectionState").textContent="Połączenie przerwane";$("connectBtn").textContent="Połącz ponownie";$("startBtn").disabled=true;$("pauseBtn").disabled=true;}
 function waitControlResponse(opcode,timeout=3500){return new Promise((resolve,reject)=>{if(state.cpWaiter)state.cpWaiter.reject(new Error("Przerwano poprzednią komendę FTMS."));const timer=setTimeout(()=>{if(state.cpWaiter?.opcode===opcode){state.cpWaiter=null;reject(new Error("Trenażer nie potwierdził polecenia FTMS."));}},timeout);state.cpWaiter={opcode,resolve:r=>{clearTimeout(timer);state.cpWaiter=null;resolve(r);},reject:e=>{clearTimeout(timer);state.cpWaiter=null;reject(e);}};});}
 function onControlResponse(event){const v=event.target.value;if(v.byteLength<3||v.getUint8(0)!==0x80)return;const req=v.getUint8(1),status=v.getUint8(2);if(!state.cpWaiter||state.cpWaiter.opcode!==req)return;if(status===0x01)state.cpWaiter.resolve(status);else state.cpWaiter.reject(new Error(`FTMS: trenażer odrzucił polecenie (status ${status}).`));}
-async function sendControl(opcode,payload=[]){if(!state.control)throw new Error("Brak charakterystyki sterowania FTMS.");const response=waitControlResponse(opcode);try{await state.control.writeValue(new Uint8Array([opcode,...payload]));}catch(e){if(state.cpWaiter?.opcode===opcode)state.cpWaiter.reject(e);throw e;}return await response;}
+async function sendControl(opcode,payload=[]){
+  if(!state.control)throw new Error("Brak charakterystyki sterowania FTMS.");
+  const response=waitControlResponse(opcode);
+  try{
+    const packet=new Uint8Array([opcode,...payload]);
+    if(typeof state.control.writeValueWithResponse==="function")await state.control.writeValueWithResponse(packet);
+    else await state.control.writeValue(packet);
+  }catch(e){if(state.cpWaiter?.opcode===opcode)state.cpWaiter.reject(e);throw e;}
+  return await response;
+}
 async function requestControl(){if(!state.control)return false;await sendControl(0x00);state.controlGranted=true;return true;}
 async function connectTrainer(){
   if(!navigator.bluetooth){alert("Web Bluetooth niedostępny. Otwórz aplikację w Chrome na Androidzie przez HTTPS.");return;}
   try{const device=await navigator.bluetooth.requestDevice({filters:[{services:[FTMS.service]}],optionalServices:[FTMS.service]});state.device=device;device.addEventListener("gattserverdisconnected",onDisconnected);state.server=await device.gatt.connect();state.ftms=await state.server.getPrimaryService(FTMS.service);
     try{state.control=await state.ftms.getCharacteristic(FTMS.fitnessMachineControlPoint);await state.control.startNotifications();state.control.addEventListener("characteristicvaluechanged",onControlResponse);}catch(e){console.warn("FTMS Control Point niedostępny",e);state.control=null;}
     try{state.indoorBike=await state.ftms.getCharacteristic(FTMS.indoorBikeData);await state.indoorBike.startNotifications();state.indoorBike.addEventListener("characteristicvaluechanged",readBikeData);}catch(e){console.warn("Indoor Bike Data niedostępne",e);}
-    state.supportedInclinationRange=null;
-    try{const rangeChar=await state.ftms.getCharacteristic(FTMS.supportedInclinationRange);const r=await rangeChar.readValue();if(r.byteLength>=6){const min=r.getInt16(0,true),max=r.getInt16(2,true),step=r.getUint16(4,true);if(min<=max){state.supportedInclinationRange={min,max,step};console.info("FTMS supported inclination range",state.supportedInclinationRange);}}}catch(e){console.info("Trenażer nie udostępnia zakresu nachylenia; użyję bezpiecznego zakresu aplikacji.",e);}
+    state.supportedInclinationRange=null;state.ftmsFeatures=null;state.controlMode=null;
+    // Fitness Machine Feature contains separate measurement and target-setting bitfields.
+    try{
+      const featureChar=await state.ftms.getCharacteristic(FTMS.feature);
+      const f=await featureChar.readValue();
+      if(f.byteLength<8)throw new Error("Fitness Machine Feature ma nieprawidłową długość.");
+      const machine=f.getUint32(0,true),targets=f.getUint32(4,true);
+      state.ftmsFeatures={machine,targets};
+      if(targets&(1<<13))state.controlMode="bike-simulation";
+      else if(targets&(1<<1))state.controlMode="inclination";
+      console.info("FTMS feature words",state.ftmsFeatures,"selected mode",state.controlMode);
+    }catch(e){console.warn("Nie udało się odczytać Fitness Machine Feature",e);}
+    if(state.controlMode==="inclination"){
+      try{
+        const rangeChar=await state.ftms.getCharacteristic(FTMS.supportedInclinationRange);
+        const r=await rangeChar.readValue();
+        if(r.byteLength>=6){
+          const min=r.getInt16(0,true),max=r.getInt16(2,true),step=r.getUint16(4,true);
+          if(min<=max&&step>0)state.supportedInclinationRange={min,max,step};
+        }
+      }catch(e){console.warn("Brak zakresu Supported Inclination Range",e);}
+      if(!state.supportedInclinationRange)state.controlMode=null;
+    }
     $("connectionState").textContent="Połączono: "+(device.name||"Elite");$("connectBtn").textContent="Połączono";
-    const granted=await requestControl();$("connectionState").textContent+=granted?" • sterowanie przyznane":" • brak sterowania FTMS";if(state.supportedInclinationRange)$("connectionState").textContent+=" • zakres "+(state.supportedInclinationRange.min/10)+"…"+(state.supportedInclinationRange.max/10)+"%";$("startBtn").disabled=!state.points.length||!granted;
+    const granted=await requestControl();
+    const modeLabel=state.controlMode==="bike-simulation"?"symulacja rowerowa FTMS":state.controlMode==="inclination"?"nachylenie FTMS":"brak rozpoznanej komendy nachylenia";
+    $("connectionState").textContent+=granted?" • sterowanie przyznane":" • brak sterowania FTMS";
+    $("connectionState").textContent+=" • "+modeLabel;
+    if(state.supportedInclinationRange)$("connectionState").textContent+=" • zakres "+(state.supportedInclinationRange.min/10)+"…"+(state.supportedInclinationRange.max/10)+"% / krok "+(state.supportedInclinationRange.step/10)+"%";
+    $("startBtn").disabled=!state.points.length||!granted||!state.controlMode;
   }catch(e){console.error(e);state.controlGranted=false;alert("Nie udało się połączyć lub uzyskać sterowania: "+e.message);}
 }
 function readBikeData(event){
@@ -123,18 +158,37 @@ function readBikeData(event){
 }
 async function setSimulationGrade(grade){
   if(!state.controlGranted)throw new Error("Trenażer nie przyznał sterowania.");
-  // FTMS Set Target Inclination (0x03) uses signed 16-bit values in 0.1% units.
-  // If the trainer publishes Supported Inclination Range (0x2AD5), honor it.
-  const range=state.supportedInclinationRange||{min:-100,max:200};
-  const value=Math.max(range.min,Math.min(range.max,Math.round(Number(grade)*10)));
-  if(!Number.isFinite(value))throw new Error("Nieprawidłowa wartość nachylenia.");
-  const payload=new Uint8Array(2);new DataView(payload.buffer).setInt16(0,value,true);
-  await sendControl(0x03,[payload[0],payload[1]]);
-  return value/10;
+  if(!Number.isFinite(Number(grade)))throw new Error("Nieprawidłowa wartość nachylenia.");
+  const requested=Math.max(-10,Math.min(20,Number(grade)));
+  if(state.controlMode==="bike-simulation"){
+    // FTMS Set Indoor Bike Simulation Parameters (0x11):
+    // wind speed SINT16 0.001 m/s; grade SINT16 0.01%;
+    // rolling resistance UINT8 0.0001; wind resistance UINT8 0.01.
+    const packet=new ArrayBuffer(6),dv=new DataView(packet);
+    const gradeValue=Math.round(requested*100);
+    dv.setInt16(0,0,true);       // no head/tail wind
+    dv.setInt16(2,gradeValue,true);
+    dv.setUint8(4,40);           // Crr = 0.0040
+    dv.setUint8(5,51);           // Cw = 0.51
+    await sendControl(0x11,[...new Uint8Array(packet)]);
+    return gradeValue/100;
+  }
+  if(state.controlMode==="inclination"){
+    const range=state.supportedInclinationRange;
+    if(!range)throw new Error("Brak prawidłowego zakresu nachylenia FTMS.");
+    let value=Math.max(range.min,Math.min(range.max,Math.round(requested*10)));
+    // Align to the exact increment advertised by the trainer.
+    value=range.min+Math.round((value-range.min)/range.step)*range.step;
+    value=Math.max(range.min,Math.min(range.max,value));
+    const payload=new Uint8Array(2);new DataView(payload.buffer).setInt16(0,value,true);
+    await sendControl(0x03,[payload[0],payload[1]]);
+    return value/10;
+  }
+  throw new Error("Trenażer nie zgłosił obsługi symulacji nachylenia FTMS.");
 }
 let commandBusy=false;
 async function controlTick(){if(!state.running||commandBusy||!state.controlGranted||!hasElevations())return;const look=LOOKAHEAD_METERS[Number($("smoothing").value)]||0;const future=gradeAt(Math.min(state.totalM,state.positionM+look));if(future==null)return;const difficulty=Number($("difficulty").value)/100;const requested=Math.max(-10,Math.min(20,future*difficulty));const range=state.supportedInclinationRange||{min:-100,max:200};const target=Math.max(range.min,Math.min(range.max,Math.round(requested*10)))/10;const now=Date.now();if(state.lastCommand!==null&&Math.abs(target-state.lastCommand)<0.35&&now-state.lastCommandAt<2500)return;commandBusy=true;try{state.lastCommand=await setSimulationGrade(requested);state.lastCommandAt=now;state.lastControlError="";}catch(e){state.lastControlError=e.message;$("connectionState").textContent="Połączono • błąd sterowania: "+e.message;console.warn("FTMS command failed",e);}finally{commandBusy=false;}}
-function startRoute(){if(!state.points.length)return;if(!hasElevations()){alert("Trasa nie ma kompletnych danych wysokości. Nie uruchamiam symulacji nachylenia.");return;}if(!state.controlGranted){alert("Najpierw połącz trenażer i uzyskaj zgodę na sterowanie.");return;}state.running=true;state.followMap=true;updateFollowButton();const startPoint=pointAt(state.positionM);if(startPoint)state.map?.setView([startPoint.lat,startPoint.lon],Math.max(state.map.getZoom(),15),{animate:false});state.startedAt=Date.now();state.lastPositionAt=performance.now();$("startBtn").disabled=true;$("pauseBtn").disabled=false;$("resetBtn").disabled=false;state.timer=setInterval(()=>{updateLive();controlTick();if(state.positionM>=state.totalM)pauseRoute();},1000);}
+function startRoute(){if(!state.points.length)return;if(!hasElevations()){alert("Trasa nie ma kompletnych danych wysokości. Nie uruchamiam symulacji nachylenia.");return;}if(!state.controlGranted){alert("Najpierw połącz trenażer i uzyskaj zgodę na sterowanie.");return;}if(!state.controlMode){alert("Trenażer nie zgłosił obsługi komendy symulacji nachylenia FTMS. Nie uruchamiam sterowania w ciemno.");return;}state.running=true;state.followMap=true;updateFollowButton();const startPoint=pointAt(state.positionM);if(startPoint)state.map?.setView([startPoint.lat,startPoint.lon],Math.max(state.map.getZoom(),15),{animate:false});state.startedAt=Date.now();state.lastPositionAt=performance.now();$("startBtn").disabled=true;$("pauseBtn").disabled=false;$("resetBtn").disabled=false;state.timer=setInterval(()=>{updateLive();controlTick();if(state.positionM>=state.totalM)pauseRoute();},1000);}
 function pauseRoute(){if(!state.running)return;state.elapsedBase=getElapsed();state.running=false;state.startedAt=null;clearInterval(state.timer);$("startBtn").disabled=false;$("pauseBtn").disabled=true;}
 function resetRoute(){pauseRoute();state.positionM=0;state.elapsedBase=0;state.lastCommand=null;state.lastPositionAt=0;updateLive();$("startBtn").disabled=!state.points.length||!state.controlGranted;}
 
