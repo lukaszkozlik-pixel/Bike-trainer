@@ -1,6 +1,6 @@
-# ELITE TRAIN — wersja 0.5.0
+# ELITE TRAIN — wersja 0.5.1
 
-## Nowości v0.5.0 — instalacja PWA
+## Nowości v0.5.1 — instalacja PWA
 - Dodano ikony aplikacji PNG 192×192 i 512×512 oraz wariant maskable 512×512.
 - Manifest zawiera teraz `start_url`, `scope`, nazwę, tryb standalone i komplet ikon wymaganych do instalacji.
 - Dodano ikonę przeglądarkową i Apple touch icon.
@@ -27,10 +27,10 @@
 - Nie wykonano testu instalacji na urządzeniu użytkownika — po wdrożeniu sprawdź opcję instalacji w menu Chrome.
 
 ## Wersja
-0.5.0 — naprawa instalacji PWA, Service Worker i ikony aplikacji.
+0.5.1 — naprawa instalacji PWA, Service Worker i ikony aplikacji.
 
 
-## v0.5.0 — wykres mocy i tętna
+## v0.5.1 — wykres mocy i tętna
 - Wykres na żywo z dwiema niezależnymi skalami: moc (W) i tętno (bpm).
 - Wspólna oś czasu; widok przewija się automatycznie i pokazuje ostatnie 5 minut.
 - Historia pomiarów pozostaje zachowana podczas pauzy i wznowienia; „Od początku” czyści wykres.

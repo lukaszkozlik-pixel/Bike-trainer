@@ -79,3 +79,21 @@ body.ride-mode #profile{display:block;width:100%;height:76px;min-height:76px}
 body.ride-mode .ride-bottom{max-height:58dvh;overflow-y:auto;overscroll-behavior:contain}
 body.ride-mode #performanceChart{height:82px;margin-bottom:4px}
 @media(orientation:landscape) and (max-height:520px){body.ride-mode .ride-bottom{max-height:75dvh}body.ride-mode #performanceChart{height:58px}}
+
+/* v0.5.1 — full-session overlaid power/HR chart and FTP zones */
+#performanceChart{height:132px}
+body.ride-mode #performanceChart{height:104px}
+.performance-head{margin-bottom:1px}
+.zone-current{font-size:10px;color:#aebdc7;margin:0 0 2px}
+.zone-current strong{color:#fff}
+.ftp-settings{display:grid;grid-template-columns:auto minmax(90px,130px) auto;align-items:center;gap:8px;margin:14px 0;padding:10px;background:#14212a;border-radius:12px}
+.ftp-settings label{font-size:13px;font-weight:700}
+.ftp-settings input{width:100%;min-width:0;background:#263844;color:#fff;border:1px solid #49606e;border-radius:9px;padding:9px;font-size:14px}
+.ftp-settings button{padding:9px 10px;font-size:12px}
+.ftp-settings .hint{grid-column:1/-1;margin:0}
+@media(orientation:landscape) and (max-height:520px){body.ride-mode #performanceChart{height:76px}}
+
+.zone-legend{display:flex;gap:5px;overflow-x:auto;white-space:nowrap;padding:1px 0 5px;scrollbar-width:thin}
+.zone-chip{display:inline-flex;align-items:center;gap:3px;font-size:9px;color:#c5d0d8;background:#ffffff0b;border-radius:6px;padding:3px 5px;flex:0 0 auto}
+.zone-chip i{width:7px;height:7px;border-radius:2px;display:inline-block}
+.zone-legend-empty{font-size:9px;color:#91a2ae}
