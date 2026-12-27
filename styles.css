@@ -97,3 +97,26 @@ body.ride-mode #performanceChart{height:104px}
 .zone-chip{display:inline-flex;align-items:center;gap:3px;font-size:9px;color:#c5d0d8;background:#ffffff0b;border-radius:6px;padding:3px 5px;flex:0 0 auto}
 .zone-chip i{width:7px;height:7px;border-radius:2px;display:inline-block}
 .zone-legend-empty{font-size:9px;color:#91a2ae}
+
+/* v0.5.4 — przebieg jazdy: słupki stref + tętno */
+#performanceChart{height:150px;background:#0b1530;border-radius:8px}
+body.ride-mode #performanceChart{height:120px}
+@media(orientation:landscape) and (max-height:520px){body.ride-mode #performanceChart{height:86px}}
+.power-key{color:#e8eef5}.heart-key{color:#ff4d63}
+/* v0.6.0 — podsumowanie */
+#summary{position:fixed;inset:0;z-index:10000;overflow-y:auto;background:#050c1d;color:#fff}
+#summary[hidden]{display:none}
+#summaryMap{height:42dvh}
+.sum-body{max-width:640px;margin:auto;padding:16px}
+.sum-body p,.sum-grid small,.sum-grid span{color:#9aabb8;font-size:12px}
+.sum-body h3{margin:22px 0 8px}
+.sum-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:12px 0;padding:12px;background:#0b1530;border-radius:10px}
+.sum-grid.big{grid-template-columns:repeat(2,1fr)}
+.sum-grid b{font-size:20px}.sum-grid.big b{font-size:30px}.sum-grid small{display:block}
+.sum-kg{font-size:12px}.sum-kg input{width:70px}
+#sumChart,#sumProfile{display:block;width:100%;height:160px;background:#0b1530;border-radius:8px}
+#sumProfile{height:100px}
+.sum-zone{display:grid;grid-template-columns:28px 1fr 100px;gap:8px;align-items:center;font-size:12px;margin:4px 0}
+.sum-zone i{height:10px;background:#16223a}.sum-zone em{display:block;height:100%}
+.sum-hist{display:flex;gap:4px;align-items:flex-end}.sum-hist div{flex:1;text-align:center}.sum-hist i{display:block;background:#ff4d63}
+.sum-actions{display:flex;gap:10px;margin:22px 0}

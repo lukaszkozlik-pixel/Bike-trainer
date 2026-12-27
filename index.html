@@ -13,11 +13,11 @@
 <div class="ride-metric ride-heart"><strong id="heartRate">—</strong><small>bpm <span id="heartRateSource">BLE</span></small></div>
 </div>
 <div class="ride-bottom">
-<div class="performance-head"><strong>Moc + tętno</strong><div class="performance-legend"><span class="power-key">● <b id="chartPowerValue">— W</b></span><span class="heart-key">● <b id="chartHeartValue">— bpm</b></span></div></div><div class="zone-current">Strefa mocy: <strong id="currentPowerZone">Ustaw FTP</strong></div><div id="zoneLegend" class="zone-legend" aria-label="Strefy mocy"></div>
-<canvas id="performanceChart" height="112" aria-label="Wykres mocy i tętna podczas treningu"></canvas>
+<div class="performance-head"><strong>Przebieg jazdy</strong><div class="performance-legend"><span class="power-key">● <b id="chartPowerValue">— W</b></span><span class="heart-key">● <b id="chartHeartValue">— bpm</b></span></div></div><div class="zone-current">Strefa mocy: <strong id="currentPowerZone">Ustaw FTP</strong></div><div id="zoneLegend" class="zone-legend" aria-label="Strefy mocy"></div>
+<canvas id="performanceChart" height="150" aria-label="Wykres mocy i tętna podczas treningu"></canvas>
 <div class="ride-profile-head"><span id="profileDistance">0,0 km</span><strong>Profil wysokości</strong><span id="grade">—</span></div>
 <canvas id="profile" height="90" aria-label="Profil wysokościowy"></canvas>
-<div class="ride-actions"><button id="startBtn" disabled>Start</button><button id="pauseBtn" disabled>Wstrzymaj</button><button id="resetBtn" disabled class="secondary">Od początku</button></div>
+<div class="ride-actions"><button id="startBtn" disabled>Start</button><button id="pauseBtn" disabled>Wstrzymaj</button><button id="resetBtn" disabled class="secondary">Od początku</button><button id="finishBtn" disabled class="primary">Zakończ trening</button></div>
 </div>
 </div>
 <div class="map-attribution">Mapa © OpenStreetMap</div>
@@ -26,4 +26,4 @@
 <div class="hr-connect-row"><button id="connectHrBtn" class="secondary" type="button">Połącz pulsometr</button><span id="hrStatus" class="hr-status disconnected">Pulsometr rozłączony</span><span class="hint">Bluetooth LE • wybierz HW9 11304 na liście urządzeń</span></div>
 <div class="ftp-settings"><label for="ftpInput">FTP (W)</label><input id="ftpInput" type="number" min="50" max="1000" step="1" inputmode="numeric" placeholder="np. 220"><button id="saveFtpBtn" class="secondary" type="button">Zapisz FTP</button><span id="ftpStatus" class="hint">Podaj FTP, aby wyznaczyć strefy mocy.</span></div>
 <label class="control-label">Trudność trasy <output id="difficultyValue">100%</output></label><input id="difficulty" type="range" min="50" max="150" value="100" step="5"><label class="control-label">Wyprzedzenie reakcji <output id="smoothingValue">30 m</output></label><input id="smoothing" type="range" min="0" max="5" value="3" step="1"><p class="hint">Pozycja na trasie jest wyliczana z prędkości raportowanej przez trenażer. Sterowanie nachyleniem działa po naciśnięciu „Start trasy”. Pauza zatrzymuje przesuwanie trasy i wysyłanie poleceń.</p></section></main>
-<footer>ELITE TRAIN • wersja 0.5.1 • Chrome na Androidzie • Bluetooth wymaga HTTPS</footer><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script><script src="app.js"></script></body></html>
+<footer>ELITE TRAIN • wersja 0.6.0 • Chrome na Androidzie • Bluetooth wymaga HTTPS</footer><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script><div id="summary" hidden></div><script src="app.js"></script><script src="summary.js"></script></body></html>
