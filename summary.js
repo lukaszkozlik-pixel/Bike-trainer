@@ -53,7 +53,7 @@ function downloadFIT(){
 
 /* --- Podsumowanie --- */
 let summaryMap=null;
-function closeSummary(){summaryMap?.remove();summaryMap=null;$("summary").hidden=true;document.body.style.overflow="";}
+function closeSummary(){restoreRide();summaryMap?.remove();summaryMap=null;$("summary").hidden=true;document.body.style.overflow="";}
 function showSummary(){
   const s=rideStats(),box=$("summary"),num=(v,d=0)=>v==null?"—":v.toFixed(d).replace(".",",");
   const weight=Number(localStorage.getItem("eliteTrainKg"))||null;
@@ -71,11 +71,11 @@ function showSummary(){
 <h3>Czas w strefach mocy</h3>${state.ftp?POWER_ZONES.map((z,i)=>`<div class="sum-zone"><span>${z.name}</span><i><em style="width:${zoneSec[i]/zTotal*100}%;background:${z.color}"></em></i><span>${formatTime(zoneSec[i])} • ${Math.round(zoneSec[i]/zTotal*100)}%</span></div>`).join(""):"<p>Ustaw FTP, aby zobaczyć strefy.</p>"}
 <h3>Tętno</h3><p>śr. ${num(s.hr)} • maks. ${num(s.maxHr)} bpm</p><div class="sum-hist">${hist}</div>
 <h3>Profil trasy</h3><canvas id="sumProfile"></canvas>
-<div class="sum-actions"><button id="fitBtn" class="primary">Pobierz plik FIT</button><button id="closeSumBtn" class="secondary">Zamknij</button></div></div>`;
+<div class="sum-actions"><button id="fitBtn" class="primary">Pobierz plik FIT</button><button id="pngBtn" class="primary">Pobierz obrazek</button><button id="closeSumBtn" class="secondary">Zamknij</button></div></div>`;
   box.querySelector("h2").textContent=state.routeName.replace(/\.gpx$/i,"")||"Trening";
   box.hidden=false;box.scrollTop=0;document.body.style.overflow="hidden";
-  $("fitBtn").onclick=downloadFIT;$("closeSumBtn").onclick=closeSummary;
-  $("kgInput").onchange=e=>{const v=Number(e.target.value);if(v>=30&&v<=200){localStorage.setItem("eliteTrainKg",v);closeSummary();showSummary();}};
+  $("fitBtn").onclick=downloadFIT;$("pngBtn").onclick=downloadPNG;$("closeSumBtn").onclick=closeSummary;
+  $("kgInput").onchange=e=>{const v=Number(e.target.value);if(v>=30&&v<=200){localStorage.setItem("eliteTrainKg",v);summaryMap?.remove();summaryMap=null;showSummary();}};
   drawPerformanceChart($("sumChart"));drawSummaryProfile(s.dist);
   if(window.L){
     summaryMap=L.map("summaryMap",{zoomControl:false});
@@ -87,7 +87,7 @@ function showSummary(){
 }
 function drawSummaryProfile(done){
   const c=$("sumProfile"),x=c.getContext("2d"),w=c.clientWidth,h=c.clientHeight,el=state.points.map(p=>p.ele);
-  c.width=w;c.height=h;
+  const k=window.devicePixelRatio||1;c.width=w*k;c.height=h*k;x.scale(k,k);
   const lo=el.reduce((a,b)=>Math.min(a,b)),hi=el.reduce((a,b)=>Math.max(a,b)),X=d=>d/(state.totalM||1)*w,Y=e=>h-8-(e-lo)/((hi-lo)||1)*(h-24);
   const path=limit=>{x.beginPath();x.moveTo(0,h);let last=0;state.points.forEach((p,i)=>{if(state.distances[i]<=limit){last=X(state.distances[i]);x.lineTo(last,Y(p.ele));}});x.lineTo(last,h);x.fill();};
   x.fillStyle="#263650";path(state.totalM);x.fillStyle="#9fc43a";path(done);
@@ -97,6 +97,6 @@ function finishRide(){
   if(!state.rec.length)return;
   if(state.running){if(!confirm("Zakończyć trening?"))return;pauseRoute();}
   if(document.body.classList.contains("ride-mode"))toggleRideMode();
-  $("startBtn").disabled=true;showSummary();
+  $("startBtn").disabled=true;saveRide(true);showSummary();
 }
 $("finishBtn").addEventListener("click",finishRide);

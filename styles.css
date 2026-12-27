@@ -120,3 +120,16 @@ body.ride-mode #performanceChart{height:120px}
 .sum-zone i{height:10px;background:#16223a}.sum-zone em{display:block;height:100%}
 .sum-hist{display:flex;gap:4px;align-items:flex-end}.sum-hist div{flex:1;text-align:center}.sum-hist i{display:block;background:#ff4d63}
 .sum-actions{display:flex;gap:10px;margin:22px 0}
+/* v0.7.0 — menu i okna */
+body{padding-bottom:64px}
+#tabs{position:fixed;left:0;right:0;bottom:0;z-index:9999;display:flex;gap:6px;padding:6px 8px calc(env(safe-area-inset-bottom,0px) + 6px);background:#0b1530}
+#tabs button{flex:1;min-height:48px;font-size:14px;background:transparent;color:#9aabb8}
+#tabs button.on{background:#263844;color:#fff}
+body.ride-mode{padding:0}
+body.ride-mode .import-panel{bottom:calc(env(safe-area-inset-bottom,0px) + 60px)}
+body.ride-mode #rideStage{height:100%;width:100%}
+.sheet{width:min(560px,94vw);max-height:85dvh;border:1px solid #31414e;border-radius:16px;background:#1b2833;color:#fff;padding:14px}
+.sheet::backdrop{background:#000a}
+.sheet header{display:flex;justify-content:space-between;align-items:center}
+.sheet #connectBtn{width:100%;margin-bottom:12px}
+.ride-row{display:flex;gap:8px;margin:8px 0}.ride-row .open{flex:1;text-align:left}.ride-row small{display:block;color:#9aabb8}
