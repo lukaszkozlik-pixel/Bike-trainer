@@ -141,3 +141,9 @@ body.ride-mode .import-panel{bottom:0}
 #menuDlg button{min-height:52px}
 #menuDlg>div button{display:block;width:100%;margin:8px 0;font-size:16px}
 #menuDlg button:disabled{opacity:.4}
+
+/* v0.9.0 — półprzezroczyste kafle, edytowalny tytuł */
+.ride-metric{background:#10182080}
+.ride-metric strong,.ride-metric small{color:#fff;text-shadow:0 1px 3px #000c}
+.ride-power strong{color:#fff}
+.sum-title{width:100%;margin:8px 0 0;padding:8px 10px;font:bold 22px system-ui;color:#fff;background:#0b1530;border:1px solid #31414e;border-radius:10px}

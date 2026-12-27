@@ -1,5 +1,5 @@
-/* ELITE TRAIN PWA service worker v0.8.0 */
-const CACHE_NAME = "elite-train-v080";
+/* ELITE TRAIN PWA service worker v0.9.0 */
+const CACHE_NAME = "elite-train-v090";
 const CORE_ASSETS = [
   "./index.html",
   "./styles.css",

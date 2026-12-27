@@ -18,7 +18,7 @@ async function saveRide(finished=false){
   const id=state.rec[0].ts;
   try{
     const old=await rideTx("readonly",s=>s.get(id));
-    await rideTx("readwrite",s=>s.put({id,name:state.routeName,ftp:state.ftp,elapsed:getElapsed(),finished:finished||!!old?.finished,dist:state.rec[state.rec.length-1].dist,rec:state.rec,points:state.points.map(p=>({lat:p.lat,lon:p.lon,ele:p.ele}))}));
+    await rideTx("readwrite",s=>s.put({id,name:state.routeName,title:state.title||old?.title||"",ftp:state.ftp,elapsed:getElapsed(),finished:finished||!!old?.finished,dist:state.rec[state.rec.length-1].dist,rec:state.rec,points:state.points.map(p=>({lat:p.lat,lon:p.lon,ele:p.ele}))}));
   }catch(e){console.warn("Zapis treningu nieudany",e);if(!saveWarned){saveWarned=true;alert("Nie można zapisać treningu w pamięci telefonu. Pobierz FIT przed zamknięciem aplikacji.");}}
 }
 setInterval(()=>{if(state.running)saveRide();},10000);
@@ -36,18 +36,18 @@ async function renderHistory(){
   for(const r of rides.reverse()){
     const row=document.createElement("div");row.className="ride-row";
     row.innerHTML=`<button class="secondary open"><b></b><small>${new Date(r.id).toLocaleString("pl-PL")} • ${(r.dist/1000).toFixed(1)} km • ${formatTime(r.elapsed)}${r.finished?"":" • niezakończony"}</small></button><button class="secondary" aria-label="Usuń">🗑</button>`;
-    row.querySelector("b").textContent=r.name.replace(/\.gpx$/i,"")||"Trening";
+    row.querySelector("b").textContent=r.title||r.name.replace(/\.gpx$/i,"").replace(/_+/g," ")||"Trening";
     row.firstElementChild.onclick=()=>openRide(r);
     row.lastElementChild.onclick=async()=>{if(confirm("Usunąć ten trening?")){await rideTx("readwrite",s=>s.delete(r.id));renderHistory();}};
     box.append(row);
   }
 }
-const SWAP=["rec","points","distances","totalM","ftp","routeName","elapsedBase","powerLog","hrLog","lastPower"];
+const SWAP=["rec","points","distances","totalM","ftp","routeName","title","elapsedBase","powerLog","hrLog","lastPower"];
 function openRide(r){
   if(state.running){alert("Najpierw wstrzymaj jazdę.");return;}
   historyDlg.close();
   viewing=Object.fromEntries(SWAP.map(k=>[k,state[k]]));
-  Object.assign(state,{rec:r.rec,points:r.points,ftp:r.ftp,routeName:r.name,elapsedBase:r.elapsed,lastPower:null,
+  Object.assign(state,{rec:r.rec,points:r.points,ftp:r.ftp,routeName:r.name,title:r.title||"",elapsedBase:r.elapsed,lastPower:null,
     powerLog:r.rec.map(s=>Number.isFinite(s.power)?{sum:s.power,n:1}:undefined),hrLog:r.rec.filter((s,i)=>i%2===0).map((s,i)=>({t:i*2,hr:s.hr}))});
   buildDistances();showSummary();
 }
@@ -74,7 +74,11 @@ async function downloadPNG(){
     await drawMapImage(x,1080,640);
     const text=(t,px,py,size=28,color="#fff",bold=true)=>{x.font=`${bold?"bold ":""}${size}px system-ui`;x.fillStyle=color;x.fillText(t,px,py);};
     x.fillStyle="#050c1dcc";x.fillRect(0,610,1080,30);text("© OpenStreetMap",850,633,20);
-    text(state.routeName.replace(/\.gpx$/i,"")||"Trening",50,705,52);
+    let title=rideTitle(),size=52;
+    const fits=()=>{x.font=`bold ${size}px system-ui`;return x.measureText(title).width<=980;};
+    while(!fits()&&size>34)size-=2;
+    while(!fits()&&title.length>2)title=title.slice(0,-2)+"…";
+    text(title,50,705,size);
     text(`ELITE TRAIN • ${new Date(state.rec[0].ts).toLocaleDateString("pl-PL",{dateStyle:"long"})}`,50,748,26,"#cff412");
     const n=(v,d=0)=>v==null?"—":v.toFixed(d).replace(".",",");
     [[n(s.dist/1000,1)+" km","Dystans"],[formatTime(s.time),"Czas"],[n(s.speed*3.6,1)+" km/h","Śr. prędkość"],[n(s.power)+" W","Śr. moc"],[n(s.maxPower)+" W","Maks. moc"],[n(s.hr)+" bpm","Śr. tętno"],[n(s.cad)+" rpm","Kadencja"],[n(s.ascent)+" m","Przewyższenie"]].forEach(([v,l],i)=>{const px=50+i%4*255,py=835+Math.floor(i/4)*105;text(v,px,py,42);text(l,px,py+34,22,"#9aabb8",false);});
@@ -84,7 +88,7 @@ async function downloadPNG(){
     let px=50;POWER_ZONES.forEach((z,i)=>{const w=sec[i]/total*980;x.fillStyle=z.color;x.fillRect(px,1460,w,40);px+=w;text(`${z.name} ${formatTime(sec[i])}`,50+i%4*255,1545+Math.floor(i/4)*38,24,z.color);});
     text("Profil trasy",50,1650);x.drawImage($("sumProfile"),50,1670,980,200);
     const blob=await new Promise(ok=>c.toBlob(ok,"image/png")),a=document.createElement("a");
-    a.href=URL.createObjectURL(blob);a.download=`elite-train_${new Date(state.rec[0].ts).toISOString().slice(0,10)}.png`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+    a.href=URL.createObjectURL(blob);a.download=fileName("png");a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
   }catch(e){console.warn(e);alert("Nie udało się utworzyć obrazka: "+e.message);}
   btn.disabled=false;btn.textContent="Pobierz obrazek";
 }
@@ -100,3 +104,6 @@ const mFinish=item("⏹ Zakończ trening","secondary",()=>$("finishBtn").click()
 item("⚙️ Ustawienia","secondary",()=>settingsDlg.showModal());
 item("✕ Zamknij pełny ekran","secondary",toggleRideMode);
 menuBtn.onclick=()=>{mStart.disabled=$("startBtn").disabled;mPause.disabled=$("pauseBtn").disabled;mFinish.disabled=$("finishBtn").disabled;menuDlg.showModal();};
+
+// Start włącza pełny ekran (tylko gdy jazda faktycznie ruszyła).
+$("startBtn").addEventListener("click",()=>{if(state.running&&!document.body.classList.contains("ride-mode"))toggleRideMode();});
