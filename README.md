@@ -1,6 +1,6 @@
-# ELITE TRAIN — wersja testowa 0.3
+# ELITE TRAIN — wersja testowa 0.3.1
 
-## Nowości v0.3
+## Nowości v0.3.1
 - Tryb pełnoekranowy / ekran treningowy: mapa, panel danych na żywo i profil wysokości na dole.
 - Panel na mapie pokazuje prędkość, kadencję, moc i tętno.
 - Śledzenie pozycji nie centruje mapy przy każdym pakiecie BLE; przesuwa mapę dopiero, gdy znacznik zbliża się do krawędzi bezpiecznego obszaru.
@@ -23,4 +23,10 @@
 - Nie wykonano testu na fizycznym czujniku pulsu ani na telefonie użytkownika.
 
 ## Wersja
-0.3 — ekran treningowy i pulsometr BLE.
+0.3.1 — ekran treningowy i pulsometr BLE.
+
+
+### v0.3.1
+- Wykres wysokości jest jawnie utrzymany na dole ekranu pełnoekranowego i dopasowuje wysokość rysowania do rzeczywistego rozmiaru canvas.
+- Tętno jest pobierane wyłącznie z dedykowanego czujnika BLE Heart Rate Service; dane tętna z trenażera są ignorowane.
+- Dodano widoczny status połączenia pulsometru oraz nazwę wykrytego urządzenia. W oknie Bluetooth wybierz HW9 11304, jeśli jest dostępny.

@@ -57,3 +57,15 @@ body.ride-mode .leaflet-control-attribution{display:none}
   body.ride-mode .ride-bottom{left:auto;width:min(460px,48vw);background:#101820eb}
   body.ride-mode #profile{height:55px}
 }
+
+/* v0.3.1 — dedicated HR status and reliable fullscreen elevation profile */
+.hr-status{font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:6px}
+.hr-status:before{content:"";width:8px;height:8px;border-radius:50%;background:#ff6577;display:inline-block}
+.hr-status.connected{color:#56d39b}
+.hr-status.connected:before{background:#56d39b;box-shadow:0 0 8px #56d39b88}
+.hr-status.searching{color:#ffbf47}
+.hr-status.searching:before{background:#ffbf47}
+body.ride-mode #rideStage{overflow:hidden}
+body.ride-mode .ride-bottom{z-index:550;display:block;visibility:visible;min-height:120px}
+body.ride-mode #profile{display:block;width:100%;height:76px;min-height:76px}
+@media(orientation:landscape) and (max-height:520px){body.ride-mode .ride-bottom{min-height:96px}body.ride-mode #profile{height:55px;min-height:55px}}

@@ -7,7 +7,7 @@ const state = {
   device: null, server: null, ftms: null, control: null, indoorBike: null,
   lastCommand: null, lastCommandAt: 0, lastSpeed: null, lastPower: null, lastCadence: null,
   lastSpeedAt: 0, lastPositionAt: 0, startedAt: null, elapsedBase: 0, timer: null,
-  controlGranted: false, supportedInclinationRange: null, ftmsFeatures: null, controlMode: null, hrDevice: null, hrServer: null, hrCharacteristic: null, hrBpm: null, trainerHr: null, map: null, routeLayer: null, positionMarker: null, followMap: true, lastFollowPanAt: 0,
+  controlGranted: false, supportedInclinationRange: null, ftmsFeatures: null, controlMode: null, hrDevice: null, hrServer: null, hrCharacteristic: null, hrBpm: null, map: null, routeLayer: null, positionMarker: null, followMap: true, lastFollowPanAt: 0,
   elevationSource: "GPX", routeName: "", db: null, cpWaiter: null, lastControlError: ""
 };
 const FTMS = {service:0x1826, feature:0x2acc, indoorBikeData:0x2ad2, fitnessMachineControlPoint:0x2ad9, supportedInclinationRange:0x2ad5};
@@ -66,31 +66,44 @@ function updateFollowButton(){
   b.classList.toggle("follow-active",state.followMap);
 }
 function updateHeartRateUI(){
-  const bpm=state.hrBpm??state.trainerHr;
-  $("heartRate").textContent=bpm!=null?String(bpm):"—";
-  $("heartRateSource").textContent=state.hrBpm!=null?"BT":"trenażer";
-  $("connectHrBtn").textContent=state.hrDevice?.gatt?.connected?"Pulsometr połączony":"Połącz pulsometr";
+  const connected=!!(state.hrDevice?.gatt?.connected&&state.hrCharacteristic);
+  $("heartRate").textContent=connected&&state.hrBpm!=null?String(state.hrBpm):"—";
+  $("heartRateSource").textContent="BLE";
+  const status=$("hrStatus");
+  if(status){
+    status.textContent=connected?`Połączony: ${state.hrDevice.name||"pulsometr BLE"}`:"Pulsometr rozłączony";
+    status.classList.toggle("connected",connected);
+    status.classList.toggle("disconnected",!connected);
+  }
+  $("connectHrBtn").textContent=connected?"Połącz ponownie":"Połącz pulsometr";
 }
 async function connectHeartRate(){
   if(!navigator.bluetooth){alert("Bluetooth niedostępny. Otwórz aplikację w Chrome na Androidzie przez HTTPS.");return;}
+  $("hrStatus").textContent="Wyszukiwanie pulsometru…";
+  $("hrStatus").className="hr-status searching";
   try{
-    const device=await navigator.bluetooth.requestDevice({
-      filters:[{services:[HEART_RATE.service]}],
-      optionalServices:[HEART_RATE.service]
-    });
+    // Urządzenie musi udostępniać standardowy Bluetooth LE Heart Rate Service.
+    const device=await navigator.bluetooth.requestDevice({filters:[{services:[HEART_RATE.service]}]});
+    if(state.hrDevice?.gatt?.connected){try{state.hrDevice.gatt.disconnect();}catch(_){}}
     state.hrDevice=device;
     device.addEventListener("gattserverdisconnected",()=>{
-      state.hrCharacteristic=null;state.hrBpm=null;updateHeartRateUI();
+      state.hrCharacteristic=null;state.hrBpm=null;state.hrServer=null;updateHeartRateUI();
     });
     state.hrServer=await device.gatt.connect();
     const service=await state.hrServer.getPrimaryService(HEART_RATE.service);
     state.hrCharacteristic=await service.getCharacteristic(HEART_RATE.measurement);
     await state.hrCharacteristic.startNotifications();
     state.hrCharacteristic.addEventListener("characteristicvaluechanged",readHeartRate);
+    state.hrBpm=null;
     updateHeartRateUI();
   }catch(e){
-    console.warn("Nie udało się połączyć pulsometru BLE",e);
-    alert("Nie udało się połączyć pulsometru: "+e.message);
+    state.hrCharacteristic=null;state.hrBpm=null;
+    updateHeartRateUI();
+    if(e.name!=="NotFoundError"){
+      console.warn("Nie udało się połączyć pulsometru BLE",e);
+      $("hrStatus").textContent="Błąd połączenia z pulsometrem";
+      alert("Nie udało się połączyć pulsometru: "+e.message);
+    }
   }
 }
 function readHeartRate(event){
@@ -143,7 +156,7 @@ function moveMapMarker(){
     }
   }
 }
-function drawProfile(){const c=$("profile"),ctx=c.getContext("2d"),w=c.clientWidth||320,h=130,dpr=window.devicePixelRatio||1;c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);if(!hasElevations())return;const vals=state.points.map(p=>p.ele),min=Math.min(...vals),max=Math.max(...vals),span=Math.max(1,max-min),xAt=d=>state.totalM?d/state.totalM*w:0,yAt=v=>h-12-(v-min)/span*(h-24);
+function drawProfile(){const c=$("profile"),ctx=c.getContext("2d"),w=c.clientWidth||320,h=Math.max(40,c.clientHeight||90),dpr=window.devicePixelRatio||1;c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);if(!hasElevations())return;const vals=state.points.map(p=>p.ele),min=Math.min(...vals),max=Math.max(...vals),span=Math.max(1,max-min),xAt=d=>state.totalM?d/state.totalM*w:0,yAt=v=>h-12-(v-min)/span*(h-24);
   ctx.strokeStyle="#56d39b";ctx.lineWidth=2;ctx.beginPath();vals.forEach((v,i)=>{const x=xAt(state.distances[i]),y=yAt(v);i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.stroke();
   const x=xAt(state.positionM);ctx.strokeStyle="#ffbf47";ctx.lineWidth=2;ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle="#ffbf47";ctx.beginPath();ctx.arc(x,yAt(elevationAt(state.positionM)),4,0,Math.PI*2);ctx.fill();
 }
@@ -222,7 +235,7 @@ function readBikeData(event){
     if(flags&0x100)i+=1; // Expended Energy: total
     if(flags&0x200)i+=2; // Expended Energy: per hour
     if(flags&0x400)i+=2; // Expended Energy: per minute
-    if(flags&0x800){state.trainerHr=d.getUint8(i);i+=1;updateHeartRateUI();} // Heart Rate
+    if(flags&0x800)i+=1; // Ignore trainer-reported heart rate; use dedicated BLE monitor only.
     if(flags&0x1000)i+=1; // Metabolic Equivalent
     if(flags&0x2000)i+=2; // Elapsed Time
     if(flags&0x4000)i+=2; // Remaining Time

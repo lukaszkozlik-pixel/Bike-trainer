@@ -10,7 +10,7 @@
 <div class="ride-metric"><strong id="speed">—</strong><small>km/h</small></div>
 <div class="ride-metric"><strong id="cadence">—</strong><small>rpm</small></div>
 <div class="ride-metric ride-power"><strong id="power">—</strong><small>W</small></div>
-<div class="ride-metric ride-heart"><strong id="heartRate">—</strong><small>bpm <span id="heartRateSource">trenażer</span></small></div>
+<div class="ride-metric ride-heart"><strong id="heartRate">—</strong><small>bpm <span id="heartRateSource">BLE</span></small></div>
 </div>
 <div class="ride-bottom">
 <div class="ride-profile-head"><span id="profileDistance">0,0 km</span><strong>Profil wysokości</strong><span id="grade">—</span></div>
@@ -21,6 +21,6 @@
 <div class="map-attribution">Mapa © OpenStreetMap</div>
 </section>
 <section class="panel"><div class="section-head"><h2>Dane na żywo</h2><span class="pill" id="modePill">SIM</span></div><div class="live-grid"><div class="metric"><strong id="elapsed">00:00</strong><small>Czas jazdy</small></div><div class="metric"><strong id="distance">—</strong><small>Dystans</small></div><div class="metric"><strong id="ascent">—</strong><small>Przewyższenie +</small></div><div class="metric"><strong id="elevation">—</strong><small>Wysokość</small></div></div>
-<div class="hr-connect-row"><button id="connectHrBtn" class="secondary" type="button">Połącz pulsometr</button><span class="hint">Czujnik Bluetooth LE (Heart Rate Service)</span></div>
+<div class="hr-connect-row"><button id="connectHrBtn" class="secondary" type="button">Połącz pulsometr</button><span id="hrStatus" class="hr-status disconnected">Pulsometr rozłączony</span><span class="hint">Bluetooth LE • wybierz HW9 11304 na liście urządzeń</span></div>
 <label class="control-label">Trudność trasy <output id="difficultyValue">100%</output></label><input id="difficulty" type="range" min="50" max="150" value="100" step="5"><label class="control-label">Wyprzedzenie reakcji <output id="smoothingValue">30 m</output></label><input id="smoothing" type="range" min="0" max="5" value="3" step="1"><p class="hint">Pozycja na trasie jest wyliczana z prędkości raportowanej przez trenażer. Sterowanie nachyleniem działa po naciśnięciu „Start trasy”. Pauza zatrzymuje przesuwanie trasy i wysyłanie poleceń.</p></section></main>
 <footer>ELITE TRAIN • wersja testowa 0.3 • Chrome na Androidzie • Bluetooth wymaga HTTPS</footer><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script><script src="app.js"></script></body></html>
