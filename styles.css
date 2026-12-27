@@ -4,3 +4,56 @@
 .map-controls{display:flex;justify-content:flex-end;margin:8px 0 6px}
 .map-controls button{font-size:12px;padding:8px 11px}
 .map-controls button.follow-active{border-color:#16865b;color:#16865b}
+
+/* v0.3 — ride screen */
+.ride-stage{position:relative;overflow:hidden;border-radius:14px;background:#14212a}
+.ride-stage #map{height:390px;border-radius:14px}
+.ride-top-controls{position:absolute;z-index:600;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+.ride-top-controls button{pointer-events:auto;box-shadow:0 2px 12px #0008;padding:9px 12px;font-size:12px}
+.ride-overlay{position:absolute;z-index:500;top:58px;left:10px;right:10px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;pointer-events:none}
+.ride-metric{background:#101820d9;border:1px solid #ffffff24;border-radius:12px;padding:8px 5px;text-align:center;backdrop-filter:blur(8px);min-width:0}
+.ride-metric strong{display:block;font-size:clamp(18px,4vw,25px);line-height:1.15;font-variant-numeric:tabular-nums;color:#fff}
+.ride-metric small{font-size:10px;color:#c6d3dc;white-space:nowrap}
+.ride-power strong{color:#56d39b}
+.ride-heart strong{color:#ff8292}
+.ride-bottom{position:relative;background:#14212af2;padding:10px 12px 12px}
+.ride-profile-head{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#c6d3dc;margin-bottom:2px}
+.ride-profile-head strong{color:#fff;font-size:12px}
+#profile{height:90px;margin:2px 0 8px}
+.ride-actions{display:flex;gap:7px}
+.ride-actions button{flex:1;padding:9px 8px;font-size:12px}
+.hr-connect-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
+.hr-connect-row .hint{margin:0}
+body.ride-mode{padding:0;overflow:hidden}
+body.ride-mode .topbar,body.ride-mode footer{display:none}
+body.ride-mode main{display:block;max-width:none;margin:0}
+body.ride-mode .import-panel{position:fixed;inset:0;z-index:9998;padding:0;border:0;border-radius:0;background:#101820}
+body.ride-mode .import-panel>.section-head,
+body.ride-mode .import-panel>.route-tools,
+body.ride-mode .import-panel>.route-info,
+body.ride-mode .import-panel>.map-attribution,
+body.ride-mode .import-panel>.stats-grid,
+body.ride-mode .import-panel>.profile-head,
+body.ride-mode .import-panel>#profile,
+body.ride-mode .import-panel>.actions{display:none}
+body.ride-mode #rideStage{position:absolute;inset:0;height:100dvh;width:100vw;border-radius:0}
+body.ride-mode .ride-stage #map{position:absolute;inset:0;width:100%;height:100%;border-radius:0}
+body.ride-mode .ride-top-controls{top:calc(env(safe-area-inset-top) + 10px);left:12px;right:12px}
+body.ride-mode .ride-overlay{top:calc(env(safe-area-inset-top) + 58px);left:10px;right:10px}
+body.ride-mode .ride-bottom{position:absolute;left:0;right:0;bottom:0;padding:8px 12px calc(env(safe-area-inset-bottom) + 10px);background:linear-gradient(180deg,#101820d9,#101820f5 28%)}
+body.ride-mode #profile{height:76px;margin:2px 0 6px}
+body.ride-mode .ride-profile-head{font-size:10px}
+body.ride-mode .ride-actions button{padding:8px;font-size:12px}
+body.ride-mode .leaflet-control-attribution{display:none}
+@media(max-width:480px){
+  .ride-stage #map{height:350px}
+  .ride-overlay{gap:5px;left:8px;right:8px}
+  .ride-metric{padding:7px 3px}
+  .ride-metric strong{font-size:20px}
+  .ride-metric small{font-size:9px}
+}
+@media(orientation:landscape) and (max-height:520px){
+  body.ride-mode .ride-overlay{top:calc(env(safe-area-inset-top) + 52px);left:10px;right:auto;width:min(420px,46vw);grid-template-columns:repeat(2,minmax(0,1fr))}
+  body.ride-mode .ride-bottom{left:auto;width:min(460px,48vw);background:#101820eb}
+  body.ride-mode #profile{height:55px}
+}

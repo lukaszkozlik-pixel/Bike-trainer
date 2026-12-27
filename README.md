@@ -1,23 +1,26 @@
-# ELITE TRAIN — wersja testowa 0.2.3
+# ELITE TRAIN — wersja testowa 0.3
 
-## Poprawki FTMS v0.2.3
-- Odczyt Fitness Machine Feature (0x2ACC) i Target Setting Features przed wysłaniem komendy.
-- Wybór komendy zależnie od deklaracji trenażera: Indoor Bike Simulation Parameters (0x11) lub Set Target Inclination (0x03).
-- Dla 0x11 nachylenie jest kodowane w jednostkach 0,01%; dla 0x03 w jednostkach 0,1%.
-- Dla 0x03 odczyt i zastosowanie min/max oraz kroku regulacji z Supported Inclination Range.
-- Brak automatycznego sterowania, jeśli urządzenie nie zadeklaruje odpowiedniej możliwości.
-- Zapis Control Point wykorzystuje write-with-response, jeśli przeglądarka udostępnia tę metodę.
-- Zachowano mapę z automatycznym śledzeniem, import GPX i zapis tras.
+## Nowości v0.3
+- Tryb pełnoekranowy / ekran treningowy: mapa, panel danych na żywo i profil wysokości na dole.
+- Panel na mapie pokazuje prędkość, kadencję, moc i tętno.
+- Śledzenie pozycji nie centruje mapy przy każdym pakiecie BLE; przesuwa mapę dopiero, gdy znacznik zbliża się do krawędzi bezpiecznego obszaru.
+- Ręczne przeciągnięcie mapy wyłącza śledzenie; przycisk pozwala wrócić do pozycji.
+- Osobne parowanie pulsometru BLE przez standardowy Heart Rate Service (0x180D), charakterystyka Heart Rate Measurement (0x2A37).
+- Jeżeli trenażer udostępnia tętno w Indoor Bike Data, aplikacja również je odczytuje; zewnętrzny pulsometr ma pierwszeństwo.
+- Zachowane sterowanie symulacją FTMS i wybór trybu na podstawie możliwości urządzenia.
 
 ## Uruchomienie
-1. Rozpakuj ZIP na serwer HTTPS.
-2. Otwórz aplikację w Chrome na Androidzie.
-3. Połącz Direto XR-T, a następnie wczytaj trasę GPX.
-4. Po połączeniu aplikacja pokaże rozpoznany tryb sterowania FTMS.
-5. Uruchom trasę tylko wtedy, gdy status pokazuje rozpoznaną komendę symulacji.
+1. Rozpakuj ZIP na serwer HTTPS i zastąp poprzednie pliki.
+2. Otwórz w Chrome na Androidzie.
+3. Połącz Direto XR-T, wczytaj trasę GPX.
+4. Opcjonalnie wybierz „Połącz pulsometr” i wskaż czujnik BLE.
+5. Naciśnij „Pełny ekran”, a następnie „Start”.
 
-## Ważne
-Nie udało się przetestować tej wersji na fizycznym trenażerze. Zachowanie zależy od deklaracji FTMS i firmware urządzenia. Jeśli trenażer nie deklaruje ani Indoor Bike Simulation Parameters, ani Inclination Target Setting, aplikacja celowo nie rozpocznie sterowania.
+## Uwagi
+- Web Bluetooth wymaga HTTPS i obsługującej go przeglądarki.
+- Pulsometr musi udostępniać Bluetooth LE Heart Rate Service (0x180D). Czujniki wyłącznie ANT+ nie będą widoczne.
+- Pełny ekran i działanie BLE przy zablokowanym ekranie zależą od możliwości Chrome/Androida; aplikacja nie gwarantuje sterowania w tle.
+- Nie wykonano testu na fizycznym czujniku pulsu ani na telefonie użytkownika.
 
 ## Wersja
-0.2.3 — poprawka wyboru komendy sterowania FTMS.
+0.3 — ekran treningowy i pulsometr BLE.
