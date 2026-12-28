@@ -10,11 +10,12 @@ document.querySelectorAll(".sheet:not(#menuDlg) header button").forEach(b=>{b.te
 
 const activeRide=()=>state.rec.length>0&&state.done!==state.rec[0].ts;
 function goHome(){
+  player.pause();
   if(state.running){pauseRoute();saveRide();}
   if(document.body.classList.contains("ride-mode"))toggleRideMode();
   home.hidden=false;$("resumeTile").hidden=!activeRide();$("homeStatus").textContent="";setTimeout(refreshResume,400);
 }
-const goRide=()=>{home.hidden=true;if(!document.body.classList.contains("ride-mode"))toggleRideMode();if(!state.map)initMap();window.scrollTo(0,0);setTimeout(()=>{updateHud();state.map?.resize();drawProfile();drawPerformanceChart();});};
+const goRide=()=>{home.hidden=true;if(!document.body.classList.contains("ride-mode"))toggleRideMode();showStudio();if(!state.free&&!state.map)initMap();window.scrollTo(0,0);setTimeout(()=>{updateHud();state.map?.resize();drawProfile();drawPerformanceChart();});};
 const mayLeave=async()=>{if(!activeRide())return true;if(!confirm("Masz niezakończony trening. Zostanie w historii. Wybrać nową trasę?"))return false;await saveRide();return true;};
 
 async function showRoutes(){
@@ -23,7 +24,7 @@ async function showRoutes(){
   box.textContent=all.length?"":"Brak tras. Dodaj pierwszą z pliku GPX.";
   const add=document.createElement("button");add.id="addGpxBtn";add.type="button";add.className="primary";add.textContent="➕ Dodaj z GPX";
   add.onclick=async()=>{if(await mayLeave()){routesDlg.close();$("gpxInput").value="";$("gpxInput").click();}};box.prepend(add);
-  const gen=document.createElement("button");gen.id="genBtn";gen.type="button";gen.className="secondary";gen.textContent="🧭 Generuj trasę";gen.onclick=openGenerator;add.after(gen);
+
   const seen=new Set();
   for(const r of all.sort((a,b)=>!!b.fav-!!a.fav||b.savedAt-a.savedAt)){
     const key=routeKey(r.points);if(seen.has(key))continue;seen.add(key);
@@ -63,11 +64,12 @@ function openRoute(){
     </label>
     <p class="route-meta">${original.length} punktów • wysokości: <span id="previewSource"></span></p>
     <p id="previewTime"></p>
-    <div class="go"><button id="goBtn" class="primary">JEDŹ ▶</button><button id="delRoute" class="secondary">Usuń trasę</button></div>`;
+    <div class="go"><button id="goBtn" class="primary">JEDŹ ▶</button><button id="trackDownload" class="secondary">Pobierz GPX</button><button id="delRoute" class="secondary">Usuń trasę</button></div>`;
   $("previewSource").textContent=source;
   routeDlg.showModal();routeDlg.scrollTop=0;
   previewMap=createMap("previewMap",{points:original,interactive:false});
   if(previewMap)$("previewMap").after(layerButton());
+  $("trackDownload").onclick=()=>downloadTrack(name,original);
   $("delRoute").hidden=!$("savedRoutes").value;
   $("delRoute").onclick=async()=>{if(!confirm("Usunąć tę trasę? Historia treningów zostanie."))return;await deleteSavedRoute();routeDlg.close();showRoutes();};
   const picker=bindStartPicker();
@@ -132,7 +134,8 @@ const resumable=r=>!r.finished&&r.rec.length&&Date.now()-r.rec[r.rec.length-1].t
 async function resumeRide(r){
   if(state.running)return;
   if(!resumable(r)){alert("Nie można wznowić: minęła ponad godzina od przerwania.");return;}
-  Object.assign(state,{points:r.points,routeName:r.name,title:r.title||"",startM:r.startM||0,extraM:r.extraM||0,free:!!r.free,routeTime:r.routeTime??null,elapsedBase:r.elapsed,done:null,lastCommand:null,lastPositionAt:0,lastHrChartAt:-Infinity,rec:r.rec,
+  clearRoad();if(r.roam)state.roam=roamSession(r.roam.junctions);
+  Object.assign(state,{trainer:r.trainer||null,lastControlError:"",points:r.points,routeName:r.name,title:r.title||"",startM:r.startM||0,extraM:r.extraM||0,free:!!r.free,routeTime:r.routeTime??null,elapsedBase:r.elapsed,done:null,lastCommand:null,lastPositionAt:0,lastHrChartAt:-Infinity,rec:r.rec,
     powerLog:[],hrLog:[]});
   for(const s of r.rec){const sec=Math.floor(s.t??0);if(Number.isFinite(s.power))state.powerLog[sec]={sum:s.power,n:1};state.hrLog.push({t:sec,hr:s.hr});}
   buildDistances();state.positionM=Math.min(state.free?Infinity:state.totalM,state.startM+r.dist-state.extraM);

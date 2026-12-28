@@ -12,7 +12,7 @@ async function saveRide(finished=false){
   if(viewing||!state.rec.length)return;
   // Zrób migawkę przed pierwszym await. W międzyczasie może nastąpić reset trasy.
   const rec=state.rec.slice(),id=rec[0].ts;
-  const ride={id,name:state.routeName,title:state.title,ftp:state.ftp,elapsed:getElapsed(),
+  const ride={id,roam:roadSnapshot(),trainer:state.trainer,name:state.routeName,title:state.title,ftp:state.ftp,elapsed:getElapsed(),
     startM:state.startM||0,extraM:state.extraM||0,free:!!state.free,routeTime:state.routeTime,
     finished:finished||state.done===id,dist:rec.at(-1).dist,rec,points:state.points};
   try{
@@ -50,7 +50,7 @@ async function renderHistory(){
   let rides,acts;try{rides=await rideTx("readonly",s=>s.getAll());acts=await actTx("readonly",s=>s.getAll());}catch(e){box.textContent="Nie można odczytać historii.";return;}
   const items=[];
   for(const r of rides){
-    const card=historyCard("bike",r.title||r.name.replace(/\.gpx$/i,"").replace(/_+/g," ")||"Trening",r.id,`${fmtKm(r.dist)} • ${formatTime(r.elapsed)}${r.finished?"":" • niezakończony"}`);
+    const card=historyCard("bike",r.title||r.name.replace(/\.gpx$/i,"").replace(/_+/g," ")||"Trening",r.id,`${fmtKm(r.dist)} • ${formatTime(r.elapsed)} • ${kcalText(bikeCalories(r.rec))}${r.finished?"":" • niezakończony"}`);
     card.querySelector(".hist-open").onclick=()=>openRide(r);
     if(resumable(r)&&state.rec[0]?.ts!==r.id)cardButton(card,"▶ Wznów","primary",()=>resumeRide(r));
     cardButton(card,"Usuń","secondary",async()=>{if(!confirm("Usunąć ten trening?"))return;if(state.rec[0]?.ts===r.id){state.rec=[];$("finishBtn").disabled=true;document.body.classList.remove("paused");}await rideTx("readwrite",s=>s.delete(r.id));renderHistory();});
@@ -60,12 +60,12 @@ async function renderHistory(){
   box.textContent=items.length?"":"Brak treningów.";
   for(const [,card] of items.sort((a,b)=>b[0]-a[0]))box.append(card);
 }
-const SWAP=["rec","points","distances","totalM","ftp","routeName","title","startM","extraM","free","routeTime","elapsedBase","powerLog","hrLog","lastPower"];
+const SWAP=["roam","rec","points","distances","totalM","ftp","routeName","title","startM","extraM","free","routeTime","elapsedBase","powerLog","hrLog","lastPower"];
 function openRide(r){
   if(state.running){alert("Najpierw wstrzymaj jazdę.");return;}
   historyDlg.close();
   viewing=Object.fromEntries(SWAP.map(k=>[k,state[k]]));
-  Object.assign(state,{rec:r.rec,points:r.points,ftp:r.ftp,routeName:r.name,title:r.title||"",startM:r.startM||0,extraM:r.extraM||0,free:!!r.free,routeTime:r.routeTime??null,elapsedBase:r.elapsed,lastPower:null,
+  Object.assign(state,{roam:null,rec:r.rec,points:r.points,ftp:r.ftp,routeName:r.name,title:r.title||"",startM:r.startM||0,extraM:r.extraM||0,free:!!r.free,routeTime:r.routeTime??null,elapsedBase:r.elapsed,lastPower:null,
     powerLog:r.rec.map(s=>Number.isFinite(s.power)?{sum:s.power,n:1}:undefined),hrLog:r.rec.filter((s,i)=>i%2===0).map((s,i)=>({t:i*2,hr:s.hr}))});
   buildDistances();showSummary();
 }
@@ -81,7 +81,7 @@ const mPause=item("⏸ Pauza","secondary",()=>$("pauseBtn").click());
 const mFinish=item("⏹ Zakończ trening","secondary",()=>$("finishBtn").click());
 item("⚙️ Ustawienia","secondary",()=>settingsDlg.showModal());
 item("⏏ Menu główne (pauza)","secondary",()=>goHome());
-menuBtn.onclick=()=>{mStart.disabled=$("startBtn").disabled;mPause.disabled=$("pauseBtn").disabled;mFinish.disabled=$("finishBtn").disabled;menuDlg.showModal();};
+menuBtn.onclick=()=>{mStart.disabled=$("startBtn").disabled;mPause.disabled=$("pauseBtn").disabled;mFinish.disabled=$("finishBtn").disabled;menuDlg.showModal();menuDlg.scrollTop=0;};
 
 // Start włącza pełny ekran (tylko gdy jazda faktycznie ruszyła).
 $("startBtn").addEventListener("click",()=>{if(state.running&&!document.body.classList.contains("ride-mode"))toggleRideMode();});

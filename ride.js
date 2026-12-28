@@ -34,11 +34,13 @@ function ghostTimeAt(d){ // po ilu sekundach duch był na tym dystansie
 const slopeColor=g=>(g=Math.round(g))<0?"#3b8be0":g<3?"#35b56a":g<6?"#e6c229":g<9?"#f28c28":"#e5484d";
 function updateHud(){
   if(typeof updateHudTop==="function")updateHudTop();
+  if(state.free){renderTrainer();return;}
   if(!state.points.length||!hasElevations())return;
-  if(hudPoints!==state.points){hudPoints=state.points;climbs=findClimbs();loadGhost();}
+  if(hudPoints!==state.points){hudPoints=state.points;climbs=findClimbs();if(state.roam){ghost=null;ghostMarker?.remove();ghostMarker=null;}else loadGhost();}
   const pos=state.positionM,t=getElapsed(),info=$("hudGhost");
   $("hudTime").textContent=formatTime(t);
-  if(!ghost||state.startM||state.extraM||state.free){info.textContent=state.extraM||state.free?"Duch: meta osiągnięta":state.startM?"Duch: tylko od początku trasy":"Duch: brak pełnego przejazdu";ghostMarker?.remove();ghostMarker=null;info.style.color="#9aabb8";}
+  if(state.roam){info.textContent="Swobodna jazda";info.style.color="#8de3c0";}
+  else if(!ghost||state.startM||state.extraM||state.free){info.textContent=state.extraM||state.free?"Duch: meta osiągnięta":state.startM?"Duch: tylko od początku trasy":"Duch: brak pełnego przejazdu";ghostMarker?.remove();ghostMarker=null;info.style.color="#9aabb8";}
   else{
     const lead=pos>1?Math.round(ghostTimeAt(pos)-t):0;
     info.textContent=lead>=0?`▲ ${lead} s przed duchem`:`▼ ${-lead} s za duchem`;info.style.color=lead>=0?"#56d39b":"#ff6b78";
@@ -47,7 +49,7 @@ function updateHud(){
     if(p&&state.map){ghostMarker||=createDotMarker(state.map,p,"#8b5cf6",16);ghostMarker.setLngLat([p.lon,p.lat]);}
   }
   const c=climbs.find(c=>c.to>pos+20),grade=(a,b)=>100*(elevationAt(b)-elevationAt(a))/((b-a)||1),pc=v=>v.toFixed(1).replace(".",",")+"%";
-  $("hudClimb").textContent=!c?"Brak dalszych podjazdów":pos>=c.from?`⛰ Do szczytu ${fmtKm(c.to-pos)} • śr. ${pc(grade(pos,c.to))}`:`Podjazd za ${fmtKm(c.from-pos)} (${fmtKm(c.to-c.from)}, śr. ${pc(grade(c.from,c.to))})`;
+  $("hudClimb").textContent=!c?(state.roam?"Profil najbliższego odcinka":"Brak dalszych podjazdów"):pos>=c.from?`⛰ Do szczytu ${fmtKm(c.to-pos)} • śr. ${pc(grade(pos,c.to))}`:`Podjazd za ${fmtKm(c.from-pos)} (${fmtKm(c.to-c.from)}, śr. ${pc(grade(c.from,c.to))})`;
   // Odcinki po 100 m przypięte do trasy, więc ich kolor się nie zmienia; przesuwa się tylko widok.
   const cv=$("hudProfile"),w=cv.clientWidth,h=cv.clientHeight;if(!w)return;
   const k=window.devicePixelRatio||1,x=cv.getContext("2d");cv.width=w*k;cv.height=h*k;x.scale(k,k);

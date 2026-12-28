@@ -22,6 +22,7 @@ function updateHudTop(){
   // Czas do mety ze średniej prędkości od startu (po 200 m).
   const eta=!state.free&&!state.extraM&&ridden>200?` · ~${formatTime(left*time/ridden)}`:"";
   $("hudDone").textContent=state.free?"":`${Math.round(100*state.positionM/(state.totalM||1))}% trasy${eta}`;
+  if(state.roam){$("hudLeft").textContent=fmtKm(ridden);$("hudDone").textContent="przejechano";}
   updateZoneStrip();
 }
 
@@ -35,7 +36,7 @@ function smoothPosition(){
 }
 setInterval(()=>{
   const map=state.map;
-  if(!map||!state.running||!state.followMap||touching||document.hidden)return;
+  if(state.free||!map||!state.running||!state.followMap||touching||document.hidden)return;
   if(map.isZooming()||map.isMoving())return;
   followPosition(smoothPosition());
 },100);

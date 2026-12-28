@@ -5,6 +5,12 @@ async function actTx(mode,fn){const db=await actDB;return new Promise((ok,no)=>{
 let act=null,actTimer=null,watch=null,lock=null,steps=0,lastStep=0,lastFix=null,lastTick=0;
 const hrMaxSaved=()=>Number(preferences.getItem("eliteTrainHrMax"))||0;
 const paceText=(m,s)=>m>50?formatTime(s/(m/1000))+" /km":"—";
+function activityEnergy(a){
+  const kg=a.kg??Number(preferences.getItem("eliteTrainKg"));
+  if(!(kg>=30&&kg<=200))return null;
+  if(a.kind==="run")return a.dist>0?kg*a.dist/1000:null;
+  return 3.5*kg*a.elapsed/3600;
+}
 function actStats(a){
   const hr=a.rec.map(r=>r.hr).filter(Number.isFinite),max=hrMaxSaved(),zones=[0,0,0,0,0];
   if(max)for(const v of hr)zones[Math.max(0,Math.min(4,Math.floor((v/max-.5)*10)))]++;
@@ -13,7 +19,7 @@ function actStats(a){
 }
 function actHTML(a){
   const s=actStats(a),t=(v,l)=>`<div><b>${v}</b><small>${l}</small></div>`;
-  return `<div class="sum-grid">${t(formatTime(a.elapsed),"Czas")}${t(state.hrBpm&&act===a?state.hrBpm:"—","Tętno teraz")}${t(s.hr,"Śr. tętno")}${t(s.max,"Maks. tętno")}${a.kind==="run"?t(fmtKm(a.dist),"Dystans")+t(paceText(a.dist,a.elapsed),"Śr. tempo")+t(s.spm,"Kadencja (szac.)")+t(s.stride,"Dł. kroku (szac.)")+t(Math.round(a.up)+" m ↑ / "+Math.round(a.down)+" m ↓","Przewyższenie"):""}</div>`+
+  return `<div class="sum-grid">${t(formatTime(a.elapsed),"Czas")}${t(kcalText(activityEnergy(a)),activityEnergy(a)!=null?"Spalone kalorie (szac.)":a.kind==="run"&&!a.dist?"Brak dystansu":"Ustaw wagę dla kcal")}${t(state.hrBpm&&act===a?state.hrBpm:"—","Tętno teraz")}${t(s.hr,"Śr. tętno")}${t(s.max,"Maks. tętno")}${a.kind==="run"?t(fmtKm(a.dist),"Dystans")+t(paceText(a.dist,a.elapsed),"Śr. tempo")+t(s.spm,"Kadencja (szac.)")+t(s.stride,"Dł. kroku (szac.)")+t(Math.round(a.up)+" m ↑ / "+Math.round(a.down)+" m ↓","Przewyższenie"):""}</div>`+
     (hrMaxSaved()?`<p>Strefy tętna: ${s.zones.map((v,i)=>`Z${i+1} ${formatTime(v)}`).join(" • ")}</p>`:"");
 }
 function onMotion(e){const g=e.accelerationIncludingGravity;if(!act?.running||!g)return;const now=performance.now();if(Math.hypot(g.x,g.y,g.z)>13&&now-lastStep>280){steps++;lastStep=now;}}
@@ -35,7 +41,7 @@ function actTick(){
 function drawAct(){$("actHrState").textContent=state.hrDevice?.gatt?.connected?"♥ Pulsometr połączony":"Pulsometr rozłączony — połączysz go w Ustawieniach.";$("actLive").innerHTML=actHTML(act);$("actToggle").textContent=act.running?"⏸ Pauza":act.rec.length?"▶ Wznów":"▶ Start";$("actEnd").hidden=!act.rec.length;actDlg.querySelector("header button").hidden=act.rec.length>0;}
 function openActivity(kind){
   if(state.running)return;
-  act={id:Date.now(),kind,title:kind==="run"?"Bieg":"Trening siłowy",elapsed:0,dist:0,up:0,down:0,steps:0,rec:[],running:false};steps=0;lastFix=null;
+  act={id:Date.now(),kg:Number(preferences.getItem("eliteTrainKg"))||null,kind,title:kind==="run"?"Bieg":"Trening siłowy",elapsed:0,dist:0,up:0,down:0,steps:0,rec:[],running:false};steps=0;lastFix=null;
   actDlg.querySelector("h2").textContent=act.title;
   actDlg.lastElementChild.innerHTML=`<div id="actLive"></div><p id="actHrState"></p><button id="actToggle" type="button" class="primary"></button><button id="actEnd" type="button" class="secondary">⏹ Zakończ i zapisz</button><p>Nie wygaszaj ekranu: po zablokowaniu telefonu GPS i czujniki mogą przestać działać.</p>`;
   $("actToggle").onclick=async()=>{
@@ -54,10 +60,10 @@ actDlg.addEventListener("close",()=>{if(act&&!act.rec.length)stopActivity();else
 function activityFIT(a){
   const keep={rec:state.rec,elapsedBase:state.elapsedBase,title:state.title};
   Object.assign(state,{rec:a.rec,elapsedBase:a.elapsed,title:a.title});fitSport=a.kind==="run"?[1,0]:[10,20];
-  try{downloadFIT();}finally{Object.assign(state,keep);fitSport=[2,58];}
+  try{downloadFIT(activityEnergy(a));}finally{Object.assign(state,keep);fitSport=[2,58];}
 }
 function activityCard(a){
-  const s=actStats(a),card=historyCard(a.kind==="run"?"run":"gym",a.title,a.id,`${a.kind==="run"?fmtKm(a.dist)+" • ":""}${formatTime(a.elapsed)} • śr. ${s.hr} bpm`);
+  const s=actStats(a),card=historyCard(a.kind==="run"?"run":"gym",a.title,a.id,`${a.kind==="run"?fmtKm(a.dist)+" • ":""}${formatTime(a.elapsed)} • śr. ${s.hr} bpm • ${kcalText(activityEnergy(a))}`);
   const details=document.createElement("div");details.hidden=true;details.innerHTML=actHTML(a);card.append(details);
   card.querySelector(".hist-open").onclick=()=>details.hidden=!details.hidden;
   cardButton(card,"Pobierz FIT","primary",()=>activityFIT(a));

@@ -1,11 +1,14 @@
 /* ELITE TRAIN — dalsza jazda po końcu trasy i rekordy podjazdów */
 const endDlg=sheet("endDlg","Koniec trasy");
 function endChoice(label,cls,action){const b=document.createElement("button");b.type="button";b.className=cls;b.textContent=label;b.onclick=()=>{endDlg.close();action();};endDlg.lastElementChild.append(b);}
-endChoice("🔁 Jedź od początku","primary",()=>{state.extraM+=state.positionM-state.startM;state.startM=0;state.positionM=0;state.lastCommand=null;$("startBtn").click();});
-endChoice("➡ Dalej bez trasy (płasko)","secondary",()=>{state.free=true;state.lastCommand=null;$("startBtn").click();});
+endChoice("🔁 Jedź od początku","primary",()=>{state.free=false;state.trainer=null;showStudio();state.extraM+=state.positionM-state.startM;state.startM=0;state.positionM=0;state.lastCommand=null;$("startBtn").click();});
+endChoice("Dalej • ręczna regulacja","secondary",()=>{state.free=true;state.trainer=afterFinishMode();showStudio();state.lastCommand=null;$("startBtn").click();});
 endChoice("⏹ Zakończ trening","secondary",()=>$("finishBtn").click());
 function routeEnd(){
   if(!state.startM&&!state.extraM&&state.routeTime==null){state.routeTime=getElapsed();saveRide();}
+  menuDlg.close();endDlg.querySelector("h2").textContent="Koniec trasy";
+  endDlg.querySelector("div button").hidden=false;
+  state.free=true;state.trainer=afterFinishMode();showStudio();saveRide();easeOff();
   endDlg.showModal();
 }
 

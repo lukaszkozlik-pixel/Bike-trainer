@@ -4,15 +4,31 @@ function recordSecond(){
   const hr=state.hrDevice?.gatt?.connected&&getElapsed()-(state.hrUpdatedAt??-Infinity)<=5?state.hrBpm:null;
   const p=state.free?null:pointAt(state.positionM);
   state.rec.push({ts:Date.now(),t:getElapsed(),dist:(state.extraM||0)+state.positionM-(state.startM||0),lap:state.extraM||0,speed:fresh?state.lastSpeed:null,power:fresh?state.lastPower:null,cad:fresh?state.lastCadence:null,hr,lat:p?.lat,lon:p?.lon,ele:p?.ele});
-  $("finishBtn").disabled=false;
-  if(typeof checkClimb==="function")checkClimb();
+  $("finishBtn").disabled=false;mFinish.disabled=false;
+  if(!state.roam&&typeof checkClimb==="function")checkClimb();
+}
+// Szacowana energia metaboliczna z mocy i czasu aktywnej jazdy.
+function bikeCalories(rec){
+  let joules=0,prev=0,measured=false;
+  for(const sample of rec){
+    const t=Number.isFinite(sample.t)?sample.t:prev+1;
+    if(Number.isFinite(sample.power)){
+      measured=true;
+      joules+=Math.max(0,sample.power)*Math.max(0,Math.min(t-prev,3));
+    }
+    prev=t;
+  }
+  return measured?joules/(4184*0.239):null;
+}
+function kcalText(k){
+  return !Number.isFinite(k)?"—":(k>0&&k<1?"<1":Math.round(k))+" kcal";
 }
 function rideStats(){
   const r=state.rec,vals=k=>r.map(s=>s[k]).filter(Number.isFinite);
   const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null,max=a=>a.length?a.reduce((x,y)=>Math.max(x,y)):null;
   const power=vals("power").map(v=>Math.max(0,v)),time=Math.round(getElapsed()),dist=r.length?r[r.length-1].dist:0;
   let ascent=0;for(let i=1;i<r.length;i++)if(r[i].lap===r[i-1].lap&&r[i].ele>r[i-1].ele)ascent+=r[i].ele-r[i-1].ele;
-  return {time,dist,ascent,speed:time?dist/time:0,power:avg(power),maxPower:max(power),hr:avg(vals("hr")),maxHr:max(vals("hr")),cad:avg(vals("cad").filter(v=>v>0)),kcal:power.reduce((a,b)=>a+b,0)/1000};
+  return {time,dist,ascent,speed:time?dist/time:0,power:avg(power),maxPower:max(power),hr:avg(vals("hr")),maxHr:max(vals("hr")),cad:avg(vals("cad").filter(v=>v>0)),kcal:bikeCalories(r)};
 }
 
 const rideTitle=()=>(state.title||state.routeName.replace(/\.gpx$/i,"").replace(/_+/g," ")).trim()||"Trening";
@@ -24,7 +40,7 @@ async function setTitle(value){
 
 /* --- FIT --- */
 let fitSport=[2,58];
-function buildFIT(){
+function buildFIT(activityEnergy){
   const out=[],s=rideStats(),r=state.rec;
   const T={enum:[0,1,0xFF],u8:[2,1,0xFF],u16:[0x84,2,0xFFFF],s32:[0x85,4,0x7FFFFFFF],u32:[0x86,4,0xFFFFFFFF],str:[7,64,0]};
   const put=(v,n)=>{for(let i=0;i<n;i++)out.push((v>>>(8*i))&255);};
@@ -46,7 +62,7 @@ function buildFIT(){
   event(end,4);
   const common=[[253,"u32",end],[2,"u32",start],[7,"u32",(end-start)*1000],[8,"u32",s.time*1000],[9,"u32",s.dist*100]];
   msg(3,19,[...common,[0,"enum",9],[1,"enum",1]]);
-  msg(4,18,[...common,[0,"enum",8],[1,"enum",1],[5,"enum",fitSport[0]],[6,"enum",fitSport[1]],[11,"u16",s.kcal],[14,"u16",s.speed*1000],[16,"u8",s.hr??NaN],[17,"u8",s.maxHr??NaN],[18,"u8",s.cad??NaN],[20,"u16",s.power??NaN],[21,"u16",s.maxPower??NaN],[22,"u16",s.ascent],[25,"u16",0],[26,"u16",1],[110,"str",rideTitle()]]);
+  msg(4,18,[...common,[0,"enum",8],[1,"enum",1],[5,"enum",fitSport[0]],[6,"enum",fitSport[1]],[11,"u16",fitSport[0]===2?s.kcal:activityEnergy],[14,"u16",s.speed*1000],[16,"u8",s.hr??NaN],[17,"u8",s.maxHr??NaN],[18,"u8",s.cad??NaN],[20,"u16",s.power??NaN],[21,"u16",s.maxPower??NaN],[22,"u16",s.ascent],[25,"u16",0],[26,"u16",1],[110,"str",rideTitle()]]);
   msg(5,34,[[253,"u32",end],[0,"u32",s.time*1000],[1,"u16",1],[2,"enum",0],[3,"enum",26],[4,"enum",1]]);
   const crc=bytes=>{const t=[0,0xCC01,0xD801,0x1400,0xF001,0x3C00,0x2800,0xE401,0xA001,0x6C00,0x7800,0xB401,0x5000,0x9C01,0x8801,0x4400];let c=0;for(const b of bytes){for(const n of [b&15,b>>4])c=((c>>4)&0x0FFF)^t[c&15]^t[n];}return c;};
   const head=[14,0x10,0x54,0x08,...[0,8,16,24].map(k=>(out.length>>>k)&255),46,70,73,84];
@@ -54,9 +70,9 @@ function buildFIT(){
   const all=head.concat(out),c2=crc(all);all.push(c2&255,c2>>8);
   return new Uint8Array(all);
 }
-function downloadFIT(){
+function downloadFIT(activityEnergy){
   const d=new Date(state.rec[0].ts),pad=n=>String(n).padStart(2,"0");
-  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([buildFIT()],{type:"application/vnd.ant.fit"}));
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([buildFIT(activityEnergy)],{type:"application/vnd.ant.fit"}));
   a.download=fileName("fit");
   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
 }
@@ -64,7 +80,7 @@ function downloadFIT(){
 /* --- Podsumowanie --- */
 let summaryMap=null;
 function closeSummary(){restoreRide();summaryMap?.remove();summaryMap=null;$("summary").hidden=true;document.body.style.overflow="";}
-function showSummary(){
+function showSummary(showTrack=false){
   const s=rideStats(),box=$("summary"),num=(v,d=0)=>v==null?"—":v.toFixed(d).replace(".",",");
   const weight=Number(preferences.getItem("eliteTrainKg"))||null;
   const tile=(v,unit,label)=>`<div><b>${v}</b> <span>${unit}</span><small>${label}</small></div>`;
@@ -73,9 +89,10 @@ function showSummary(){
   const keys=Object.keys(bins).map(Number),top=Math.max(1,...Object.values(bins));
   let hist="";for(let k=Math.min(...keys);keys.length&&k<=Math.max(...keys);k+=10)hist+=`<div><i style="height:${(bins[k]||0)/top*90}px"></i><small>${k}</small></div>`;
   box.innerHTML=`<div id="summaryMap"></div>
-<div class="sum-body"><input id="titleInput" class="sum-title" maxlength="60" aria-label="Tytuł treningu" title="Dotknij, aby zmienić tytuł"><p>${new Date(state.rec[0].ts).toLocaleDateString("pl-PL",{dateStyle:"long"})} • kolor śladu = strefa mocy</p>
+<div class="sum-body"><input id="titleInput" class="sum-title" maxlength="60" aria-label="Tytuł treningu" title="Dotknij, aby zmienić tytuł"><p>${new Date(state.rec[0].ts).toLocaleDateString("pl-PL",{dateStyle:"long"})}${state.points.length?" • kolor śladu = strefa mocy":" • trening stacjonarny"}</p>
+<div id="energyTotal"><div>Spalone kalorie<small>${s.kcal==null?"Brak pomiaru mocy":"Szacunek z zarejestrowanej mocy"}</small></div><b>${kcalText(s.kcal)}</b></div>
 <div class="sum-grid big">${tile(num(s.dist/1000,1),"km","Dystans")}${tile(formatTime(s.time),"","Czas jazdy")}${tile(num(s.speed*3.6,1),"km/h","Śr. prędkość")}${tile(num(s.power),"W","Śr. moc")}</div>
-<div class="sum-grid">${tile(num(s.maxPower),"W","Maks. moc")}${tile(weight&&s.power!=null?num(s.power/weight,2):"—","W/kg",weight?"Moc / kg":"Waga: w Ustawieniach")}${tile(num(s.hr),"bpm","Śr. tętno")}${tile(num(s.cad),"rpm","Kadencja")}${tile(num(s.kcal),"kcal","Energia (ok.)")}${tile(num(s.ascent),"m","Przewyższenie")}</div>
+<div class="sum-grid">${tile(num(s.maxPower),"W","Maks. moc")}${tile(weight&&s.power!=null?num(s.power/weight,2):"—","W/kg",weight?"Moc / kg":"Waga: w Ustawieniach")}${tile(num(s.hr),"bpm","Śr. tętno")}${tile(num(s.cad),"rpm","Kadencja")}${tile(num(s.maxHr),"bpm","Maks. tętno")}${tile(num(s.ascent),"m","Przewyższenie")}</div>
 <h3>Przebieg jazdy</h3><canvas id="sumChart"></canvas>
 <h3>Czas w strefach mocy</h3>${state.ftp?POWER_ZONES.map((z,i)=>`<div class="sum-zone"><span>${z.name}</span><i><em style="width:${zoneSec[i]/zTotal*100}%;background:${z.color}"></em></i><span>${formatTime(zoneSec[i])} • ${Math.round(zoneSec[i]/zTotal*100)}%</span></div>`).join(""):"<p>Ustaw FTP, aby zobaczyć strefy.</p>"}
 <h3>Tętno</h3><p>śr. ${num(s.hr)} • maks. ${num(s.maxHr)} bpm</p><div class="sum-hist">${hist}</div>
@@ -84,7 +101,15 @@ function showSummary(){
   $("titleInput").value=rideTitle();$("titleInput").oninput=e=>state.title=e.target.value;$("titleInput").onchange=e=>setTitle(e.target.value);
   box.hidden=false;box.scrollTop=0;document.body.style.overflow="hidden";
   $("fitBtn").onclick=downloadFIT;$("pngBtn").onclick=downloadPNG;$("closeSumBtn").onclick=closeSummary;
-  drawPerformanceChart($("sumChart"));drawSummaryProfile((state.startM||0)+s.dist);
+  drawPerformanceChart($("sumChart"));
+  if(!state.points.length){
+    $("summaryMap").remove();$("sumProfile").previousElementSibling.remove();$("sumProfile").remove();return;
+  }
+  if(showTrack&&state.points.length>1){
+    const btn=document.createElement("button");btn.className="secondary";btn.textContent="Pobierz GPX";
+    btn.onclick=()=>downloadTrack(rideTitle(),state.points);$("pngBtn").after(btn);
+  }
+  drawSummaryProfile((state.startM||0)+s.dist);
   summaryMap=createMap("summaryMap",{points:state.points,rec:state.rec});
 }
 function drawSummaryProfile(done,target){
@@ -99,6 +124,7 @@ function finishRide(){
   if(!state.rec.length)return;
   if(state.running){if(!confirm("Zakończyć trening?"))return;pauseRoute();}
   if(document.body.classList.contains("ride-mode"))toggleRideMode();
-  $("startBtn").disabled=true;document.body.classList.remove("paused");state.done=state.rec[0].ts;saveRide(true);showSummary();if(typeof offerHrMax==="function")setTimeout(()=>offerHrMax(state.rec),500);
+  const roaming=!!state.roam,track=roaming?finishRoad():null;
+  $("startBtn").disabled=true;document.body.classList.remove("paused");player.pause();state.done=state.rec[0].ts;saveRide(true);showSummary(!!track);if(roaming)archiveRoad(track);if(typeof offerHrMax==="function")setTimeout(()=>offerHrMax(state.rec),500);
 }
 $("finishBtn").addEventListener("click",finishRide);

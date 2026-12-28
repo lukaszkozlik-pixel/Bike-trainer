@@ -19,9 +19,9 @@ async function downloadPNG(){
   try{
     const c=document.createElement("canvas");c.width=1080;c.height=1920;const x=c.getContext("2d"),s=rideStats();
     x.fillStyle="#050c1d";x.fillRect(0,0,1080,1920);
-    await drawMapImage(x,1080,640);
+    if(state.points.length)await drawMapImage(x,1080,640);else drawPerformanceChartImage(x);
     const text=(t,px,py,size=28,color="#fff",bold=true)=>{x.font=`${bold?"bold ":""}${size}px system-ui`;x.fillStyle=color;x.fillText(t,px,py);};
-    x.fillStyle="#050c1dcc";x.fillRect(0,610,1080,30);if(showTiles)text("© OpenStreetMap",850,633,20);
+    x.fillStyle="#050c1dcc";x.fillRect(0,610,1080,30);if(showTiles&&state.points.length)text("© OpenStreetMap",850,633,20);
     let title=rideTitle(),size=52;
     const fits=()=>{x.font=`bold ${size}px system-ui`;return x.measureText(title).width<=980;};
     while(!fits()&&size>34)size-=2;
@@ -30,15 +30,23 @@ async function downloadPNG(){
     text(`ELITE TRAIN • ${new Date(state.rec[0].ts).toLocaleDateString("pl-PL",{dateStyle:"long"})}`,50,748,26,"#cff412");
     const n=(v,d=0)=>v==null?"—":v.toFixed(d).replace(".",",");
     [[n(s.dist/1000,1)+" km","Dystans"],[formatTime(s.time),"Czas"],[n(s.speed*3.6,1)+" km/h","Śr. prędkość"],[n(s.power)+" W","Śr. moc"],[n(s.maxPower)+" W","Maks. moc"],[n(s.hr)+" bpm","Śr. tętno"],[n(s.cad)+" rpm","Kadencja"],[n(s.ascent)+" m","Przewyższenie"]].forEach(([v,l],i)=>{const px=50+i%4*255,py=835+Math.floor(i/4)*105;text(v,px,py,42);text(l,px,py+34,22,"#9aabb8",false);});
-    text("Przebieg jazdy",50,1070);const offscreen=(height,draw)=>{const el=document.createElement("canvas");el.style.cssText=`position:fixed;left:-9999px;top:0;width:490px;height:${height}px`;document.body.append(el);draw(el);el.remove();return el;};
+    text("Spalone kalorie (szac.)   "+kcalText(s.kcal),50,1040,28,"#98ebc4");
+    text("Przebieg jazdy",50,1080);const offscreen=(height,draw)=>{const el=document.createElement("canvas");el.style.cssText=`position:fixed;left:-9999px;top:0;width:490px;height:${height}px`;document.body.append(el);draw(el);el.remove();return el;};
     x.drawImage(offscreen(150,el=>drawPerformanceChart(el)),50,1090,980,300);
     text("Czas w strefach mocy",50,1440);
     const sec=POWER_ZONES.map(z=>state.rec.filter(p=>currentPowerZone(p.power)===z).length),total=sec.reduce((a,b)=>a+b,0)||1;
     let px=50;POWER_ZONES.forEach((z,i)=>{const w=sec[i]/total*980;x.fillStyle=z.color;x.fillRect(px,1460,w,40);px+=w;text(`${z.name} ${formatTime(sec[i])}`,50+i%4*255,1545+Math.floor(i/4)*38,24,z.color);});
-    text("Profil trasy",50,1650);x.drawImage(offscreen(100,el=>drawSummaryProfile((state.startM||0)+s.dist,el)),50,1670,980,200);
+    if(state.points.length){text("Profil trasy",50,1650);x.drawImage(offscreen(100,el=>drawSummaryProfile((state.startM||0)+s.dist,el)),50,1670,980,200);}
     const blob=await new Promise(ok=>c.toBlob(ok,"image/png")),a=document.createElement("a");
     a.href=URL.createObjectURL(blob);a.download=fileName("png");a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
   }catch(e){console.warn(e);alert("Nie udało się utworzyć obrazka: "+e.message);}
   btn.disabled=false;btn.textContent="Pobierz obrazek";
 }
 
+function drawPerformanceChartImage(ctx){
+  const values=state.rec.map(s=>s.power||0),peak=values.reduce((a,b)=>Math.max(a,b),1);
+  ctx.fillStyle="#101e30";ctx.fillRect(0,0,1080,640);
+  ctx.font="bold 36px system-ui";ctx.fillStyle="#98ebc4";ctx.fillText("ROWER  /  TRENING STACJONARNY",50,90);
+  const w=980/values.length;
+  values.forEach((v,i)=>{const h=430*v/peak;ctx.fillStyle=currentPowerZone(v)?.color||"#83ddba";ctx.fillRect(50+w*i,570-h,Math.max(1,w),h);});
+}
