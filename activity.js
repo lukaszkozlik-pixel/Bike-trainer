@@ -1,0 +1,87 @@
+/* ELITE TRAIN — bieganie (puls + GPS) i trening siłowy (puls) */
+const actDlg=sheet("actDlg","Trening");
+const actDB=new Promise((ok,no)=>{const q=indexedDB.open("elite-train-activities",1);q.onupgradeneeded=()=>q.result.createObjectStore("a",{keyPath:"id"});q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);});
+async function actTx(mode,fn){const db=await actDB;return new Promise((ok,no)=>{const t=db.transaction("a",mode),q=fn(t.objectStore("a"));t.oncomplete=()=>ok(q.result);t.onerror=()=>no(t.error);});}
+let act=null,actTimer=null,watch=null,lock=null,steps=0,lastStep=0,lastFix=null,lastTick=0;
+const hrMaxSaved=()=>Number(localStorage.getItem("eliteTrainHrMax"))||0;
+const paceText=(m,s)=>m>50?formatTime(s/(m/1000))+" /km":"—";
+function actStats(a){
+  const hr=a.rec.map(r=>r.hr).filter(Number.isFinite),max=hrMaxSaved(),zones=[0,0,0,0,0];
+  if(max)for(const v of hr)zones[Math.max(0,Math.min(4,Math.floor((v/max-.5)*10)))]++;
+  return {hr:hr.length?Math.round(hr.reduce((x,y)=>x+y,0)/hr.length):"—",max:hr.length?Math.max(...hr):"—",zones,dist:a.dist,
+    spm:a.elapsed&&a.steps?Math.round(a.steps/a.elapsed*60):"—",stride:a.steps>20&&a.dist?(a.dist/a.steps).toFixed(2).replace(".",",")+" m":"—"};
+}
+function actHTML(a){
+  const s=actStats(a),t=(v,l)=>`<div><b>${v}</b><small>${l}</small></div>`;
+  return `<div class="sum-grid">${t(formatTime(a.elapsed),"Czas")}${t(state.hrBpm&&act===a?state.hrBpm:"—","Tętno teraz")}${t(s.hr,"Śr. tętno")}${t(s.max,"Maks. tętno")}${a.kind==="run"?t(fmtKm(a.dist),"Dystans")+t(paceText(a.dist,a.elapsed),"Śr. tempo")+t(s.spm,"Kadencja (szac.)")+t(s.stride,"Dł. kroku (szac.)")+t(Math.round(a.up)+" m ↑ / "+Math.round(a.down)+" m ↓","Przewyższenie"):""}</div>`+
+    (hrMaxSaved()?`<p>Strefy tętna: ${s.zones.map((v,i)=>`Z${i+1} ${formatTime(v)}`).join(" • ")}</p>`:"");
+}
+function onMotion(e){const g=e.accelerationIncludingGravity;if(!act?.running||!g)return;const now=performance.now();if(Math.hypot(g.x,g.y,g.z)>13&&now-lastStep>280){steps++;lastStep=now;}}
+function onFix(p){
+  const c=p.coords;if(!act?.running||c.accuracy>30)return;
+  const fix={lat:c.latitude,lon:c.longitude,ele:c.altitude};
+  if(lastFix){const d=Math.hypot(fix.lat-lastFix.lat,(fix.lon-lastFix.lon)*Math.cos(fix.lat*Math.PI/180))*111195;if(d<3)return;if(d<100)act.dist+=d;
+    if(Number.isFinite(fix.ele)&&Number.isFinite(lastFix.ele)){const h=fix.ele-lastFix.ele;if(Math.abs(h)<4)fix.ele=lastFix.ele;else act[h>0?"up":"down"]+=Math.abs(h);}}
+  lastFix=fix;
+}
+const saveAct=()=>act?.rec.length&&actTx("readwrite",s=>s.put({...act,running:false})).catch(e=>console.warn(e));
+function actTick(){
+  const now=Date.now();if(!act.running){lastTick=now;return;}
+  act.elapsed+=(now-lastTick)/1000;lastTick=now;act.steps=steps;
+  act.rec.push({ts:now,t:act.elapsed,dist:act.dist,speed:act.elapsed?act.dist/act.elapsed*3.6:null,power:null,hr:state.hrDevice?.gatt?.connected?state.hrBpm:null,cad:act.kind==="run"&&act.elapsed>10?Math.round(steps/act.elapsed*30):null,lat:lastFix?.lat,lon:lastFix?.lon,ele:lastFix?.ele??undefined});
+  if(act.rec.length%10===0)saveAct();
+  drawAct();
+}
+function drawAct(){$("actHrState").textContent=state.hrDevice?.gatt?.connected?"♥ Pulsometr połączony":"Pulsometr rozłączony — połączysz go w Ustawieniach.";$("actLive").innerHTML=actHTML(act);$("actToggle").textContent=act.running?"⏸ Pauza":act.rec.length?"▶ Wznów":"▶ Start";$("actEnd").hidden=!act.rec.length;actDlg.querySelector("header button").hidden=act.rec.length>0;}
+function openActivity(kind){
+  if(state.running)return;
+  act={id:Date.now(),kind,title:kind==="run"?"Bieg":"Trening siłowy",elapsed:0,dist:0,up:0,down:0,steps:0,rec:[],running:false};steps=0;lastFix=null;
+  actDlg.querySelector("h2").textContent=act.title;
+  actDlg.lastElementChild.innerHTML=`<div id="actLive"></div><p id="actHrState"></p><button id="actToggle" type="button" class="primary"></button><button id="actEnd" type="button" class="secondary">⏹ Zakończ i zapisz</button><p>Nie wygaszaj ekranu: po zablokowaniu telefonu GPS i czujniki mogą przestać działać.</p>`;
+  $("actToggle").onclick=async()=>{
+    act.running=!act.running;lastTick=Date.now();lastFix=null;
+    if(act.running){try{lock=await navigator.wakeLock?.request("screen");}catch(e){}
+      if(kind==="run"){watch??=navigator.geolocation.watchPosition(onFix,()=>alert("Brak dostępu do GPS — dystans nie będzie liczony."),{enableHighAccuracy:true});addEventListener("devicemotion",onMotion);}}
+    else saveAct();
+    actTimer??=setInterval(actTick,1000);drawAct();
+  };
+  $("actEnd").onclick=async()=>{if(!confirm("Zakończyć i zapisać trening?"))return;act.running=false;await saveAct();const rec=act.rec;stopActivity();actDlg.close();offerHrMax(rec);renderHistory();historyDlg.showModal();};
+  drawAct();actDlg.showModal();actTimer??=setInterval(actTick,1000);
+}
+function stopActivity(){clearInterval(actTimer);actTimer=null;if(watch!=null)navigator.geolocation.clearWatch(watch);watch=null;removeEventListener("devicemotion",onMotion);lock?.release();act=null;}
+actDlg.addEventListener("cancel",e=>{if(act?.rec.length)e.preventDefault();});
+actDlg.addEventListener("close",()=>{if(act&&!act.rec.length)stopActivity();else if(act)actDlg.showModal();});
+function activityFIT(a){
+  const keep={rec:state.rec,elapsedBase:state.elapsedBase,title:state.title};
+  Object.assign(state,{rec:a.rec,elapsedBase:a.elapsed,title:a.title});fitSport=a.kind==="run"?[1,0]:[10,20];
+  try{downloadFIT();}finally{Object.assign(state,keep);fitSport=[2,58];}
+}
+function activityCard(a){
+  const s=actStats(a),card=historyCard(a.kind==="run"?"run":"gym",a.title,a.id,`${a.kind==="run"?fmtKm(a.dist)+" • ":""}${formatTime(a.elapsed)} • śr. ${s.hr} bpm`);
+  const details=document.createElement("div");details.hidden=true;details.innerHTML=actHTML(a);card.append(details);
+  card.querySelector(".hist-open").onclick=()=>details.hidden=!details.hidden;
+  cardButton(card,"Pobierz FIT","primary",()=>activityFIT(a));
+  cardButton(card,"Usuń","secondary",async()=>{if(confirm("Usunąć ten trening?")){await actTx("readwrite",s=>s.delete(a.id));renderHistory();}});
+  return card;
+}
+home.querySelector('[data-go="history"]').insertAdjacentHTML("beforebegin",`<button data-go="run"><i>${svgIcon(SPORT_ICONS.run)}</i>Bieganie</button><button data-go="gym"><i>${svgIcon(SPORT_ICONS.gym)}</i>Trening siłowy</button>`);
+home.querySelector(".tiles").addEventListener("click",e=>{const go=e.target.closest("button")?.dataset.go;if(go==="run")openActivity("run");if(go==="gym")openActivity("gym");});
+
+/* --- Rozmiar czcionki --- */
+function applyFont(){const z=Number(localStorage.getItem("eliteTrainFont"))||1;document.documentElement.style.setProperty("--zoom",z);for(const b of document.querySelectorAll("[data-font]"))b.setAttribute("aria-pressed",Number(b.dataset.font)===z);}
+settingsDlg.lastElementChild.insertAdjacentHTML("beforeend",'<div class="card" id="fontCard"><h3>Rozmiar czcionki</h3><div class="seg"><button type="button" data-font="1">Normalna</button><button type="button" data-font="1.12">Większa</button><button type="button" data-font="1.25">Największa</button></div></div>');
+$("fontCard").onclick=e=>{const f=e.target.dataset.font;if(f){localStorage.setItem("eliteTrainFont",f);applyFont();}};
+applyFont();
+
+/* --- Tętno maksymalne: w ustawieniach, z propozycją aktualizacji po treningu --- */
+$("weightStatus").insertAdjacentHTML("afterend",'<label class="weight-row">Tętno maks. <input id="hrMaxInput" type="number" min="100" max="230"></label><p id="hrMaxStatus" role="status">Służy do stref tętna.</p>');
+$("hrMaxInput").value=hrMaxSaved()||"";
+$("hrMaxInput").onchange=e=>{const v=Number(e.target.value);
+  if(v>=100&&v<=230){localStorage.setItem("eliteTrainHrMax",v);$("hrMaxStatus").textContent=`Zapisano: ${v} bpm.`;}
+  else $("hrMaxStatus").textContent="Nie zapisano: podaj od 100 do 230.";};
+function offerHrMax(rec){
+  // Najwyższe tętno utrzymane przez 5 próbek, żeby pojedynczy błąd czujnika nie zawyżył wyniku.
+  let peak=0;for(let i=4;i<rec.length;i++){const w=rec.slice(i-4,i+1).map(r=>r.hr);if(w.every(Number.isFinite))peak=Math.max(peak,Math.min(...w));}
+  const old=hrMaxSaved();
+  if(peak>=100&&peak<=230&&peak>old&&confirm(`Tętno w tym treningu doszło do ${peak} bpm${old?` (zapisane maks.: ${old})`:""}. Ustawić ${peak} jako tętno maksymalne?`)){localStorage.setItem("eliteTrainHrMax",peak);$("hrMaxInput").value=peak;}
+}

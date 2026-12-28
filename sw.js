@@ -13,6 +13,14 @@ const CORE_ASSETS = [
   "./ride.js",
   "./settings.js",
   "./theme.js",
+  "./devices.js",
+  "./maplayers.js",
+  "./extend.js",
+  "./hud.js",
+  "./generator.js",
+  "./activity.js",
+  "./vendor/leaflet.js",
+  "./vendor/leaflet.css",
   "./manifest.webmanifest",
   "./icon-192.png",
   "./icon-512.png",
@@ -33,11 +41,12 @@ self.addEventListener("install", (event) => {
   })());
 });
 
+const TILE_CACHE = "elite-train-tiles";
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
     await Promise.all(keys
-      .filter((key) => key.startsWith("elite-train-") && key !== CACHE_NAME)
+      .filter((key) => key.startsWith("elite-train-") && key !== CACHE_NAME && key !== TILE_CACHE)
       .map((key) => caches.delete(key)));
     await self.clients.claim();
   })());
@@ -48,6 +57,29 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
 
   const url = new URL(request.url);
+  // Kafelki OSM: zapisujemy tylko te już obejrzane (bez pobierania na zapas). Satelita zawsze z sieci.
+  if (url.hostname === "tile.openstreetmap.org") {
+    event.respondWith((async () => {
+      const cache = await caches.open(TILE_CACHE);
+      try {
+        const response = await fetch(request);
+        if (response.ok) {
+          const copy = response.clone();
+          event.waitUntil((async () => {
+            await cache.put(request, copy);
+            const keys = await cache.keys();
+            if (keys.length > 1500) await Promise.all(keys.slice(0, keys.length - 1400).map((k) => cache.delete(k)));
+          })());
+        }
+        return response;
+      } catch (error) {
+        const cached = await cache.match(request);
+        if (cached) return cached;
+        throw error;
+      }
+    })());
+    return;
+  }
   if (url.origin !== self.location.origin) return;
 
   if (request.mode === "navigate") {

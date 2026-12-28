@@ -11,7 +11,7 @@ async function drawMapImage(x,W,H){
   await Promise.all(jobs);
   const line=(a,b,color,width)=>{const A=merc(a,z),B=merc(b,z);x.strokeStyle=color;x.lineWidth=width;x.lineCap="round";x.beginPath();x.moveTo(A[0]-ox,A[1]-oy);x.lineTo(B[0]-ox,B[1]-oy);x.stroke();};
   for(let i=1;i<P.length;i++)line(P[i-1],P[i],"#26344a",10);
-  for(let i=1;i<state.rec.length;i++)line(state.rec[i-1],state.rec[i],currentPowerZone(state.rec[i].power)?.color||"#7f8ea3",8);
+  for(let i=1;i<state.rec.length;i++)if(state.rec[i].lat!=null&&state.rec[i-1].lat!=null&&state.rec[i].lap===state.rec[i-1].lap)line(state.rec[i-1],state.rec[i],currentPowerZone(state.rec[i].power)?.color||"#7f8ea3",8);
   x.restore();
 }
 async function downloadPNG(){

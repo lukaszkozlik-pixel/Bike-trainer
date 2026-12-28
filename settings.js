@@ -1,7 +1,12 @@
 /* ELITE TRAIN — wersja w stopce, eksport bazy, ikony M3 */
 home.insertAdjacentHTML("beforeend",`<footer id="homeFooter">ELITE TRAIN • wersja ${APP_VERSION}</footer>`);
-const ICONS={routes:"M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Zm0 0v14m6-12v14",gpx:"M12 5v14M5 12h14",history:"M4 12a8 8 0 1 0 2.5-5.8L4 8m0-4v4h4m4 0v5l3 2",settings:"M4 7h9m4 0h3M4 17h3m4 0h9M15 4v6M9 14v6"};
-for(const [key,d] of Object.entries(ICONS))home.querySelector(`[data-go="${key}"] i`).innerHTML=`<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+const svgIcon=d=>`<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const SPORT_ICONS={
+  bike:"M2 16a4 4 0 1 0 8 0a4 4 0 1 0-8 0M14 16a4 4 0 1 0 8 0a4 4 0 1 0-8 0M6 16l4-7h7l-5 7H6M9 6h3M10 9l2 7M17 9l1 7M17 9l-1-3h3",
+  run:"M14 4a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0M7 9l4-2 3 1 2 4 3 1M13 8l-3 6 4 3-1 5M10 14l-2 3-5 1",
+  gym:"M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"};
+const ICONS={routes:SPORT_ICONS.bike,history:"M4 12a8 8 0 1 0 2.5-5.8L4 8m0-4v4h4m4 0v5l3 2",settings:"M4 7h9m4 0h3M4 17h3m4 0h9M15 4v6M9 14v6"};
+for(const [key,d] of Object.entries(ICONS))home.querySelector(`[data-go="${key}"] i`).innerHTML=svgIcon(d);
 
 async function exportAll(){
   const status=$("exportStatus");status.textContent="Przygotowuję plik…";
@@ -11,7 +16,8 @@ async function exportAll(){
     if(!routes)throw new Error("baza tras nie jest jeszcze gotowa");
     const rides=await rideTx("readonly",s=>s.getAll());
     const settings=Object.fromEntries(Object.keys(localStorage).filter(k=>k.startsWith("eliteTrain")).map(k=>[k,localStorage.getItem(k)]));
-    const data={app:"ELITE TRAIN",format:1,version:APP_VERSION,exportedAt:new Date().toISOString(),settings,routes,rides};
+    const activities=await actTx("readonly",s=>s.getAll());
+    const data={activities,app:"ELITE TRAIN",format:1,version:APP_VERSION,exportedAt:new Date().toISOString(),settings,routes,rides};
     const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:"application/json"}));
     a.download=`elite-train-baza_${new Date().toLocaleDateString("sv-SE")}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
     status.textContent=`Wyeksportowano: trasy ${routes.length}, treningi ${rides.length}.`;
@@ -46,7 +52,8 @@ async function importAll(file){
     for(const r of d.routes){const key=routeKey(r.points);if(ids.has(r.id)||keys.has(key))continue;await dbRequest("readwrite",s=>s.put(r));ids.add(r.id);keys.add(key);nr++;}
     const rideIds=new Set((await rideTx("readonly",s=>s.getAll())).map(r=>r.id));
     for(const r of d.rides){if(rideIds.has(r.id))continue;await rideTx("readwrite",s=>s.put(r));rideIds.add(r.id);nt++;}
-    for(const k of ["eliteTrainFTP","eliteTrainKg"]){const v=Number(d.settings?.[k]);if(v>0)localStorage.setItem(k,String(v));}
+    for(const a of d.activities||[])if(Number.isFinite(a?.id)&&Array.isArray(a.rec))await actTx("readwrite",s=>s.put(a));
+    for(const k of ["eliteTrainFTP","eliteTrainKg","eliteTrainHrMax"]){const v=Number(d.settings?.[k]);if(v>0)localStorage.setItem(k,String(v));}
     for(const k of ["eliteTrainTheme","eliteTrainAccent"])if(typeof d.settings?.[k]==="string")localStorage.setItem(k,d.settings[k]);
     alert(`Zaimportowano: nowe trasy ${nr}, nowe treningi ${nt}. Aplikacja uruchomi się ponownie.`);location.reload();
   }catch(e){console.warn(e);status.textContent="Import nieudany: "+e.message;}

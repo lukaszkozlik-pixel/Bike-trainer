@@ -2,15 +2,16 @@
 function recordSecond(){
   const fresh=state.device?.gatt?.connected&&performance.now()-state.lastSpeedAt<5000;
   const hr=state.hrDevice?.gatt?.connected&&getElapsed()-(state.hrUpdatedAt??-Infinity)<=5?state.hrBpm:null;
-  const p=pointAt(state.positionM);
-  state.rec.push({ts:Date.now(),t:getElapsed(),dist:state.positionM-(state.startM||0),speed:fresh?state.lastSpeed:null,power:fresh?state.lastPower:null,cad:fresh?state.lastCadence:null,hr,lat:p?.lat,lon:p?.lon,ele:p?.ele});
+  const p=state.free?null:pointAt(state.positionM);
+  state.rec.push({ts:Date.now(),t:getElapsed(),dist:(state.extraM||0)+state.positionM-(state.startM||0),lap:state.extraM||0,speed:fresh?state.lastSpeed:null,power:fresh?state.lastPower:null,cad:fresh?state.lastCadence:null,hr,lat:p?.lat,lon:p?.lon,ele:p?.ele});
   $("finishBtn").disabled=false;
+  if(typeof checkClimb==="function")checkClimb();
 }
 function rideStats(){
   const r=state.rec,vals=k=>r.map(s=>s[k]).filter(Number.isFinite);
   const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null,max=a=>a.length?a.reduce((x,y)=>Math.max(x,y)):null;
   const power=vals("power").map(v=>Math.max(0,v)),time=Math.round(getElapsed()),dist=r.length?r[r.length-1].dist:0;
-  let ascent=0;const from=state.startM||0;for(let i=1;i<state.points.length&&state.distances[i]<=from+dist;i++)if(state.distances[i-1]>=from)ascent+=Math.max(0,state.points[i].ele-state.points[i-1].ele);
+  let ascent=0;for(let i=1;i<r.length;i++)if(r[i].lap===r[i-1].lap&&r[i].ele>r[i-1].ele)ascent+=r[i].ele-r[i-1].ele;
   return {time,dist,ascent,speed:time?dist/time:0,power:avg(power),maxPower:max(power),hr:avg(vals("hr")),maxHr:max(vals("hr")),cad:avg(vals("cad").filter(v=>v>0)),kcal:power.reduce((a,b)=>a+b,0)/1000};
 }
 
@@ -22,6 +23,7 @@ async function setTitle(value){
 }
 
 /* --- FIT --- */
+let fitSport=[2,58];
 function buildFIT(){
   const out=[],s=rideStats(),r=state.rec;
   const T={enum:[0,1,0xFF],u8:[2,1,0xFF],u16:[0x84,2,0xFFFF],s32:[0x85,4,0x7FFFFFFF],u32:[0x86,4,0xFFFFFFFF],str:[7,64,0]};
@@ -35,7 +37,7 @@ function buildFIT(){
   const time=ms=>Math.floor(ms/1000)-631065600,start=time(r[0].ts),end=time(r[r.length-1].ts),semi=d=>d*(2**31/180);
   const event=(ts,type)=>msg(1,21,[[253,"u32",ts],[0,"enum",0],[1,"enum",type]]);
   msg(0,0,[[0,"enum",4],[1,"u16",255],[2,"u16",0],[4,"u32",start]]);
-  msg(6,12,[[0,"enum",2],[1,"enum",58],[3,"str",rideTitle()]]);
+  msg(6,12,[[0,"enum",fitSport[0]],[1,"enum",fitSport[1]],[3,"str",rideTitle()]]);
   event(start,0);
   r.forEach((p,i)=>{
     if(i&&p.ts-r[i-1].ts>3000){event(time(r[i-1].ts),4);event(time(p.ts),0);}
@@ -44,7 +46,7 @@ function buildFIT(){
   event(end,4);
   const common=[[253,"u32",end],[2,"u32",start],[7,"u32",(end-start)*1000],[8,"u32",s.time*1000],[9,"u32",s.dist*100]];
   msg(3,19,[...common,[0,"enum",9],[1,"enum",1]]);
-  msg(4,18,[...common,[0,"enum",8],[1,"enum",1],[5,"enum",2],[6,"enum",58],[11,"u16",s.kcal],[14,"u16",s.speed*1000],[16,"u8",s.hr??NaN],[17,"u8",s.maxHr??NaN],[18,"u8",s.cad??NaN],[20,"u16",s.power??NaN],[21,"u16",s.maxPower??NaN],[22,"u16",s.ascent],[25,"u16",0],[26,"u16",1],[110,"str",rideTitle()]]);
+  msg(4,18,[...common,[0,"enum",8],[1,"enum",1],[5,"enum",fitSport[0]],[6,"enum",fitSport[1]],[11,"u16",s.kcal],[14,"u16",s.speed*1000],[16,"u8",s.hr??NaN],[17,"u8",s.maxHr??NaN],[18,"u8",s.cad??NaN],[20,"u16",s.power??NaN],[21,"u16",s.maxPower??NaN],[22,"u16",s.ascent],[25,"u16",0],[26,"u16",1],[110,"str",rideTitle()]]);
   msg(5,34,[[253,"u32",end],[0,"u32",s.time*1000],[1,"u16",1],[2,"enum",0],[3,"enum",26],[4,"enum",1]]);
   const crc=bytes=>{const t=[0,0xCC01,0xD801,0x1400,0xF001,0x3C00,0x2800,0xE401,0xA001,0x6C00,0x7800,0xB401,0x5000,0x9C01,0x8801,0x4400];let c=0;for(const b of bytes){for(const n of [b&15,b>>4])c=((c>>4)&0x0FFF)^t[c&15]^t[n];}return c;};
   const head=[14,0x10,0x54,0x08,...[0,8,16,24].map(k=>(out.length>>>k)&255),46,70,73,84];
@@ -88,7 +90,7 @@ function showSummary(){
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(summaryMap);
     const line=L.polyline(state.points.map(p=>[p.lat,p.lon]),{color:"#44556b",weight:6}).addTo(summaryMap);
     summaryMap.fitBounds(line.getBounds(),{padding:[20,20]});
-    for(let i=1;i<state.rec.length;i++){const a=state.rec[i-1],b=state.rec[i];L.polyline([[a.lat,a.lon],[b.lat,b.lon]],{color:currentPowerZone(b.power)?.color||"#7f8ea3",weight:5}).addTo(summaryMap);}
+    for(let i=1;i<state.rec.length;i++){const a=state.rec[i-1],b=state.rec[i];if(a.lat==null||b.lat==null||a.lap!==b.lap)continue;L.polyline([[a.lat,a.lon],[b.lat,b.lon]],{color:currentPowerZone(b.power)?.color||"#7f8ea3",weight:5}).addTo(summaryMap);}
   }
 }
 function drawSummaryProfile(done,target){
@@ -103,6 +105,6 @@ function finishRide(){
   if(!state.rec.length)return;
   if(state.running){if(!confirm("Zakończyć trening?"))return;pauseRoute();}
   if(document.body.classList.contains("ride-mode"))toggleRideMode();
-  $("startBtn").disabled=true;document.body.classList.remove("paused");saveRide(true);showSummary();
+  $("startBtn").disabled=true;document.body.classList.remove("paused");saveRide(true);showSummary();if(typeof offerHrMax==="function")setTimeout(()=>offerHrMax(state.rec),500);
 }
 $("finishBtn").addEventListener("click",finishRide);
