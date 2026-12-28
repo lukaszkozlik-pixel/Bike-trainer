@@ -44,24 +44,33 @@ function fmtKm(m){return (m/1000).toFixed(1).replace(".",",")+" km";}
 function formatTime(s){return String(Math.floor(s/60)).padStart(2,"0")+":"+String(Math.floor(s%60)).padStart(2,"0");}
 function getElapsed(){return state.elapsedBase+(state.running&&state.startedAt?(Date.now()-state.startedAt)/1000:0);}
 
-function initMap(){if(!window.L){$("routeInfo").textContent="Biblioteka mapy nie załadowała się. Sprawdź internet i odśwież stronę; podgląd profilu pozostaje dostępny.";return;}
-  state.map=L.map("map",{zoomControl:true,preferCanvas:true}).setView([50.0,19.0],11);
-  setBaseLayer(state.map);
-  state.routeLayer=L.polyline([],{color:"#16865b",weight:5,opacity:.9,lineCap:"round",lineJoin:"round"}).addTo(state.map);
-  state.positionMarker=L.marker([50,19],{icon:L.divIcon({className:"bike-icon",html:'<svg viewBox="0 0 44 28" width="44" height="28" fill="none" stroke="#e11d2e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="19" r="7.5"/><circle cx="35" cy="19" r="7.5"/><path d="M9 19L17 8H30L22 19H9M15 4L22 19M30 8L35 19M13 4H18M30 8L29 4H33Q35 6 33 8"/></svg>',iconSize:[44,28],iconAnchor:[22,22]}),zIndexOffset:1000}).addTo(state.map);state.positionMarker.setStyle=()=>{};
-  state.positionMarker.setStyle({opacity:0,fillOpacity:0});
+function routeBearing(distance){
+  const a=pointAt(Math.max(0,distance-5)),b=pointAt(Math.min(state.totalM,distance+25));if(!a||!b)return 0;
+  const r=x=>x*Math.PI/180,y=Math.sin(r(b.lon-a.lon))*Math.cos(r(b.lat)),x=Math.cos(r(a.lat))*Math.sin(r(b.lat))-Math.sin(r(a.lat))*Math.cos(r(b.lat))*Math.cos(r(b.lon-a.lon));
+  return (Math.atan2(y,x)*180/Math.PI+360)%360;
+}
+function createDotMarker(map,point,color="#8b5cf6",size=14){
+  const el=document.createElement("div");el.className="map-dot-marker";el.style.width=size+"px";el.style.height=size+"px";el.style.background=color;el.style.border="2px solid #fff";el.style.borderRadius="50%";el.style.boxShadow="0 1px 5px #0009";
+  return new maplibregl.Marker({element:el,anchor:"center"}).setLngLat([point.lon,point.lat]).addTo(map);
+}
+function initMap(){if(!window.maplibregl){$("routeInfo").textContent="Silnik mapy nie załadował się. Sprawdź internet i odśwież stronę.";return;}
+  $("map").textContent="";$("map").classList.remove("map-placeholder");
+  const style={version:8,sources:{osm:{type:"raster",tiles:["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],tileSize:256,attribution:"© OpenStreetMap contributors"}},layers:[{id:"osm",type:"raster",source:"osm",minzoom:0,maxzoom:19}]};
+  state.map=new maplibregl.Map({container:"map",style,center:[19,50],zoom:11,pitch:0,bearing:0,attributionControl:true,dragRotate:true,touchPitch:false});
+  state.map.addControl(new maplibregl.NavigationControl({showCompass:true,visualizePitch:true}),"top-right");
+  const bike=document.createElement("div");bike.className="bike-map-marker";bike.innerHTML='<svg viewBox="0 0 44 28" width="44" height="28" fill="none" stroke="#e11d2e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="19" r="7.5"/><circle cx="35" cy="19" r="7.5"/><path d="M9 19L17 8H30L22 19H9M15 4L22 19M30 8L35 19M13 4H18M30 8L29 4H33Q35 6 33 8"/></svg>';
+  state.positionMarker=new maplibregl.Marker({element:bike,anchor:"center"}).setLngLat([19,50]).addTo(state.map);state.positionMarker.setStyle=()=>{};
+  state.map.on("load",()=>{state.map.addSource("route",{type:"geojson",data:{type:"Feature",geometry:{type:"LineString",coordinates:[]}}});state.map.addLayer({id:"route-line",type:"line",source:"route",layout:{"line-join":"round","line-cap":"round"},paint:{"line-color":"#16865b","line-width":5,"line-opacity":.95}});});
   let followTimer=null;
-  state.map.on("dragstart",()=>{clearTimeout(followTimer);state.followMap=false;updateFollowButton();});
-  // Po 15 s bez przesuwania mapa sama wraca do śledzenia pozycji.
-  state.map.on("dragend",()=>{clearTimeout(followTimer);followTimer=setTimeout(()=>{if(state.running&&!state.followMap)$("followMapBtn").click();},15000);});
-  $("followMapBtn").addEventListener("click",()=>{
-    state.followMap=true;
-    const p=pointAt(state.positionM);
-    if(p){state.map.setView([p.lat,p.lon],Math.max(state.map.getZoom(),15),{animate:false});state.lastFollowPanAt=performance.now();}
-    updateFollowButton();
-  });
-  updateFollowButton();
-  setTimeout(()=>state.map.invalidateSize(),250);
+  const manual=()=>{clearTimeout(followTimer);state.followMap=false;updateFollowButton();};
+  state.map.on("dragstart",manual);state.map.on("rotatestart",manual);
+  const resumeFollow=()=>{clearTimeout(followTimer);followTimer=setTimeout(()=>{if(state.running&&!state.followMap)$("followMapBtn").click();},15000);};
+  state.map.on("dragend",resumeFollow);state.map.on("rotateend",resumeFollow);
+  $("followMapBtn").addEventListener("click",()=>{state.followMap=true;const p=pointAt(state.positionM);if(p){state.map.easeTo({center:[p.lon,p.lat],zoom:Math.max(state.map.getZoom(),15),bearing:state.running?routeBearing(state.positionM):state.map.getBearing(),duration:250});state.lastFollowPanAt=performance.now();}updateFollowButton();});
+  let perspective=true;try{perspective=localStorage.getItem("eliteTrainPerspective")!=="off";}catch(_){}
+  state.map.setPitch(perspective?52:0);$("perspectiveBtn").textContent="Perspektywa: "+(perspective?"ON":"OFF");
+  $("perspectiveBtn").addEventListener("click",()=>{const on=state.map.getPitch()<1;state.map.easeTo({pitch:on?52:0,duration:350});$("perspectiveBtn").textContent="Perspektywa: "+(on?"ON":"OFF");try{localStorage.setItem("eliteTrainPerspective",on?"on":"off");}catch(_){}});
+  updateFollowButton();state.map.on("error",e=>console.warn("MapLibre:",e.error||e));
 }
 function updateFollowButton(){
   const b=$("followMapBtn");if(!b)return;
@@ -236,28 +245,28 @@ function toggleRideMode(){
     document.body.classList.add("ride-mode");
   }
   updateRideModeButton();
-  setTimeout(()=>{if(state.map)state.map.invalidateSize();if(state.points.length)drawProfile();},180);
+  setTimeout(()=>{if(state.map)state.map.resize();if(state.points.length)drawProfile();},180);
 }
 function updateRideModeButton(){
   const active=document.body.classList.contains("ride-mode");
   $("fullscreenBtn").textContent=active?"Wyjdź z pełnego ekranu":"Pełny ekran";
 }
 // Wyjście z pełnego ekranu (np. gest wstecz) nie zmienia układu jazdy.
-document.addEventListener("fullscreenchange",()=>setTimeout(()=>state.map?.invalidateSize(),150));
-function drawMap(){if(!state.points.length||!state.map||!state.routeLayer)return;const latlngs=state.points.map(p=>[p.lat,p.lon]);state.routeLayer.setLatLngs(latlngs);const p=pointAt(state.positionM);if(p){state.positionMarker.setLatLng([p.lat,p.lon]);state.positionMarker.setStyle({opacity:1,fillOpacity:1});}state.map.fitBounds(state.routeLayer.getBounds(),{padding:[18,18]});}
+document.addEventListener("fullscreenchange",()=>setTimeout(()=>state.map?.resize(),150));
+function drawMap(){if(!state.points.length||!state.map)return;const coords=state.points.map(p=>[p.lon,p.lat]);const apply=()=>{if(!state.map.getSource("route"))return;state.map.getSource("route").setData({type:"Feature",geometry:{type:"LineString",coordinates:coords}});const p=pointAt(state.positionM);if(p)state.positionMarker.setLngLat([p.lon,p.lat]);const bounds=coords.reduce((b,c)=>b.extend(c),new maplibregl.LngLatBounds(coords[0],coords[0]));state.map.fitBounds(bounds,{padding:24,duration:0});};if(state.map.isStyleLoaded())apply();else state.map.once("load",apply);state.routeLayer=true;}
 
 function turnBike(){
   const svg=state.positionMarker?.getElement()?.querySelector("svg");if(!svg)return;
   const end=Math.min(state.totalM,state.positionM+25),a=pointAt(Math.max(0,end-25)),b=pointAt(end);if(!a||!b)return;
   const dx=(b.lon-a.lon)*Math.cos(a.lat*Math.PI/180),dy=b.lat-a.lat;if(!dx&&!dy)return;
   const deg=Math.atan2(dy,dx)*180/Math.PI;
-  svg.style.transform=dx>=0?`rotate(${-deg}deg)`:`rotate(${180-deg}deg) scaleX(-1)`; // w lewo: lustro, żeby nie jechał do góry kołami
+  const screenDeg=deg+(state.map?.getBearing()||0);svg.style.transform=dx>=0?`rotate(${-screenDeg}deg)`:`rotate(${180-screenDeg}deg) scaleX(-1)`; // w lewo: lustro, żeby nie jechał do góry kołami
 }
 function moveMapMarker(){setTimeout(turnBike);
   if(!state.map||!state.points.length)return;
   // Podczas jazdy ze śledzeniem pozycję i mapę prowadzi płynna pętla w hud.js.
   if(state.running&&state.followMap)return;
-  const p=pointAt(state.positionM);if(p)state.positionMarker.setLatLng([p.lat,p.lon]);
+  const p=pointAt(state.positionM);if(p)state.positionMarker.setLngLat([p.lon,p.lat]);
 }
 function drawProfile(){const c=$("profile"),ctx=c.getContext("2d"),w=c.clientWidth||320,h=Math.max(40,c.clientHeight||90),dpr=window.devicePixelRatio||1;c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);if(!hasElevations())return;const vals=state.points.map(p=>p.ele),min=Math.min(...vals),max=Math.max(...vals),span=Math.max(1,max-min),xAt=d=>state.totalM?d/state.totalM*w:0,yAt=v=>h-12-(v-min)/span*(h-24);
   ctx.strokeStyle="#56d39b";ctx.lineWidth=2;ctx.beginPath();vals.forEach((v,i)=>{const x=xAt(state.distances[i]),y=yAt(v);i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.stroke();
@@ -382,7 +391,7 @@ let commandBusy=false;
 async function controlTick(){if(!state.running||commandBusy||!state.controlGranted||!hasElevations())return;const look=LOOKAHEAD_METERS[Number($("smoothing").value)]||0;const future=gradeAt(Math.min(state.totalM,state.positionM+look));if(future==null)return;const difficulty=Number($("difficulty").value)/100;const requested=Math.max(-10,Math.min(20,future*difficulty));const range=state.supportedInclinationRange||{min:-100,max:200};const target=Math.max(range.min,Math.min(range.max,Math.round(requested*10)))/10;const now=Date.now();if(state.lastCommand!==null&&Math.abs(target-state.lastCommand)<0.35&&now-state.lastCommandAt<2500)return;commandBusy=true;try{state.lastCommand=await setSimulationGrade(requested);state.lastCommandAt=now;state.lastControlError="";}catch(e){state.lastControlError=e.message;$("connectionState").textContent="Połączono • błąd sterowania: "+e.message;console.warn("FTMS command failed",e);}finally{commandBusy=false;}}
 function lockRoutes(on){$("gpxInput").disabled=on;$("savedRoutes").disabled=on;$("deleteRouteBtn").disabled=on||!$("savedRoutes").value;}
 const RESUME_MS=3600000;
-function startRoute(){if(state.running||!state.points.length)return;if(state.rec.length&&Date.now()-state.rec[state.rec.length-1].ts>RESUME_MS){alert("Minęła ponad godzina od przerwania. Tego treningu nie można wznowić — zakończ go, aby pobrać podsumowanie.");return;}if(!hasElevations()){alert("Trasa nie ma kompletnych danych wysokości. Nie uruchamiam symulacji nachylenia.");return;}if(!state.controlGranted){alert("Najpierw połącz trenażer i uzyskaj zgodę na sterowanie.");return;}if(!state.controlMode){alert("Trenażer nie zgłosił obsługi komendy symulacji nachylenia FTMS. Nie uruchamiam sterowania w ciemno.");return;}state.running=true;document.body.classList.remove("paused");lockRoutes(true);state.followMap=true;state.lastFollowPanAt=0;updateFollowButton();const startPoint=pointAt(state.positionM);if(startPoint)state.map?.setView([startPoint.lat,startPoint.lon],Math.max(state.map.getZoom(),15),{animate:false});state.startedAt=Date.now();state.lastPositionAt=performance.now();$("startBtn").disabled=true;$("pauseBtn").disabled=false;$("resetBtn").disabled=false;recordPerformanceSample("power");drawPerformanceChart();state.timer=setInterval(()=>{updateLive();recordSecond();controlTick();if(!state.free&&state.positionM>=state.totalM){pauseRoute();saveRide();routeEnd();}},1000);state.hrTimer=setInterval(()=>recordPerformanceSample("hr"),2000);}
+function startRoute(){if(state.running||!state.points.length)return;if(state.rec.length&&Date.now()-state.rec[state.rec.length-1].ts>RESUME_MS){alert("Minęła ponad godzina od przerwania. Tego treningu nie można wznowić — zakończ go, aby pobrać podsumowanie.");return;}if(!hasElevations()){alert("Trasa nie ma kompletnych danych wysokości. Nie uruchamiam symulacji nachylenia.");return;}if(!state.controlGranted){alert("Najpierw połącz trenażer i uzyskaj zgodę na sterowanie.");return;}if(!state.controlMode){alert("Trenażer nie zgłosił obsługi komendy symulacji nachylenia FTMS. Nie uruchamiam sterowania w ciemno.");return;}state.running=true;document.body.classList.remove("paused");lockRoutes(true);state.followMap=true;state.lastFollowPanAt=0;updateFollowButton();const startPoint=pointAt(state.positionM);if(startPoint)state.map?.easeTo({center:[startPoint.lon,startPoint.lat],zoom:Math.max(state.map.getZoom(),15),bearing:routeBearing(state.positionM),duration:0});state.startedAt=Date.now();state.lastPositionAt=performance.now();$("startBtn").disabled=true;$("pauseBtn").disabled=false;$("resetBtn").disabled=false;recordPerformanceSample("power");drawPerformanceChart();state.timer=setInterval(()=>{updateLive();recordSecond();controlTick();if(!state.free&&state.positionM>=state.totalM){pauseRoute();saveRide();routeEnd();}},1000);state.hrTimer=setInterval(()=>recordPerformanceSample("hr"),2000);}
 function pauseRoute(){if(!state.running)return;recordPerformanceSample("power");recordPerformanceSample("hr");state.elapsedBase=getElapsed();state.running=false;state.startedAt=null;document.body.classList.add("paused");lockRoutes(false);clearInterval(state.timer);clearInterval(state.hrTimer);state.hrTimer=null;$("startBtn").disabled=false;$("pauseBtn").disabled=true;drawPerformanceChart();}
 function resetRoute(){if(state.rec.length&&!confirm("Zacząć od początku? Obecny trening zostanie w historii."))return;pauseRoute();saveRide();state.positionM=0;state.elapsedBase=0;state.lastCommand=null;state.lastPositionAt=0;state.powerLog=[];state.hrLog=[];state.rec=[];state.title="";state.startM=0;state.extraM=0;state.free=false;state.routeTime=null;document.body.classList.remove("paused");$("finishBtn").disabled=true;state.lastHrChartAt=-Infinity;updateLive();drawPerformanceChart();$("startBtn").disabled=!state.points.length||!state.controlGranted;}
 
@@ -392,5 +401,5 @@ $("savedRoutes").addEventListener("change",async e=>{await loadSavedRoute(e.targ
 $("startBtn").addEventListener("click",startRoute);$("pauseBtn").addEventListener("click",pauseRoute);$("resetBtn").addEventListener("click",resetRoute);
 $("ftpInput").addEventListener("input",()=>$("ftpStatus").textContent="Niezapisane. Naciśnij „Zapisz FTP”.");$("saveFtpBtn").addEventListener("click",updateFTP);$("ftpInput").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();updateFTP();}});
 $("difficulty").addEventListener("input",e=>$("difficultyValue").textContent=e.target.value+"%");$("smoothing").addEventListener("input",e=>$("smoothingValue").textContent=LOOKAHEAD_METERS[Number(e.target.value)]+" m");
-window.addEventListener("resize",()=>{if(state.points.length)drawProfile();drawPerformanceChart();if(state.map)setTimeout(()=>state.map.invalidateSize(),100);});
+window.addEventListener("resize",()=>{if(state.points.length)drawProfile();drawPerformanceChart();if(state.map)setTimeout(()=>state.map.resize(),100);});
 (async()=>{initMap();try{state.db=await openDB();await refreshSavedRoutes();}catch(e){console.warn("Lokalna baza tras niedostępna",e);$("routeInfo").textContent="Pamięć tras niedostępna w tej przeglądarce; możesz nadal importować GPX.";}if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js",{scope:"./",updateViaCache:"none"}).then(reg=>reg.update()).catch(console.warn);if(!navigator.bluetooth)$("connectionState").textContent="Bluetooth wymaga Chrome na Androidzie";updateHeartRateUI();const savedFTP=Number(localStorage.getItem("eliteTrainFTP"));if(Number.isFinite(savedFTP)&&savedFTP>=50&&savedFTP<=1000){state.ftp=savedFTP;$("ftpInput").value=String(savedFTP);$("ftpStatus").textContent=`FTP ${savedFTP} W • strefy przeliczone`;}updatePowerZoneUI();updateRideModeButton();drawPerformanceChart();})();

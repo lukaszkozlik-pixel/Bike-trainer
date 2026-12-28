@@ -14,7 +14,7 @@ function goHome(){
   if(document.body.classList.contains("ride-mode"))toggleRideMode();
   home.hidden=false;$("resumeTile").hidden=!activeRide();$("homeStatus").textContent="";setTimeout(refreshResume,400);
 }
-const goRide=()=>{home.hidden=true;if(!document.body.classList.contains("ride-mode"))toggleRideMode();window.scrollTo(0,0);setTimeout(()=>{updateHud();state.map?.invalidateSize();drawProfile();drawPerformanceChart();});};
+const goRide=()=>{home.hidden=true;if(!document.body.classList.contains("ride-mode"))toggleRideMode();window.scrollTo(0,0);setTimeout(()=>{updateHud();state.map?.resize();drawProfile();drawPerformanceChart();});};
 const mayLeave=async()=>{if(!activeRide())return true;if(!confirm("Masz niezakończony trening. Zostanie w historii. Wybrać nową trasę?"))return false;await saveRide();return true;};
 
 async function showRoutes(){
