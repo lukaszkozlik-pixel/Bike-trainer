@@ -44,7 +44,7 @@ function updateHud(){
     info.textContent=lead>=0?`▲ ${lead} s przed duchem`:`▼ ${-lead} s za duchem`;info.style.color=lead>=0?"#56d39b":"#ff6b78";
     let i=ghost.rec.findIndex((s,k)=>ghostT(s,k)>t);if(i<0)i=ghost.rec.length;
     const p=pointAt(i?ghost.rec[i-1].dist:0);
-    if(p&&state.map){ghostMarker||=L.circleMarker([p.lat,p.lon],{radius:8,color:"#fff",weight:2,fillColor:"#8b5cf6",fillOpacity:.85}).addTo(state.map);ghostMarker.setLatLng([p.lat,p.lon]);}
+    if(p&&state.map){ghostMarker||=createDotMarker(state.map,p,"#8b5cf6",16);ghostMarker.setLngLat([p.lon,p.lat]);}
   }
   const c=climbs.find(c=>c.to>pos+20),grade=(a,b)=>100*(elevationAt(b)-elevationAt(a))/((b-a)||1),pc=v=>v.toFixed(1).replace(".",",")+"%";
   $("hudClimb").textContent=!c?"Brak dalszych podjazdów":pos>=c.from?`⛰ Do szczytu ${fmtKm(c.to-pos)} • śr. ${pc(grade(pos,c.to))}`:`Podjazd za ${fmtKm(c.from-pos)} (${fmtKm(c.to-c.from)}, śr. ${pc(grade(c.from,c.to))})`;

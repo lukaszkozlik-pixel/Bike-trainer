@@ -1424,3 +1424,16 @@ body.ride-mode .ride-overlay,
   min-height: 40px;
   padding: 0 18px;
 }
+
+/* MapLibre GL — główny ekran jazdy */
+#map.map-placeholder { display:block; padding:0; }
+#map .maplibregl-canvas { outline:0; }
+#map .maplibregl-ctrl-group { border-radius:10px; overflow:hidden; box-shadow:0 2px 10px #0007; }
+#map .maplibregl-ctrl button { min-width:30px; padding:0; }
+#map .maplibregl-ctrl-attrib { font-size:9px; }
+.map-view-controls { display:flex; gap:7px; pointer-events:auto; }
+.map-view-controls button { white-space:nowrap; }
+.bike-map-marker { width:44px; height:30px; display:flex; align-items:center; justify-content:center; filter:drop-shadow(0 1px 3px #fff) drop-shadow(0 1px 3px #0008); }
+.map-dot-marker { pointer-events:none; }
+
+#map .maplibregl-ctrl-top-right { margin-top:58px; margin-right:10px; }

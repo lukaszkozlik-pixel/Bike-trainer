@@ -35,12 +35,10 @@ function smoothPosition(){
 }
 setInterval(()=>{
   const map=state.map;
-  if(!map||!state.running||!state.followMap||touching||map._animatingZoom||document.hidden)return;
+  if(!map||!state.running||!state.followMap||touching||document.hidden)return;
   const p=pointAt(smoothPosition());if(!p)return;
-  const ll=L.latLng(p.lat,p.lon);state.positionMarker.setLatLng(ll);
-  const box=map.getContainer().getBoundingClientRect(),panel=document.querySelector(".ride-bottom").getBoundingClientRect(),over=hud.getBoundingClientRect();
-  const wide=panel.right<box.right-60; // poziomo: panele stoją z boku
-  const x=box.width/2,y=wide?box.height/2:(Math.max(box.top,over.bottom)+Math.min(box.bottom,panel.top))/2-box.top;
-  const off=map.latLngToContainerPoint(ll).subtract([x,y]).round();
-  if(off.x||off.y)map.panBy(off,{animate:false});
+  state.positionMarker.setLngLat([p.lon,p.lat]);if(typeof turnBike==="function")turnBike();
+  // Kamera podąża za rowerzystą; bearing wyznaczamy z kierunku kolejnego odcinka GPX.
+  const bearing=routeBearing(smoothPosition());
+  map.jumpTo({center:[p.lon,p.lat],bearing,pitch:map.getPitch()});
 },100);

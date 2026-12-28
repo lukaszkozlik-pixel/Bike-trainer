@@ -26,3 +26,7 @@ Potrzebny jest serwer, plik otwarty z dysku nie wystarczy:
 **Uwaga:** demo pod tym samym adresem co aplikacja korzysta z tej samej bazy i ustawień.
 Jazdy demo trafiają do historii (także jako rekordy i duch). Testuj na komputerze
 albo w osobnym profilu przeglądarki, nie na telefonie z prawdziwą historią.
+
+
+## Mapa jazdy
+Główny widok jazdy korzysta z MapLibre GL JS (ładowany z CDN) i kafli OpenStreetMap. Przycisk „Perspektywa” przełącza pochylenie kamery, a podczas śledzenia kamera obraca się zgodnie z kierunkiem trasy GPX. Ręczne przesunięcie lub obrót mapy czasowo wyłącza śledzenie; przycisk „Śledzenie” przywraca je.
