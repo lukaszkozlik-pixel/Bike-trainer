@@ -5,15 +5,27 @@ const settingsDlg=sheet("settingsDlg","Ustawienia"),historyDlg=sheet("historyDlg
 settingsDlg.lastElementChild.append($("connectBtn"),document.querySelector(".hr-connect-row"),document.querySelector(".ftp-settings"),...["difficultyValue","difficulty","smoothingValue","smoothing"].map(id=>id.endsWith("Value")?$(id).closest("label"):$(id)));
 
 /* --- Baza treningów --- */
-const ridesDB=new Promise((ok,no)=>{const q=indexedDB.open("elite-train-rides",1);q.onupgradeneeded=()=>q.result.createObjectStore("rides",{keyPath:"id"});q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);});
+const ridesDB=new Promise((ok,no)=>{const q=indexedDB.open(DEMO?"elite-train-demo-rides":"elite-train-rides",1);q.onupgradeneeded=()=>q.result.createObjectStore("rides",{keyPath:"id"});q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);});
 async function rideTx(mode,fn){const db=await ridesDB;return new Promise((ok,no)=>{const t=db.transaction("rides",mode),q=fn(t.objectStore("rides"));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>no(t.error);});}
 let viewing=null,saveWarned=false;
 async function saveRide(finished=false){
   if(viewing||!state.rec.length)return;
-  const id=state.rec[0].ts;
+  // Zrób migawkę przed pierwszym await. W międzyczasie może nastąpić reset trasy.
+  const rec=state.rec.slice(),id=rec[0].ts;
+  const ride={id,name:state.routeName,title:state.title,ftp:state.ftp,elapsed:getElapsed(),
+    startM:state.startM||0,extraM:state.extraM||0,free:!!state.free,routeTime:state.routeTime,
+    finished:finished||state.done===id,dist:rec.at(-1).dist,rec,points:state.points};
   try{
-    const old=await rideTx("readonly",s=>s.get(id));
-    await rideTx("readwrite",s=>s.put({id,name:state.routeName,title:state.title||old?.title||"",ftp:state.ftp,elapsed:getElapsed(),startM:state.startM||0,extraM:state.extraM||0,free:!!state.free,routeTime:state.routeTime,finished:finished||!!old?.finished,dist:state.rec[state.rec.length-1].dist,rec:state.rec,points:state.points.map(p=>({lat:p.lat,lon:p.lon,ele:p.ele}))}));
+    // Odczyt i zapis w jednej transakcji, żeby autozapis nie cofnął zakończenia jazdy.
+    await rideTx("readwrite",store=>{
+      const q=store.get(id);
+      q.onsuccess=()=>{
+        ride.finished=ride.finished||!!q.result?.finished;
+        ride.title=ride.title||q.result?.title||"";
+        store.put(ride);
+      };
+      return q;
+    });
   }catch(e){console.warn("Zapis treningu nieudany",e);if(!saveWarned){saveWarned=true;alert("Nie można zapisać treningu w pamięci telefonu. Pobierz FIT przed zamknięciem aplikacji.");}}
 }
 setInterval(()=>{if(state.running)saveRide();},10000);
@@ -21,7 +33,7 @@ let wakeLock=null;
 const keepAwake=async()=>{try{if(state.running&&document.visibilityState==="visible")wakeLock=await navigator.wakeLock?.request("screen");}catch(e){}};
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")saveRide();else keepAwake();});
 $("startBtn").addEventListener("click",keepAwake);
-$("pauseBtn").addEventListener("click",()=>{saveRide();wakeLock?.release();});
+$("pauseBtn").addEventListener("click",()=>{saveRide();});
 
 /* --- Historia --- */
 function historyCard(kind,title,id,info){
@@ -77,8 +89,5 @@ $("startBtn").addEventListener("click",()=>{if(state.running&&!document.body.cla
 /* Przyciski w prawym dolnym rogu mapy (nad panelem z wykresem). */
 const mapButtons=document.createElement("div");mapButtons.id="mapButtons";
 mapButtons.append($("followMapBtn"),menuBtn);$("rideStage").append(mapButtons);
-const placeMapButtons=()=>{const stage=$("rideStage").getBoundingClientRect(),panel=document.querySelector(".ride-bottom").getBoundingClientRect();
-  mapButtons.style.bottom=(panel.right>stage.right-60?Math.max(0,stage.bottom-panel.top):0)+10+"px";};
-new ResizeObserver(placeMapButtons).observe(document.querySelector(".ride-bottom"));
-new ResizeObserver(placeMapButtons).observe($("rideStage"));
-const rideLayerBtn=layerButton(()=>state.map);mapButtons.prepend(rideLayerBtn);
+const rideLayerBtn=layerButton();mapButtons.prepend(rideLayerBtn);
+mapButtons.prepend($("perspectiveBtn"));

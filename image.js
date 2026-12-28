@@ -4,10 +4,10 @@ function tile(url){return new Promise(ok=>{const i=new Image();i.crossOrigin="an
 async function drawMapImage(x,W,H){
   const P=state.points,merc=(p,z)=>{const n=256*2**z,s=Math.sin(p.lat*Math.PI/180);return [(p.lon+180)/360*n,(.5-Math.log((1+s)/(1-s))/(4*Math.PI))*n];};
   let z=17,xs,ys;
-  for(;;z--){const m=P.map(p=>merc(p,z));xs=m.map(a=>a[0]);ys=m.map(a=>a[1]);var x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);if(z<=2||(x1-x0<W-100&&y1-y0<H-100))break;}
+  for(;;z--){const m=P.map(p=>merc(p,z));xs=m.map(a=>a[0]);ys=m.map(a=>a[1]);var x0=xs.reduce((a,b)=>Math.min(a,b)),x1=xs.reduce((a,b)=>Math.max(a,b)),y0=ys.reduce((a,b)=>Math.min(a,b)),y1=ys.reduce((a,b)=>Math.max(a,b));if(z<=2||(x1-x0<W-100&&y1-y0<H-100))break;}
   const ox=(x0+x1-W)/2,oy=(y0+y1-H)/2,jobs=[];
   x.save();x.beginPath();x.rect(0,0,W,H);x.clip(); // kafle nie mogą wyjść pod tytuł
-  for(let i=Math.floor(ox/256);i*256<ox+W;i++)for(let j=Math.floor(oy/256);j*256<oy+H;j++)jobs.push(tile(`https://tile.openstreetmap.org/${z}/${i}/${j}.png`).then(im=>im&&x.drawImage(im,i*256-ox,j*256-oy)));
+  if(showTiles)for(let i=Math.floor(ox/256);i*256<ox+W;i++)for(let j=Math.floor(oy/256);j*256<oy+H;j++)jobs.push(tile(`https://tile.openstreetmap.org/${z}/${i}/${j}.png`).then(im=>im&&x.drawImage(im,i*256-ox,j*256-oy)));
   await Promise.all(jobs);
   const line=(a,b,color,width)=>{const A=merc(a,z),B=merc(b,z);x.strokeStyle=color;x.lineWidth=width;x.lineCap="round";x.beginPath();x.moveTo(A[0]-ox,A[1]-oy);x.lineTo(B[0]-ox,B[1]-oy);x.stroke();};
   for(let i=1;i<P.length;i++)line(P[i-1],P[i],"#26344a",10);
@@ -21,7 +21,7 @@ async function downloadPNG(){
     x.fillStyle="#050c1d";x.fillRect(0,0,1080,1920);
     await drawMapImage(x,1080,640);
     const text=(t,px,py,size=28,color="#fff",bold=true)=>{x.font=`${bold?"bold ":""}${size}px system-ui`;x.fillStyle=color;x.fillText(t,px,py);};
-    x.fillStyle="#050c1dcc";x.fillRect(0,610,1080,30);text("© OpenStreetMap",850,633,20);
+    x.fillStyle="#050c1dcc";x.fillRect(0,610,1080,30);if(showTiles)text("© OpenStreetMap",850,633,20);
     let title=rideTitle(),size=52;
     const fits=()=>{x.font=`bold ${size}px system-ui`;return x.measureText(title).width<=980;};
     while(!fits()&&size>34)size-=2;

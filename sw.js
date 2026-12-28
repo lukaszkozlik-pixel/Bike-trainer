@@ -14,13 +14,15 @@ const CORE_ASSETS = [
   "./settings.js",
   "./theme.js",
   "./devices.js",
+  "./config.js",
   "./maplayers.js",
   "./extend.js",
   "./hud.js",
   "./generator.js",
   "./activity.js",
-  "./vendor/leaflet.js",
-  "./vendor/leaflet.css",
+  "./bike.js",
+  "./maplibre/local.js",
+  "./maplibre/maplibre-gl.css",
   "./manifest.webmanifest",
   "./icon-192.png",
   "./icon-512.png",
@@ -81,6 +83,9 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   if (url.origin !== self.location.origin) return;
+  // Nigdy nie zapisuj strony testowej ani innego dokumentu w miejscu aplikacji.
+  if (request.mode === "navigate" && ![assetUrl("./"), assetUrl("./index.html")].includes(url.origin + url.pathname)) return;
+  if (url.pathname.startsWith(new URL("./tests/", self.registration.scope).pathname)) return;
 
   if (request.mode === "navigate") {
     event.respondWith((async () => {

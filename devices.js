@@ -1,12 +1,12 @@
 /* ELITE TRAIN — pamięć i status urządzeń Bluetooth */
 const DEVICES_KEY="eliteTrainDevices";
-const savedDevices=()=>{try{return JSON.parse(localStorage.getItem(DEVICES_KEY))||{};}catch(e){return {};}};
+const savedDevices=()=>{try{return JSON.parse(preferences.getItem(DEVICES_KEY))||{};}catch(e){return {};}};
 function rememberDevice(kind,device){
-  try{localStorage.setItem(DEVICES_KEY,JSON.stringify({...savedDevices(),[kind]:{id:device.id,name:device.name||""}}));}catch(e){console.warn(e);}
+  try{preferences.setItem(DEVICES_KEY,JSON.stringify({...savedDevices(),[kind]:{id:device.id,name:device.name||""}}));}catch(e){console.warn(e);}
 }
 let hrBattery=null,reconnecting=false;
 async function reconnectDevices(){
-  if(reconnecting||!navigator.bluetooth?.getDevices)return;
+  if(DEMO||reconnecting||!navigator.bluetooth?.getDevices)return;
   reconnecting=true;
   try{
     const known=await navigator.bluetooth.getDevices(),saved=savedDevices();

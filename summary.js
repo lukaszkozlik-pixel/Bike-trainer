@@ -66,7 +66,7 @@ let summaryMap=null;
 function closeSummary(){restoreRide();summaryMap?.remove();summaryMap=null;$("summary").hidden=true;document.body.style.overflow="";}
 function showSummary(){
   const s=rideStats(),box=$("summary"),num=(v,d=0)=>v==null?"—":v.toFixed(d).replace(".",",");
-  const weight=Number(localStorage.getItem("eliteTrainKg"))||null;
+  const weight=Number(preferences.getItem("eliteTrainKg"))||null;
   const tile=(v,unit,label)=>`<div><b>${v}</b> <span>${unit}</span><small>${label}</small></div>`;
   const zoneSec=POWER_ZONES.map(z=>state.rec.filter(p=>currentPowerZone(p.power)===z).length),zTotal=zoneSec.reduce((a,b)=>a+b,0)||1;
   const bins={};state.rec.forEach(p=>{if(Number.isFinite(p.hr)){const k=Math.floor(p.hr/10)*10;bins[k]=(bins[k]||0)+1;}});
@@ -85,13 +85,7 @@ function showSummary(){
   box.hidden=false;box.scrollTop=0;document.body.style.overflow="hidden";
   $("fitBtn").onclick=downloadFIT;$("pngBtn").onclick=downloadPNG;$("closeSumBtn").onclick=closeSummary;
   drawPerformanceChart($("sumChart"));drawSummaryProfile((state.startM||0)+s.dist);
-  if(window.L){
-    summaryMap=L.map("summaryMap",{zoomControl:false});
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(summaryMap);
-    const line=L.polyline(state.points.map(p=>[p.lat,p.lon]),{color:"#44556b",weight:6}).addTo(summaryMap);
-    summaryMap.fitBounds(line.getBounds(),{padding:[20,20]});
-    for(let i=1;i<state.rec.length;i++){const a=state.rec[i-1],b=state.rec[i];if(a.lat==null||b.lat==null||a.lap!==b.lap)continue;L.polyline([[a.lat,a.lon],[b.lat,b.lon]],{color:currentPowerZone(b.power)?.color||"#7f8ea3",weight:5}).addTo(summaryMap);}
-  }
+  summaryMap=createMap("summaryMap",{points:state.points,rec:state.rec});
 }
 function drawSummaryProfile(done,target){
   const c=target||$("sumProfile"),x=c.getContext("2d"),w=c.clientWidth,h=c.clientHeight,el=state.points.map(p=>p.ele);
@@ -105,6 +99,6 @@ function finishRide(){
   if(!state.rec.length)return;
   if(state.running){if(!confirm("Zakończyć trening?"))return;pauseRoute();}
   if(document.body.classList.contains("ride-mode"))toggleRideMode();
-  $("startBtn").disabled=true;document.body.classList.remove("paused");saveRide(true);showSummary();if(typeof offerHrMax==="function")setTimeout(()=>offerHrMax(state.rec),500);
+  $("startBtn").disabled=true;document.body.classList.remove("paused");state.done=state.rec[0].ts;saveRide(true);showSummary();if(typeof offerHrMax==="function")setTimeout(()=>offerHrMax(state.rec),500);
 }
 $("finishBtn").addEventListener("click",finishRide);

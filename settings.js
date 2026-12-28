@@ -15,7 +15,7 @@ async function exportAll(){
     const routes=await dbRequest("readonly",s=>s.getAll());
     if(!routes)throw new Error("baza tras nie jest jeszcze gotowa");
     const rides=await rideTx("readonly",s=>s.getAll());
-    const settings=Object.fromEntries(Object.keys(localStorage).filter(k=>k.startsWith("eliteTrain")).map(k=>[k,localStorage.getItem(k)]));
+    const settings=preferences.export();
     const activities=await actTx("readonly",s=>s.getAll());
     const data={activities,app:"ELITE TRAIN",format:1,version:APP_VERSION,exportedAt:new Date().toISOString(),settings,routes,rides};
     const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:"application/json"}));
@@ -28,9 +28,9 @@ $("exportBtn").onclick=exportAll;
 
 /* --- Waga pod FTP --- */
 document.querySelector(".ftp-settings").insertAdjacentHTML("afterend",'<label class="weight-row">Waga (kg) <input id="weightInput" type="number" inputmode="decimal" min="30" max="200" step="0.1"></label><p id="weightStatus" role="status">Służy do liczenia W/kg.</p>');
-$("weightInput").value=localStorage.getItem("eliteTrainKg")||"";
+$("weightInput").value=preferences.getItem("eliteTrainKg")||"";
 $("weightInput").onchange=e=>{const v=Number(e.target.value.replace(",","."));
-  if(v>=30&&v<=200){localStorage.setItem("eliteTrainKg",v);$("weightStatus").textContent=`Zapisano: ${v} kg.`;}
+  if(v>=30&&v<=200){preferences.setItem("eliteTrainKg",v);$("weightStatus").textContent=`Zapisano: ${v} kg.`;}
   else $("weightStatus").textContent="Nie zapisano: podaj wagę od 30 do 200 kg.";};
 
 /* --- Import: dodaje brakujące dane, niczego nie kasuje --- */
@@ -53,8 +53,8 @@ async function importAll(file){
     const rideIds=new Set((await rideTx("readonly",s=>s.getAll())).map(r=>r.id));
     for(const r of d.rides){if(rideIds.has(r.id))continue;await rideTx("readwrite",s=>s.put(r));rideIds.add(r.id);nt++;}
     for(const a of d.activities||[])if(Number.isFinite(a?.id)&&Array.isArray(a.rec))await actTx("readwrite",s=>s.put(a));
-    for(const k of ["eliteTrainFTP","eliteTrainKg","eliteTrainHrMax"]){const v=Number(d.settings?.[k]);if(v>0)localStorage.setItem(k,String(v));}
-    for(const k of ["eliteTrainTheme","eliteTrainAccent"])if(typeof d.settings?.[k]==="string")localStorage.setItem(k,d.settings[k]);
+    for(const k of ["eliteTrainFTP","eliteTrainKg","eliteTrainHrMax"]){const v=Number(d.settings?.[k]);if(v>0)preferences.setItem(k,String(v));}
+    for(const k of ["eliteTrainTheme","eliteTrainAccent"])if(typeof d.settings?.[k]==="string")preferences.setItem(k,d.settings[k]);
     alert(`Zaimportowano: nowe trasy ${nr}, nowe treningi ${nt}. Aplikacja uruchomi się ponownie.`);location.reload();
   }catch(e){console.warn(e);status.textContent="Import nieudany: "+e.message;}
 }

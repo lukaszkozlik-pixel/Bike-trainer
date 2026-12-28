@@ -14,12 +14,12 @@ function goHome(){
   if(document.body.classList.contains("ride-mode"))toggleRideMode();
   home.hidden=false;$("resumeTile").hidden=!activeRide();$("homeStatus").textContent="";setTimeout(refreshResume,400);
 }
-const goRide=()=>{home.hidden=true;if(!document.body.classList.contains("ride-mode"))toggleRideMode();window.scrollTo(0,0);setTimeout(()=>{updateHud();state.map?.resize();drawProfile();drawPerformanceChart();});};
+const goRide=()=>{home.hidden=true;if(!document.body.classList.contains("ride-mode"))toggleRideMode();if(!state.map)initMap();window.scrollTo(0,0);setTimeout(()=>{updateHud();state.map?.resize();drawProfile();drawPerformanceChart();});};
 const mayLeave=async()=>{if(!activeRide())return true;if(!confirm("Masz niezakończony trening. Zostanie w historii. Wybrać nową trasę?"))return false;await saveRide();return true;};
 
 async function showRoutes(){
   const box=routesDlg.lastElementChild;box.textContent="Wczytywanie…";routesDlg.showModal();
-  let all;try{all=await dbRequest("readonly",s=>s.getAll())||[];}catch(e){box.textContent="Nie można odczytać tras. Spróbuj ponownie.";return;}
+  let all;try{await appReady;all=state.db?await dbRequest("readonly",s=>s.getAll()):[];}catch(e){box.textContent="Nie można odczytać tras. Spróbuj ponownie.";return;}
   box.textContent=all.length?"":"Brak tras. Dodaj pierwszą z pliku GPX.";
   const add=document.createElement("button");add.id="addGpxBtn";add.type="button";add.className="primary";add.textContent="➕ Dodaj z GPX";
   add.onclick=async()=>{if(await mayLeave()){routesDlg.close();$("gpxInput").value="";$("gpxInput").click();}};box.prepend(add);
@@ -38,23 +38,80 @@ async function showRoutes(){
   }
 }
 let previewMap=null;
-async function openRoute(){
-  const box=routeDlg.lastElementChild,el=state.points.map(p=>p.ele);let up=0;for(let i=1;i<el.length;i++)up+=Math.max(0,el[i]-el[i-1]);
-  routeDlg.querySelector("h2").textContent=state.routeName.replace(/\.gpx$/i,"").replace(/_+/g," ");
-  const stat=(v,l)=>`<div><b>${v}</b><small>${l}</small></div>`;
-  box.innerHTML=`<div id="previewMap"></div><div class="sum-grid">${stat(fmtKm(state.totalM),"Długość")}${stat(Math.round(up)+" m","Przewyższenie")}${stat(Math.round(el.reduce((a,b)=>Math.max(a,b)))+" m","Najwyższy punkt")}</div><canvas id="previewProfile"></canvas><p class="route-meta">${state.points.length} punktów • wysokości: <span id="previewSource"></span></p><p id="previewTime">Sprawdzam historię…</p><div class="go"><button id="goBtn" class="primary">JEDŹ ▶</button><button id="delRoute" class="secondary">Usuń trasę</button></div>`;
-  $("previewSource").textContent=state.elevationSource;routeDlg.showModal();drawSummaryProfile(0,$("previewProfile"));
-  if(window.L){previewMap=L.map("previewMap",{dragging:false,touchZoom:false,scrollWheelZoom:false,doubleClickZoom:false,boxZoom:false,keyboard:false,zoomControl:false,tap:false});setBaseLayer(previewMap);$("previewMap").after(layerButton(()=>previewMap));const line=L.polyline(state.points.map(p=>[p.lat,p.lon]),{color:"#e5484d",weight:5}).addTo(previewMap);previewMap.fitBounds(line.getBounds(),{padding:[16,16]});}
+const previewBox=routeDlg.querySelector(":scope > div");
+function openRoute(){
+  previewMap?.remove();
+  const original=state.points,name=state.routeName,source=state.elevationSource;
+  const title=routeDlg.querySelector("h2");
+  title.textContent=name.replace(/\.gpx$/i,"").replace(/_+/g," ");
+  // Cały podgląd, w tym pojedynczy suwak, ma jeden stały kontener.
+  previewBox.innerHTML=`
+    <div id="previewMap"></div>
+    <div class="sum-grid">
+      <div><b id="previewLength"></b><small>Długość</small></div>
+      <div><b id="previewGain"></b><small>Przewyższenie</small></div>
+      <div><b id="previewMax"></b><small>Najwyższy punkt</small></div>
+    </div>
+    <div class="seg" role="group" aria-label="Kierunek jazdy" id="direction">
+      <button type="button" id="forwardBtn" aria-pressed="true">Od początku</button>
+      <button type="button" id="reverseBtn" aria-pressed="false">Od końca</button>
+    </div>
+    <canvas id="previewProfile"></canvas>
+    <label class="start-pick"><span id="startLabel"></span>
+      <input id="startRange" type="range" min="0" max="${original.length-2}" value="0">
+      <small>Przesuń suwak albo dotknij trasy na mapie.</small>
+    </label>
+    <p class="route-meta">${original.length} punktów • wysokości: <span id="previewSource"></span></p>
+    <p id="previewTime"></p>
+    <div class="go"><button id="goBtn" class="primary">JEDŹ ▶</button><button id="delRoute" class="secondary">Usuń trasę</button></div>`;
+  $("previewSource").textContent=source;
+  routeDlg.showModal();routeDlg.scrollTop=0;
+  previewMap=createMap("previewMap",{points:original,interactive:false});
+  if(previewMap)$("previewMap").after(layerButton());
+  $("delRoute").hidden=!$("savedRoutes").value;
   $("delRoute").onclick=async()=>{if(!confirm("Usunąć tę trasę? Historia treningów zostanie."))return;await deleteSavedRoute();routeDlg.close();showRoutes();};
-  const startAt=addStartPicker();
-  $("goBtn").onclick=()=>{if($("startBtn").disabled){$("previewTime").textContent="Połącz Direto, zamknij ustawienia i naciśnij JEDŹ jeszcze raz.";settingsDlg.showModal();return;}if(!state.hrDevice?.gatt?.connected&&!confirm("Pulsometr nie jest połączony. Jechać bez tętna?")){settingsDlg.showModal();return;}state.startM=startAt();state.positionM=state.startM;routeDlg.close();goRide();updateLive();$("startBtn").click();};
+  const picker=bindStartPicker();
+  let reversed=false;
+  function refresh(){
+    let up=0,highest=-Infinity;
+    state.points.forEach((p,i)=>{
+      highest=Math.max(highest,p.ele);
+      if(i)up+=Math.max(0,p.ele-state.points[i-1].ele);
+    });
+    $("previewLength").textContent=fmtKm(state.totalM);
+    $("previewGain").textContent=Math.round(up)+" m";
+    $("previewMax").textContent=Math.round(highest)+" m";
+    $("forwardBtn").setAttribute("aria-pressed",String(!reversed));
+    $("reverseBtn").setAttribute("aria-pressed",String(reversed));
+    drawSummaryProfile(0,$("previewProfile"));
+    picker.reset(reversed);
+    $("climbList")?.remove();$("previewTime").textContent="Sprawdzam historię…";
+    previewHistory();
+  }
+  function changeDirection(reverse){
+    if(reversed===reverse)return;
+    reversed=reverse;
+    selectRoute({points:reverse?original.slice().reverse():original,
+      name:reverse?title.textContent+" • od końca":name,elevationSource:source});
+    refresh();
+  }
+  $("forwardBtn").onclick=()=>changeDirection(false);
+  $("reverseBtn").onclick=()=>changeDirection(true);
+  refresh();
+  $("goBtn").onclick=()=>{if($("startBtn").disabled){$("previewTime").textContent="Połącz Direto, zamknij ustawienia i naciśnij JEDŹ jeszcze raz.";settingsDlg.showModal();return;}if(!state.hrDevice?.gatt?.connected&&!confirm("Pulsometr nie jest połączony. Jechać bez tętna?")){settingsDlg.showModal();return;}state.startM=picker.distance();state.positionM=state.startM;routeDlg.close();goRide();updateLive();$("startBtn").click();};
+}
+async function previewHistory(){
+  const time=$("previewTime");
   try{
-    const key=routeKey(state.points),same=(await rideTx("readonly",s=>s.getAll())).filter(r=>routeKey(r.points)===key),full=same.filter(r=>!r.startM&&r.dist>=state.totalM*.98);
+    const points=state.points,key=routeKey(points);
+    const rides=await rideTx("readonly",s=>s.getAll());
+    if(!routeDlg.open||points!==state.points)return;
+    const same=rides.filter(r=>routeKey(r.points)===key),full=same.filter(r=>!r.startM&&r.dist>=state.totalM*.98);
     $("previewTime").textContent=full.length?`Najlepszy czas: ${formatTime(Math.min(...full.map(r=>r.routeTime??r.elapsed)))} • przejazdów: ${full.length}`:same.length?`Ostatnio: ${fmtKm(same[same.length-1].dist)} w ${formatTime(same[same.length-1].elapsed)}`:"Jeszcze nie jechana.";
     showClimbRecords(same);
-  }catch(e){$("previewTime").textContent="";}
+  }catch(e){time.textContent="";}
 }
-routeDlg.addEventListener("close",()=>{previewMap?.remove();previewMap=null;});
+routeDlg.addEventListener("close",()=>{if(routeDlg.open)return;previewMap?.remove();previewMap=null;});
 
 home.onclick=async e=>{
   const go=e.target.closest("button")?.dataset.go;
@@ -67,7 +124,7 @@ home.onclick=async e=>{
 function afterRouteSaved(){if(!home.hidden){$("homeStatus").textContent="";openRoute();}}
 new MutationObserver(()=>{if(!home.hidden){const t=$("routeInfo").textContent;$("homeStatus").textContent=t.includes("pobieranie")?t:"";}}).observe($("routeInfo"),{childList:true,characterData:true,subtree:true});
 
-$("finishBtn").addEventListener("click",()=>{if(!$("summary").hidden)state.done=state.rec[0].ts;});
+
 document.addEventListener("click",e=>{if(e.target.id!=="closeSumBtn")return;const fromHistory=!!viewing;setTimeout(()=>{if(fromHistory){renderHistory();historyDlg.showModal();}else goHome();});},true);
 
 /* --- Wznawianie (do godziny od przerwania) --- */
@@ -78,9 +135,9 @@ async function resumeRide(r){
   Object.assign(state,{points:r.points,routeName:r.name,title:r.title||"",startM:r.startM||0,extraM:r.extraM||0,free:!!r.free,routeTime:r.routeTime??null,elapsedBase:r.elapsed,done:null,lastCommand:null,lastPositionAt:0,lastHrChartAt:-Infinity,rec:r.rec,
     powerLog:[],hrLog:[]});
   for(const s of r.rec){const sec=Math.floor(s.t??0);if(Number.isFinite(s.power))state.powerLog[sec]={sum:s.power,n:1};state.hrLog.push({t:sec,hr:s.hr});}
-  buildDistances();updateRouteUI();state.positionM=Math.min(state.free?Infinity:state.totalM,state.startM+r.dist-state.extraM);
+  buildDistances();state.positionM=Math.min(state.free?Infinity:state.totalM,state.startM+r.dist-state.extraM);
   $("finishBtn").disabled=false;$("startBtn").disabled=!state.controlGranted;document.body.classList.add("paused");
-  historyDlg.close();goRide();drawMap();updateLive();drawPerformanceChart();
+  historyDlg.close();updateRouteUI();goRide();updateLive();drawPerformanceChart();
   if(!state.controlGranted)settingsDlg.showModal();
 }
 async function refreshResume(){
@@ -93,20 +150,18 @@ async function refreshResume(){
 refreshResume();
 
 /* --- Punkt startu na trasie --- */
-function addStartPicker(){
-  let startIdx=0;
-  $("previewProfile").insertAdjacentHTML("afterend",`<label class="start-pick"><span id="startLabel">Start: początek trasy</span><input id="startRange" type="range" min="0" max="${state.points.length-2}" value="0"><small>Przesuń suwak albo dotknij trasy na mapie.</small></label>`);
+function bindStartPicker(){
+  let startIdx=0,reversed=false;
   let mark=null;
   const pick=i=>{
     startIdx=Math.max(0,Math.min(state.points.length-2,i));$("startRange").value=startIdx;
-    $("startLabel").textContent=startIdx?`Start: ${fmtKm(state.distances[startIdx])} • zostaje ${fmtKm(state.totalM-state.distances[startIdx])}`:"Start: początek trasy";
+    $("startLabel").textContent=startIdx?`Start: ${fmtKm(state.distances[startIdx])} • zostaje ${fmtKm(state.totalM-state.distances[startIdx])}`:reversed?"Start: koniec trasy":"Start: początek trasy";
     const p=state.points[startIdx];
-    if(previewMap){mark||=L.circleMarker([p.lat,p.lon],{radius:9,color:"#fff",weight:3,fillColor:"#1a9c5b",fillOpacity:1}).addTo(previewMap);mark.setLatLng([p.lat,p.lon]);}
+    if(previewMap){mark||=createDotMarker(previewMap,p,"#1a9c5b",19);mark.setLngLat(coordsOf(p));}
   };
   $("startRange").oninput=e=>pick(Number(e.target.value));
-  previewMap?.on("click",e=>{const k=Math.cos(e.latlng.lat*Math.PI/180);let best=0,min=Infinity;state.points.forEach((p,i)=>{const d=(p.lat-e.latlng.lat)**2+((p.lon-e.latlng.lng)*k)**2;if(d<min){min=d;best=i;}});pick(best);});
-  pick(0);
-  return ()=>state.distances[startIdx];
+  previewMap?.on("click",e=>{const k=Math.cos(e.lngLat.lat*Math.PI/180);let best=0,min=Infinity;state.points.forEach((p,i)=>{const d=(p.lat-e.lngLat.lat)**2+((p.lon-e.lngLat.lng)*k)**2;if(d<min){min=d;best=i;}});pick(best);});
+  return {reset(reverse){reversed=reverse;pick(0);},distance:()=>state.distances[startIdx]};
 }
 
 /* --- Ulubione i dodawanie GPX z listy tras --- */

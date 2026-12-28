@@ -1,9 +1,9 @@
 /* ELITE TRAIN — bieganie (puls + GPS) i trening siłowy (puls) */
 const actDlg=sheet("actDlg","Trening");
-const actDB=new Promise((ok,no)=>{const q=indexedDB.open("elite-train-activities",1);q.onupgradeneeded=()=>q.result.createObjectStore("a",{keyPath:"id"});q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);});
+const actDB=new Promise((ok,no)=>{const q=indexedDB.open(DEMO?"elite-train-demo-activities":"elite-train-activities",1);q.onupgradeneeded=()=>q.result.createObjectStore("a",{keyPath:"id"});q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error);});
 async function actTx(mode,fn){const db=await actDB;return new Promise((ok,no)=>{const t=db.transaction("a",mode),q=fn(t.objectStore("a"));t.oncomplete=()=>ok(q.result);t.onerror=()=>no(t.error);});}
 let act=null,actTimer=null,watch=null,lock=null,steps=0,lastStep=0,lastFix=null,lastTick=0;
-const hrMaxSaved=()=>Number(localStorage.getItem("eliteTrainHrMax"))||0;
+const hrMaxSaved=()=>Number(preferences.getItem("eliteTrainHrMax"))||0;
 const paceText=(m,s)=>m>50?formatTime(s/(m/1000))+" /km":"—";
 function actStats(a){
   const hr=a.rec.map(r=>r.hr).filter(Number.isFinite),max=hrMaxSaved(),zones=[0,0,0,0,0];
@@ -68,20 +68,20 @@ home.querySelector('[data-go="history"]').insertAdjacentHTML("beforebegin",`<but
 home.querySelector(".tiles").addEventListener("click",e=>{const go=e.target.closest("button")?.dataset.go;if(go==="run")openActivity("run");if(go==="gym")openActivity("gym");});
 
 /* --- Rozmiar czcionki --- */
-function applyFont(){const z=Number(localStorage.getItem("eliteTrainFont"))||1;document.documentElement.style.setProperty("--zoom",z);for(const b of document.querySelectorAll("[data-font]"))b.setAttribute("aria-pressed",Number(b.dataset.font)===z);}
+function applyFont(){const z=Number(preferences.getItem("eliteTrainFont"))||1;document.documentElement.style.setProperty("--zoom",z);for(const b of document.querySelectorAll("[data-font]"))b.setAttribute("aria-pressed",Number(b.dataset.font)===z);}
 settingsDlg.lastElementChild.insertAdjacentHTML("beforeend",'<div class="card" id="fontCard"><h3>Rozmiar czcionki</h3><div class="seg"><button type="button" data-font="1">Normalna</button><button type="button" data-font="1.12">Większa</button><button type="button" data-font="1.25">Największa</button></div></div>');
-$("fontCard").onclick=e=>{const f=e.target.dataset.font;if(f){localStorage.setItem("eliteTrainFont",f);applyFont();}};
+$("fontCard").onclick=e=>{const f=e.target.dataset.font;if(f){preferences.setItem("eliteTrainFont",f);applyFont();}};
 applyFont();
 
 /* --- Tętno maksymalne: w ustawieniach, z propozycją aktualizacji po treningu --- */
 $("weightStatus").insertAdjacentHTML("afterend",'<label class="weight-row">Tętno maks. <input id="hrMaxInput" type="number" min="100" max="230"></label><p id="hrMaxStatus" role="status">Służy do stref tętna.</p>');
 $("hrMaxInput").value=hrMaxSaved()||"";
 $("hrMaxInput").onchange=e=>{const v=Number(e.target.value);
-  if(v>=100&&v<=230){localStorage.setItem("eliteTrainHrMax",v);$("hrMaxStatus").textContent=`Zapisano: ${v} bpm.`;}
+  if(v>=100&&v<=230){preferences.setItem("eliteTrainHrMax",v);$("hrMaxStatus").textContent=`Zapisano: ${v} bpm.`;}
   else $("hrMaxStatus").textContent="Nie zapisano: podaj od 100 do 230.";};
 function offerHrMax(rec){
   // Najwyższe tętno utrzymane przez 5 próbek, żeby pojedynczy błąd czujnika nie zawyżył wyniku.
   let peak=0;for(let i=4;i<rec.length;i++){const w=rec.slice(i-4,i+1).map(r=>r.hr);if(w.every(Number.isFinite))peak=Math.max(peak,Math.min(...w));}
   const old=hrMaxSaved();
-  if(peak>=100&&peak<=230&&peak>old&&confirm(`Tętno w tym treningu doszło do ${peak} bpm${old?` (zapisane maks.: ${old})`:""}. Ustawić ${peak} jako tętno maksymalne?`)){localStorage.setItem("eliteTrainHrMax",peak);$("hrMaxInput").value=peak;}
+  if(peak>=100&&peak<=230&&peak>old&&confirm(`Tętno w tym treningu doszło do ${peak} bpm${old?` (zapisane maks.: ${old})`:""}. Ustawić ${peak} jako tętno maksymalne?`)){preferences.setItem("eliteTrainHrMax",peak);$("hrMaxInput").value=peak;}
 }
