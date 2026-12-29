@@ -1,4 +1,8 @@
-# ELITE TRAIN 2.01
+# ELITE TRAIN 2.02
+
+## Droga tam i z powrotem
+
+Na wspólnym odcinku pas nachylenia pokazuje kolor dla bieżącego kierunku jazdy. Po nawrocie zmienia się na kolor drogi powrotnej. Zmiana punktu startowego w podglądzie oraz przewijanie symulacji w obie strony również aktualizują kolory. Statyczny podgląd całej trasy w podsumowaniu i pliku PNG pokazuje pierwszy przejazd.
 
 ## Symulacja trasy
 
@@ -143,8 +147,9 @@ Skrypt tworzy `maplibre/local.js` z dostarczonych modułów MapLibre GL JS 6.23.
 
 ## Testy
 
-    python3 -m pip install playwright
+    python3 -m pip install playwright pillow
     python3 -m playwright install chromium firefox
+    python3 tests/return.py
     python3 tests/simulation.py
     python3 tests/firefox.py
     python3 tests/smoke.py

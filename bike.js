@@ -63,6 +63,7 @@ function followPosition(distance,resetZoom=false){
   const map=state.map;
   if(!map||!state.points.length)return;
   const center=coordsOf(pointAt(distance)),bearing=routeBearing(distance)-(perspective?SIDE_ANGLE:0);
+  showRoutePass(map,state.points,distance);
   state.positionMarker.setLngLat(center);
   const target=RIDE_PITCH+(mapOptions.camera?roadTilt(distance)*.35:0);
   const pitch=resetZoom||map.getPitch()<20||!mapOptions.camera?target:map.getPitch()+(target-map.getPitch())*.19;
@@ -117,5 +118,6 @@ function drawMap(){
 }
 function moveMapMarker(){
   if(!state.map||!state.points.length||state.running&&state.followMap)return;
+  showRoutePass(state.map,state.points,state.positionM);
   state.positionMarker.setLngLat(coordsOf(pointAt(state.positionM)));turnBike();
 }

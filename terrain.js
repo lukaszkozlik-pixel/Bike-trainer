@@ -13,7 +13,51 @@ const mapOptions={
 if(!["auto","online","local"].includes(mapOptions.source))mapOptions.source="auto";
 if(![1,1.5,2,3].includes(mapOptions.scale))mapOptions.scale=1.5;
 if(pref("eliteTerrainScale","")==="0")mapOptions.terrain=false;
-const bandCache=new WeakMap();
+const bandCache=new WeakMap(),passCache=new WeakMap();
+// Granice przejazdów po tej samej drodze. Ostry nawrót dzielimy w punkcie
+// GPX. Przy pętli lub szerokim nawrocie szukamy powrotu do śladu co 8 m.
+function routePasses(points,distances,total,at){
+  const starts=[0],grid=new Map(),scale=Math.cos(points[0].lat*Math.PI/180);
+  const step=Math.max(8,total/100000);
+  let sample=0;
+  function split(d){
+    if(d>starts.at(-1)+1){starts.push(d);grid.clear();}
+  }
+  for(let i=1;i<points.length;i++){
+    const end=distances[i];
+    while(sample<end){
+      const p=at(sample),x=p.lon*scale*111200/step,y=p.lat*111200/step;
+      const col=Math.floor(x),row=Math.floor(y);
+      let repeat=false;
+      for(let u=col-1;u<=col+1&&!repeat;u++)for(let v=row-1;v<=row+1;v++){
+        const prev=grid.get(u+","+v);
+        if(prev&&sample-prev.d>3*step&&Math.hypot(x-prev.x,y-prev.y)<1){
+          repeat=true;break;
+        }
+      }
+      if(repeat)split(sample-step);
+      grid.set(col+","+row,{x,y,d:sample});sample+=step;
+    }
+    if(i===points.length-1||end<1||total-end<1)continue;
+    const a=at(end-Math.min(10,end)),b=points[i],c=at(Math.min(total,end+10));
+    const dx=(b.lon-a.lon)*scale,dy=b.lat-a.lat,ex=(c.lon-b.lon)*scale,ey=c.lat-b.lat;
+    if(dx*ex+dy*ey<-.9*Math.hypot(dx,dy)*Math.hypot(ex,ey))split(end);
+  }
+  return starts;
+}
+// Najbliższy jeszcze nieprzejechany odcinek jest nad dalszymi.
+// Za rowerem pozostaje kolor ostatniego przejazdu.
+function showRoutePass(map,points,d){
+  const starts=passCache.get(points);
+  if(!map||!starts||!map.getLayer("grade-band"))return;
+  const pass=lowerBound(starts,d);
+  const active=starts[pass]>d?pass-1:pass;
+  if(map.slopePass===active&&map.slopeStarts===starts)return;
+  map.slopePass=active;map.slopeStarts=starts;
+  const key=["get","pass"];
+  map.setLayoutProperty("grade-band","line-sort-key",starts.length===1?0:
+    ["case",["<",key,active],["-",key,2*starts.length],["-",0,key]]);
+}
 function gradeBands(points){
   if(points.length<2)return [];
   if(bandCache.has(points))return bandCache.get(points);
@@ -28,20 +72,25 @@ function gradeBands(points){
     return {lat:a.lat+(b.lat-a.lat)*f,lon:a.lon+(b.lon-a.lon)*f,ele:a.ele+(b.ele-a.ele)*f};
   };
   const features=[],count=Math.max(1,Math.min(40000,Math.round(totalM/18)));
-  let k=1,segment=null,first=points[0];
+  const starts=routePasses(points,distances,totalM,at);
+  passCache.set(points,starts);
+  let k=1,segment=null,first=points[0],pass=0,from=0;
   for(let i=1;i<=count;i++){
-    const end=i===count?totalM:i*totalM/count,last=at(end),mid=(i-.5)*totalM/count;
-    const a=Math.max(0,mid-12),b=Math.min(totalM,mid+12);
+    const limit=starts[pass+1]??totalM,goal=i===count?totalM:i*totalM/count;
+    const end=Math.min(limit,goal),last=at(end),mid=(from+end)/2;
+    const a=Math.max(starts[pass],mid-12),b=Math.min(limit,mid+12);
     const color=slopeColor(100*(at(b).ele-at(a).ele)/(b-a));
-    if(segment?.properties.color!==color){
-      segment=lineFeature([coordsOf(first)],{kind:"slope",color});features.push(segment);
+    if(!segment||segment.properties.color!==color){
+      segment=lineFeature([coordsOf(first)],{kind:"slope",color,pass});features.push(segment);
     }
     const coords=segment.geometry.coordinates;
     while(k<points.length&&distances[k]<=end){
       if(distances[k]<end-.001)coords.push(coordsOf(points[k]));
       k++;
     }
-    coords.push(coordsOf(last));first=last;
+    coords.push(coordsOf(last));first=last;from=end;
+    if(end===limit){pass++;segment=null;}
+    if(end<goal)i--;
   }
   bandCache.set(points,features);return features;
 }

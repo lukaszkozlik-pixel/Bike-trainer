@@ -78,7 +78,7 @@ function createMap(container,{points=[],rec=[],center=[18.77,49.92],zoom=11,pitc
     const layout={"line-cap":"round","line-join":"round"};
     const band=slopePaint(ride);
     for(const [id,color,width] of [["grade-base","#182d3a",band.map((v,i)=>i>=4&&i%2===0?v+2:v)],["grade-band",["get","color"],band]]){
-      layers.push({id,type:"line",source:"route",layout:{"line-join":"round","line-cap":"butt",visibility:mapOptions.bands?"visible":"none"},
+      layers.push({id,type:"line",source:"route",layout:{"line-join":"round","line-cap":"butt","line-sort-key":id==="grade-band"?["-",0,["get","pass"]]:0,visibility:mapOptions.bands?"visible":"none"},
         filter:["==",["get","kind"],"slope"],paint:{"line-color":color,"line-width":width}});
     }
     for(const [id,kind,color,width] of [["casing","route","#ffffff",ride?6:5],["route-line","route",route,ride?3.5:3],["ride-line","ride",["get","color"],5]]){

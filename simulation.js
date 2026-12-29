@@ -37,6 +37,7 @@ function simulateRoute(start){
     graph.style.setProperty("--progress",100*d/total+"%");
     if(!map)return;
     const center=coordsOf(pointAt(d));
+    showRoutePass(map,points,d);
     marker.setLngLat(center);
     if(follow&&!map.isZooming()){
       const target=perspective?RIDE_PITCH+(mapOptions.camera?roadTilt(d)*.35:0):0;

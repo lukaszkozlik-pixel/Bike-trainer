@@ -178,6 +178,7 @@ function bindStartPicker(){
   const pick=i=>{
     startIdx=Math.max(0,Math.min(state.points.length-2,i));$("startRange").value=startIdx;
     $("startLabel").textContent=startIdx?`Start: ${fmtKm(state.distances[startIdx])} • zostaje ${fmtKm(state.totalM-state.distances[startIdx])}`:reversed?"Start: koniec trasy":"Start: początek trasy";
+    showRoutePass(previewMap,state.points,state.distances[startIdx]);
     const p=state.points[startIdx];
     if(previewMap){mark||=createDotMarker(previewMap,p,"#1a9c5b",19);mark.setLngLat(coordsOf(p));}
   };
