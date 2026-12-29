@@ -7,7 +7,7 @@ const LAYERS={
     credit:"Tiles © Esri, Maxar, Earthstar Geographics, GIS User Community"}
 };
 let mapStyle="map";
-let showTiles=!DEMO||(navigator.onLine&&preferences.getItem("eliteTrainTiles")!=="off");
+let showTiles=!DEMO||preferences.getItem("eliteTrainTiles")!=="off";
 function toggleTiles(visible){
   showTiles=visible;
   try{preferences.setItem("eliteTrainTiles",visible?"on":"off");}catch(e){}
@@ -16,7 +16,7 @@ function toggleTiles(visible){
     const note=map.getContainer().querySelector(".map-note");
     if(note)note.hidden=true;
   }
-  for(const b of document.querySelectorAll(".layer-btn"))b.hidden=!visible;
+  networkChanged();
 }
 try{if(preferences.getItem("eliteTrainMap")==="sat")mapStyle="sat";}catch(e){}
 const liveMaps=new Set();
@@ -34,13 +34,16 @@ function layerButton(){
 }
 function applyBaseLayer(map){
   for(const id of Object.keys(LAYERS))
-    if(map.getLayer(id))map.setLayoutProperty(id,"visibility",showTiles&&id===mapStyle?"visible":"none");
+    if(map.getLayer(id))map.setLayoutProperty(id,"visibility",allowRaster(map)&&id===mapStyle?"visible":"none");
 }
 const coordsOf=p=>[p.lon,p.lat];
 const lineFeature=(coordinates,properties={})=>({type:"Feature",properties,geometry:{type:"LineString",coordinates}});
 function routeData(points,rec){
   const features=[];
-  if(points.length>1)features.push(lineFeature(points.map(coordsOf),{kind:"route"}));
+  if(points.length>1){
+    features.push(lineFeature(points.map(coordsOf),{kind:"route"}));
+    for(const segment of gradeBands(points))features.push(segment);
+  }
   // Jeden obiekt na ciągły fragment w tej samej strefie, z przerwami między okrążeniami.
   let segment=null;
   for(let i=1;i<rec.length;i++){
@@ -57,16 +60,28 @@ function routeData(points,rec){
 function createMap(container,{points=[],rec=[],center=[18.77,49.92],zoom=11,pitch=0,interactive=true}={}){
   const el=$(container);
   el.textContent="";
-  const layers=[{id:"background",type:"background",paint:{"background-color":"#dae3e3"}}],sources={};
-  for(const [id,layer] of Object.entries(LAYERS)){
+  const savedPack=routePacks.get(points),pack=wantsLocal(savedPack)?savedPack:null;
+  const roadMode=container==="genMap"||container==="map"&&!!state.roam;
+  const temporaryOnline=!!savedPack?.online;
+  const online=allowRaster({pack,roadMode,temporaryOnline});
+  const layers=[{id:"background",type:"background",paint:{"background-color":pack?"#e6ebdb":"#dae3e3"}}],sources={};
+  let packId=pack?addLocalLayers(pack,sources,layers,container==="map"):null;
+  if(!pack)for(const [id,layer] of Object.entries(LAYERS)){
     sources[id]={type:"raster",tiles:[layer.url],tileSize:256,maxzoom:layer.maxzoom,attribution:layer.credit};
-    layers.push({id,type:"raster",source:id,layout:{visibility:showTiles&&id===mapStyle?"visible":"none"}});
+    layers.push({id,type:"raster",source:id,layout:{visibility:online&&id===mapStyle?"visible":"none"}});
   }
+  if(!pack&&savedPack?.terrain)packId=addHeights(savedPack,sources,layers,container==="map");
   const route=container==="map"?"#118457":container==="previewMap"?"#e5484d":"#44556b";
   if(points.length){
     sources.route={type:"geojson",data:routeData(points,rec)};
     const layout={"line-cap":"round","line-join":"round"};
-    for(const [id,kind,color,width] of [["casing","route","#ffffff",9],["route-line","route",route,5],["ride-line","ride",["get","color"],5]]){
+    const ride=container==="map";
+    const band=slopePaint(ride);
+    for(const [id,color,width] of [["grade-base","#182d3a",band.map((v,i)=>i>=4&&i%2===0?v+2:v)],["grade-band",["get","color"],band]]){
+      layers.push({id,type:"line",source:"route",layout:{"line-join":"round","line-cap":"butt",visibility:mapOptions.bands?"visible":"none"},
+        filter:["==",["get","kind"],"slope"],paint:{"line-color":color,"line-width":width}});
+    }
+    for(const [id,kind,color,width] of [["casing","route","#ffffff",ride?6:5],["route-line","route",route,ride?3.5:3],["ride-line","ride",["get","color"],5]]){
       layers.push({id,type:"line",source:"route",layout,filter:["==",["get","kind"],kind],
         paint:{"line-color":color,"line-width":width,"line-opacity":id==="casing"?.8:1}});
     }
@@ -75,6 +90,11 @@ function createMap(container,{points=[],rec=[],center=[18.77,49.92],zoom=11,pitc
   try{
     map=new maplibregl.Map({container,style:{version:8,sources,layers},center,zoom,pitch,
       interactive,attributionControl:{compact:true},touchPitch:false,maxPitch:70,maxZoom:19});
+    map.pack=pack;map.roadMode=roadMode;map.temporaryOnline=temporaryOnline;
+    if(packId){
+      map.on("remove",()=>demMaps.delete(packId));
+      if(savedPack.terrain&&container==="map")map.once("load",()=>{if(state.map===map)applyTerrain(map);});
+    }
     liveMaps.add(map);
     map.on("remove",()=>liveMaps.delete(map));
     const note=document.createElement("span");note.className="map-note";note.hidden=true;el.append(note);
@@ -95,7 +115,7 @@ function createMap(container,{points=[],rec=[],center=[18.77,49.92],zoom=11,pitc
     }
     return map;
   }catch(error){
-    map?.remove();
+    demMaps.delete(packId);map?.remove();
     console.warn("Nie udało się uruchomić mapy",error);
     el.classList.add("no-gl");
     el.textContent="Mapa wymaga WebGL 2. Pozostałe funkcje działają bez mapy.";

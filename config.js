@@ -7,7 +7,8 @@ const preferences={
   },
   setItem(key,value){localStorage.setItem(this.prefix+key,value);},
   export(){
-    const keys=Object.keys(localStorage).filter(k=>k.startsWith(this.prefix+"eliteTrain"));
+    const maps=["eliteSource","eliteBands","eliteShade","eliteCamera","eliteTerrain","eliteTerrainScale"];
+    const keys=Object.keys(localStorage).filter(k=>k.startsWith(this.prefix+"eliteTrain")||maps.some(name=>k===this.prefix+name));
     return Object.fromEntries(keys.map(k=>[k.slice(this.prefix.length),localStorage.getItem(k)]));
   }
 };

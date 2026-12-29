@@ -1,4 +1,24 @@
-# ELITE TRAIN
+# ELITE TRAIN 2.0.0
+
+## Czytanie trasy
+
+Pod śladem widać pas nachylenia. Niebieski oznacza zjazd, zielony od 0 do poniżej 3%, żółty od 3%, pomarańczowy od 6%, czerwony od 9%, a fioletowy od 12%. Kolor odpowiada profilowi GPX w kierunku jazdy. Na odcinkach o małym nachyleniu kierunek i wartość procentową widać też obok zegara. Profil pod zegarem pokazuje średnie na kolejnych 100 m, więc jego kolory mogą różnić się od krótszych fragmentów na mapie. W podsumowaniu węższa linia pośrodku nadal pokazuje strefy mocy.
+
+Rower przechyla się w osi jazdy. W **Ustawienia → Mapy i teren** można wyłączyć reakcję kamery na nachylenie, kolorowy pas, cieniowanie i teren 3D. Regulacja wysokości od 1× do 3× zmienia obraz. Opór trenażera nadal wynika z profilu trasy. Model terenu może różnić się od wysokości drogi, zwłaszcza na mostach i w tunelach.
+
+| Funkcja | Z internetem | Bez internetu |
+| --- | --- | --- |
+| GPX z wysokościami, profil i pas nachylenia | Tak | Tak |
+| Mapa GPX | Mapa uliczna, zdjęcia satelitarne lub przygotowany pakiet | Przygotowany pakiet albo sam ślad |
+| Cieniowanie i rzeźba 3D | Z pakietem wysokości | Z pakietem wysokości |
+| Swobodna jazda po drogach | Tak | Niedostępna |
+| ERG, trenażer, lokalna muzyka | Tak | Tak, po udostępnieniu urządzenia lub plików |
+
+**Automatycznie** wybiera gotowy pakiet, jeśli istnieje. **Preferuj internet** korzysta z tła sieciowego i przełącza na gotowy pakiet, gdy przeglądarka zgłosi brak sieci. **Tylko lokalnie** wyłącza pobieranie tła GPX. Pobranie pakietu oraz uzupełnianie brakujących wysokości GPX nadal wymagają internetu.
+
+### Przenoszenie przygotowanego pakietu
+
+W **Ustawienia → Mapy i teren → Pliki mapy i wysokości** wybierz zapisaną trasę i zapisz mapę (.etmap) oraz opcjonalne wysokości (.etdem). Pliki zawierają współrzędne trasy i są oddzielne od kopii bazy JSON. Na drugim urządzeniu dodaj ten sam GPX, wybierz go w tym samym menu, wczytaj najpierw mapę, a potem wysokości dla tej samej szerokości pasa. Otwórz ponownie trasę w menu **Rower**. Obsługiwane są pakiety ELITE TRAIN dla konkretnej trasy.
 
 ## Muzyka i menu jazdy
 
@@ -6,14 +26,30 @@ Menu główne ma dwie kolumny w pionie i trzy w poziomie. Podczas jazdy przycisk
 
 Wybierz **Wybierz folder**, potwierdź udostępnienie i włącz odtwarzanie. Wczytanie folderu zastępuje listę. Przycisk **Dodaj pliki** pozwala też korzystać z przeglądarek bez obsługi folderów. Lista uwzględnia podfoldery. Po ostatnim utworze odtwarzacz wraca do pierwszego. Pliki nie są wysyłane do serwera ani dodawane do kopii bazy. Po ponownym załadowaniu strony trzeba wybrać je jeszcze raz. Obsługiwane formaty zależą od przeglądarki.
 
-Zamknięcie menu nie przerywa muzyki. Powrót do menu głównego lub zakończenie treningu wstrzymuje odtwarzanie.
+Przycisk **♫** otwiera odtwarzacz w menu głównym, podczas wybierania trasy i edycji planów, w biegu, treningu siłowym i podsumowaniu. Zamknięcie odtwarzacza nie przerywa muzyki. Domyślnie po zakończeniu treningu lub wyjściu z jazdy muzyka zostaje wstrzymana. W **Ustawienia → Muzyka** możesz włączyć odtwarzanie po wyjściu z treningu. Opcja zostaje zapamiętana. Po zamknięciu strony ponownie wybierz pliki.
+
+## Start po rozpoczęciu pedałowania
+
+Po wybraniu trasy, jazdy swobodnej lub ERG możesz ustawić widok i włączyć muzykę. Czas, dystans i rejestracja zaczną się po odebraniu dodatniej kadencji z trenażera. W ramce bez kadencji wystarcza dodatnia moc. W razie potrzeby wybierz **Menu → Zacznij teraz**. Po zwykłej pauzie nadal wznawiasz trening ręcznie. W demo naciśnij **Kręć korbami**, aby uruchomić symulację.
+
+## Zestawy siłowe
+
+W **Trening siłowy** wybierz trening dowolny albo zestaw „Na dobry początek”, „Nogi dla rowerzysty”, „Góra ciała” lub „Całe ciało”. Ustaw 1–4 obwody i przerwę między seriami. Przed startem rozwiń **Wszystkie ćwiczenia**. Rysunki pokazują początek i koniec ruchu. Powtórzenia to propozycje, które możesz dostosować.
+
+Po starcie wykonuj ćwiczenia po kolei. Przy ruchach jednostronnych potwierdź serię dopiero po obu stronach. **Seria wykonana** włącza odliczanie przerwy, a **Pomiń ćwiczenie** przechodzi do następnego ruchu. Pauza zatrzymuje również czas odpoczynku. Po ostatniej serii zegar się zatrzymuje. Wybierz **Zakończ i zapisz**. Lokalna historia i kopia JSON zawierają potwierdzone i pominięte serie. Plik FIT zawiera zapis aktywności bez listy ćwiczeń.
+
+Przykłady techniki można też zobaczyć w [poradniku NHS](https://www.nhs.uk/live-well/exercise/strength-exercises/).
+
+## Bieg bez GPS
+
+Przed startem zaznacz **Bieg bez GPS**. Aplikacja zapamięta wybór. W tym trybie nie odczytuje lokalizacji. Dystans np. z bieżni można wpisać w kilometrach przed zakończeniem. Aplikacja wyliczy średnie tempo i oszacuje kalorie po podaniu wagi. W FIT wpisany dystans rozkłada się równomiernie na czas biegu, bez współrzędnych. Bez dystansu wciąż możesz śledzić czas i tętno.
 
 ## Rower / ERG
 
 - **ERG · waty** ustawia docelową moc. Przyciski − i + zmieniają ją zwykle o 5 W.
 - **Opór** wybiera poziom z zakresu zgłaszanego przez urządzenie. To poziom trenażera, nie wartość procentowa.
-- **Importuj FIT** odczytuje rowerowy FIT Workout z odcinkami czasowymi, celami mocy w watach lub procentach FTP oraz blokami ze stałą liczbą powtórzeń. Dla przedziału stosowany jest środek zaokrąglony do kroku urządzenia. Przed uruchomieniem planu względnego ustaw FTP. Program odrzuca m.in. pliki aktywności, cele określone jedynie numerem strefy, kroki otwarte i dystansowe. Limit wynosi 2 MB, 2000 etapów i 24 godziny. Po zakończeniu planu można kontynuować ręcznie lub zapisać trening.
-- Do testu w symulatorze wybierz **Rower / ERG → Plany ERG → Importuj FIT** i otwórz plik `Demo-ERG.fit` z głównego katalogu paczki. To trzy odcinki po 20 sekund z celami 100, 150 i 90 W.
+- **Importuj plik** odczytuje rowerowy FIT Workout z odcinkami czasowymi, celami mocy w watach lub procentach FTP oraz blokami ze stałą liczbą powtórzeń. Dla przedziału stosowany jest środek zaokrąglony do kroku urządzenia. Przed uruchomieniem planu względnego ustaw FTP. Program odrzuca m.in. pliki aktywności, cele określone jedynie numerem strefy, kroki otwarte i dystansowe. Limit wynosi 2 MB, 2000 etapów i 24 godziny. Po zakończeniu planu można kontynuować ręcznie lub zapisać trening.
+- Do testu w symulatorze wybierz **Rower / ERG → Plany ERG → Importuj plik** i otwórz plik `Demo-ERG.fit` z głównego katalogu paczki. To trzy odcinki po 20 sekund z celami 100, 150 i 90 W.
 
 Po osiągnięciu mety GPX widok mapy zastępuje rower. Można rozpocząć kolejne okrążenie, kontynuować z regulacją ręczną lub zakończyć jazdę. Koła obracają się według prędkości, korby według kadencji. W przypadku braku obsługi bezpośredniej regulacji oporu po trasie można regulować symulowane nachylenie. Część bez trasy nie tworzy fikcyjnych współrzędnych GPS.
 
@@ -21,7 +57,13 @@ Tryby wymagają odpowiednich funkcji FTMS, odczytu zakresu i uzyskania sterowani
 
 ## Plany ERG
 
-W **Rower / ERG → Plany ERG** wybierz **+ Nowy plan** lub **Importuj FIT**. Import zapisuje plan w przeglądarce. Taka sama nazwa i identyczne etapy oznaczają jeden wpis. Możesz edytować plan lub utworzyć kopię. W edytorze wpisz czas jako min:ss lub liczbę sekund. Dla każdego odcinka wybierz waty lub procent FTP. Aby powtórzyć serię, wskaż pierwszy i ostatni etap oraz liczbę dodatkowych kopii.
+W **Rower / ERG → Plany ERG** wybierz **+ Nowy plan** lub **Importuj plik**. Import zapisuje plan w przeglądarce. Taka sama nazwa i identyczne etapy oznaczają jeden wpis. Możesz edytować plan lub utworzyć kopię. W edytorze wpisz czas jako min:ss lub liczbę sekund. Dla każdego odcinka wybierz waty lub procent FTP. Aby powtórzyć serię, wskaż pierwszy i ostatni etap oraz liczbę dodatkowych kopii.
+
+**Edycja.** Możesz też zacząć od jednego z sześciu wzorów. Pole „Koniec rampy” zostaw puste dla stałej mocy. Wpisz cel końcowy w tej samej jednostce, aby moc zmieniała się liniowo w czasie etapu. Przeciągaj pionowo słupki na wykresie. Na rampie lewa połowa zmienia początek, a prawa koniec. Kadencja jest wskazówką w obr./min. Trenażer steruje mocą. Rampy są aktualizowane co sekundę z uwzględnieniem kroku i zakresu urządzenia.
+
+**Pliki.** Oprócz czasowych treningów mocy FIT aplikacja importuje pliki ERG i MRC z tabelą COURSE DATA oraz rowerowe ZWO z etapami Warmup, Cooldown, Ramp, SteadyState i IntervalsT. Odcinki bez celu mocy nie są obsługiwane. W ZWO waty zamieniane są na ułamek aktualnego FTP. W FIT rampy zapisują się jako odcinki do 5 s ze średnią mocą, a procenty są zaokrąglane do liczb całkowitych. Do zachowania dokładnego planu użyj kopii JSON.
+
+**Podczas jazdy.** Przyciski − i + w planie zmieniają intensywność co 5 punktów procentowych. W menu można też wydłużyć obecny etap o 30 sekund, dodać jego kopię albo przejść do następnego. Pominięcie przesuwa wskaźnik planu, a czas aktywności jest liczony niezależnie. Zmiany dotyczą tylko bieżącej jazdy.
 
 Pod wykresem mocy widać cały plan. Szerokość odcinka oznacza czas, wysokość wskazuje zadaną moc, a kolor odpowiada strefie wyliczonej z FTP. Biały znacznik pokazuje aktualną pozycję. Pauza zatrzymuje przesuwanie znacznika. Zmiana FTP przed kolejnym uruchomieniem przelicza cele procentowe.
 
@@ -37,7 +79,7 @@ Wynik jest szacunkiem. Dla jazdy aplikacja sumuje moc pomnożoną przez czas akt
 2. Wybierz **Rower → Dodaj z GPX** i wskaż własny plik lub dołączony do paczki `Demo.gpx` z syntetycznym profilem o długości 2 km.
 3. Wybierz miejsce rozpoczęcia jazdy na mapie lub suwakiem i kliknij **JEDŹ**. Pauza i zakończenie treningu są w menu jazdy.
 
-Do testu bez sieci w ustawieniach wyłącz **Pobieraj tło mapy z internetu** i korzystaj z GPX z wysokościami. Swobodna jazda wymaga dostępu do sieci także w demo.
+Bez sieci możesz korzystać z przygotowanych map offline lub jechać po samym śladzie GPX z wysokościami. Swobodna jazda wymaga dostępu do sieci także w demo.
 
 Dane demo mają oddzielne bazy i ustawienia. Przeniesienie pliku albo zmiana profilu przeglądarki mogą zmienić dostęp do wcześniejszej historii. Kopię danych zapiszesz przez **Ustawienia → Eksportuj bazę (JSON)**.
 
@@ -56,9 +98,27 @@ Otwórz [aplikację](http://127.0.0.1:8000/) lub [demo](http://127.0.0.1:8000/te
 3. Do 100 m przed skrzyżowaniem pojawiają się dostępne kierunki. Zielony przycisk oznacza wybrany wariant. Do skrzyżowania można zmienić decyzję. Domyślnie rower jedzie możliwie prosto, przy podobnych kątach preferuje kontynuację tej samej drogi. Na końcu ślepej uliczki automatycznie zawraca.
 4. Wybierz **Menu → Zakończ trening**. Pokonana część trasy jest zapisywana lokalnie w **Rower** tak jak importowany GPX. Przycisk **Pobierz GPX** w podsumowaniu lub podglądzie trasy pozwala zapisać osobny plik. Sama pauza pozostawia trening do wznowienia.
 
+Po pierwszym metrze u góry mapy pojawia się **Zawróć**. Możesz użyć przycisku w ruchu i na pauzie. Aplikacja sprawdza dostępność drogi w przeciwnym kierunku. Po pobraniu profilu zmienia dalszy przebieg trasy bez zerowania licznika. W razie błędu zachowuje dotychczasową trasę. Jeżeli w trakcie pobierania miniesz kolejny węzeł, naciśnij przycisk jeszcze raz. Zawrócenie zmienia kierunek jazdy, nie wyznacza drogi do startu.
+
 Wykrycie braku internetu wyłącza kafelek i wstrzymuje bieżącą jazdę. Po powrocie sieci wybierz w menu **Start / wznów**. Jeżeli dane dalszej drogi nie są jeszcze gotowe, zaczekaj na pobranie i wznów ponownie. Niedostępność usług, ich limity lub blokada żądań z pliku lokalnego mogą uniemożliwić jazdę nawet przy aktywnym połączeniu. W przypadku blokady lokalnego pliku skorzystaj z wersji przez HTTP na localhost lub HTTPS.
 
 `roads.js` odczytuje sieć dróg © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) z Overpass API w promieniu 1,5 km, a `roam.js` doczytuje kolejne obszary i wysokości z Open-Meteo. Usługi otrzymują odpowiednio współrzędne okolicy oraz punktów profilu. Dane o wysokości są przybliżone. To symulator do jazdy na trenażerze. Obsługuje podstawowe ograniczenia kierunkowe i zakazy skrętów przez pojedynczy węzeł. Może pomijać złożone ograniczenia, czasowe zamknięcia i przeszkody. Ronda są obsługiwane jako kolejne rozwidlenia.
+
+## Mapa offline dla GPX
+
+1. Będąc online, otwórz **Rower**, dodaj plik GPX lub otwórz zapisaną trasę. Jeśli brakuje wysokości, aplikacja pobierze je podczas importu.
+2. W podglądzie nad przyciskiem **JEDŹ** wybierz pas po każdej stronie śladu (500 m, 1 km lub 2 km). Dla mniejszego pakietu odznacz **Teren 3D**. Naciśnij **Przygotuj do jazdy offline** i zostaw podgląd otwarty do końca pobierania.
+3. Po zapisie zobaczysz oznaczenie **✓ Offline** i rozmiar danych. Na liście w menu Rower pojawi się ta sama informacja o dostępności. Przygotowana mapa jest domyślnie używana również po zmianie kierunku i punktu startu. Aby na tę jazdę wybrać zwykłą mapę lub zdjęcia satelitarne, odznacz **Używaj pobranej mapy** przy aktywnym internecie i włączonym pobieraniu tła.
+4. Odłącz internet i otwórz aplikację w tej samej przeglądarce. Wybierz trasę z oznaczeniem **✓ Offline**. Po kliknięciu **JEDŹ** rozpocznij pedałowanie. W demo naciśnij **Kręć korbami**.
+5. W ustawieniach można zmienić wysokość wzniesień od płaskiego widoku po 3×. Domyślne 1,5× dotyczy tylko obrazu podczas jazdy. Profil i obciążenie nadal wynikają z GPX. W podglądzie oraz podsumowaniu mapa z terenem używa cieniowania. Rzeźba terenu jest przybliżona i może się różnić od profilu drogi, szczególnie na wiaduktach i w tunelach.
+
+Pakiet obejmuje uproszczone drogi, lasy, tereny zabudowane i wodę, bez opisów ulic i zdjęć satelitarnych. Po odsunięciu kamery daleko od trasy widoczne są puste obszary. Szerokość pasa jest przybliżona, bo dane są pobierane jako całe obiekty i kafle wysokości. Etykieta pokazuje rozmiar zapisanych danych, transfer może być większy.
+
+**Pobierz ponownie** zastępuje wcześniejszy pakiet dopiero po zakończeniu pobierania. **Usuń tylko mapę** zwalnia miejsce i zachowuje GPX. Usunięcie trasy usuwa również jej mapę. Przy braku miejsca lub problemach z usługami spróbuj węższego pasa, wersji 2D albo krótszego odcinka. Wyczyszczenie danych witryny może usunąć mapy. Pakiety są przechowywane oddzielnie od kopii JSON i wymagają ponownego pobrania po zmianie urządzenia. Demo i aplikacja mają osobne bazy. Przed wyjazdem sprawdź start bez sieci, zwłaszcza w wersji PWA, która wymaga wcześniejszego pełnego uruchomienia online.
+
+Przy przygotowaniu pakietu uproszczone współrzędne GPX są wysyłane do [Overpass API](https://overpass-api.de/), a indeksy kafli wysokości do Amazon S3. Pobieranie zależy od dostępności usług i ich limitów. Przy większym wdrożeniu skonfiguruj własną instancję Overpass. Standardowe kafle z tile.openstreetmap.org nie są pobierane na zapas. Swobodna jazda nadal wymaga internetu.
+
+Dane mapy © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL. [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) z AWS Open Data, [pełne informacje o źródłach](https://github.com/tilezen/joerd/blob/master/docs/attribution.md). Europe terrain data produced using Copernicus data and information funded by the European Union – EU-DEM layers.
 
 ## Wybór kierunku
 
@@ -91,5 +151,9 @@ Skrypt tworzy `maplibre/local.js` z dostarczonych modułów MapLibre GL JS 6.23.
     python3 tests/targets.py
     python3 tests/plans.py
     python3 tests/roads.py
+    python3 tests/features.py
+    python3 tests/strength.py
+    python3 tests/offline.py
+    python3 tests/terrain.py
 
 Test firefox.py wymaga sesji graficznej z WebGL 2. Otwiera demo z dysku i sprawdza m.in. wybór startu, jazdę, śledzenie i podsumowanie. Test roads.py wykorzystuje kontrolowane odpowiedzi sieciowe. Obejmuje skrzyżowania, zawracanie, przejście offline, wznowienie, zapis GPX i doczytywanie sieci dróg. Testy nie potwierdzają działania na fizycznym trenażerze ani dostępności zewnętrznych usług.

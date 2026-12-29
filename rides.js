@@ -12,7 +12,7 @@ async function saveRide(finished=false){
   if(viewing||!state.rec.length)return;
   // Zrób migawkę przed pierwszym await. W międzyczasie może nastąpić reset trasy.
   const rec=state.rec.slice(),id=rec[0].ts;
-  const ride={id,roam:roadSnapshot(),trainer:state.trainer,name:state.routeName,title:state.title,ftp:state.ftp,elapsed:getElapsed(),
+  const ride={id,packId:routePacks.get(state.points)?.id,roam:roadSnapshot(),trainer:state.trainer,name:state.routeName,title:state.title,ftp:state.ftp,elapsed:getElapsed(),
     startM:state.startM||0,extraM:state.extraM||0,free:!!state.free,routeTime:state.routeTime,
     finished:finished||state.done===id,dist:rec.at(-1).dist,rec,points:state.points};
   try{
@@ -61,9 +61,9 @@ async function renderHistory(){
   for(const [,card] of items.sort((a,b)=>b[0]-a[0]))box.append(card);
 }
 const SWAP=["roam","rec","points","distances","totalM","ftp","routeName","title","startM","extraM","free","routeTime","elapsedBase","powerLog","hrLog","lastPower"];
-function openRide(r){
+async function openRide(r){
   if(state.running){alert("Najpierw wstrzymaj jazdę.");return;}
-  historyDlg.close();
+  await bindPack(r.packId,r.points);historyDlg.close();
   viewing=Object.fromEntries(SWAP.map(k=>[k,state[k]]));
   Object.assign(state,{roam:null,rec:r.rec,points:r.points,ftp:r.ftp,routeName:r.name,title:r.title||"",startM:r.startM||0,extraM:r.extraM||0,free:!!r.free,routeTime:r.routeTime??null,elapsedBase:r.elapsed,lastPower:null,
     powerLog:r.rec.map(s=>Number.isFinite(s.power)?{sum:s.power,n:1}:undefined),hrLog:r.rec.filter((s,i)=>i%2===0).map((s,i)=>({t:i*2,hr:s.hr}))});
@@ -81,7 +81,7 @@ const mPause=item("⏸ Pauza","secondary",()=>$("pauseBtn").click());
 const mFinish=item("⏹ Zakończ trening","secondary",()=>$("finishBtn").click());
 item("⚙️ Ustawienia","secondary",()=>settingsDlg.showModal());
 item("⏏ Menu główne (pauza)","secondary",()=>goHome());
-menuBtn.onclick=()=>{mStart.disabled=$("startBtn").disabled;mPause.disabled=$("pauseBtn").disabled;mFinish.disabled=$("finishBtn").disabled;menuDlg.showModal();menuDlg.scrollTop=0;};
+menuBtn.onclick=()=>{menuDlg.classList.remove("musicOnly");menuDlg.querySelector("h2").textContent="Menu";mStart.textContent=state.waiting?"▶ Zacznij teraz":"▶ Start / wznów";mStart.disabled=$("startBtn").disabled;mPause.disabled=$("pauseBtn").disabled;mFinish.disabled=$("finishBtn").disabled;menuDlg.showModal();menuDlg.scrollTop=0;};
 
 // Start włącza pełny ekran (tylko gdy jazda faktycznie ruszyła).
 $("startBtn").addEventListener("click",()=>{if(state.running&&!document.body.classList.contains("ride-mode"))toggleRideMode();});

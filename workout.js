@@ -45,9 +45,9 @@ function decodeWorkout(buffer,ftp){
   if(workout[6]!=null&&workout[6]!==steps.length)fail("Niekompletny plan FIT.");
   const result=[],offsets=new Map();
   let duration=0;
-  function add(seconds,watts,pct){
+  function add(seconds,watts,pct,cad){
     if(!(seconds>=1&&watts>0&&watts<=32767)||result.length>=2000||(duration+=seconds)>86400)fail("Nieprawidłowy czas, moc lub zbyt długi trening.");
-    result.push({seconds,watts,end:duration,...(pct?{pct}:{})});
+    result.push({seconds,watts,end:duration,...(cad?{cad}:{}),...(pct?{pct}:{})});
   }
   function watts(value){
     if(value>1000)return value-1000;
@@ -61,12 +61,12 @@ function decodeWorkout(buffer,ftp){
       const start=offsets.get(s[2]);
       if(start==null||start>=result.length||!(s[4]>=1&&s[4]<=2000))fail("Nieprawidłowy blok powtórzeń.");
       const block=result.slice(start);
-      for(let j=1;j<s[4];j++)for(const p of block)add(p.seconds,p.watts,p.pct);
+      for(let j=1;j<s[4];j++)for(const p of block)add(p.seconds,p.watts,p.pct,p.cad);
       continue;
     }
     if(s[1]!==0||s[3]!==4||s[4]!==0||!(s[5]>0&&s[6]>=s[5]&&s[6]<0xffffffff)||(s[5]>1000)!==(s[6]>1000))
       fail("Wymagane są odcinki czasowe z mocą w W lub % FTP. Strefy, kroki otwarte i cele dystansowe nie są obsługiwane.");
-    add(s[2]/1000,Math.round((watts(s[5])+watts(s[6]))/2),s[6]<=1000?(s[5]+s[6])/2:null);
+    add(s[2]/1000,Math.round((watts(s[5])+watts(s[6]))/2),s[6]<=1000?(s[5]+s[6])/2:null,s[19]===3&&s[20]===0&&s[21]>0&&s[22]<=250?Math.round((s[21]+s[22])/2):null);
   }
   return result;
 }

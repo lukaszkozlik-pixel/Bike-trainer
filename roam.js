@@ -72,7 +72,7 @@ $("genGo").onclick=async()=>{
     if(req.signal.aborted||!navigator.onLine)return;
     const name="Swobodna jazda "+new Date().toLocaleString("pl-PL",{dateStyle:"short",timeStyle:"short"});
     selectRoute({name,points:leg.points,elevationSource:"Open-Meteo",roam:roamSession(leg.junctions,graph,cache)});
-    $("savedRoutes").value="";genDlg.close();goRide();$("startBtn").click();updateLive();
+    $("savedRoutes").value="";genDlg.close();goRide();waitForPedals();updateLive();
   }catch(e){if(!req.signal.aborted)status.textContent=e.message;}
   finally{if(!req.signal.aborted)$("genGo").disabled=false;}
 };
@@ -82,14 +82,15 @@ function roadNetwork(){
   if(genDlg.open)resetRoadSetup();
   if(state.roam&&!viewing){
     if(!navigator.onLine){
-      state.roam.job?.abort();state.roam.job=null;
+      state.roam.turn?.abort();state.roam.job?.abort();state.roam.job=null;
       if(state.running){state.roam.waiting=true;pauseRoute();saveRide();}
     }
     roadTick();
   }
 }
-window.addEventListener("online",roadNetwork);window.addEventListener("offline",roadNetwork);roadNetwork();
+window.addEventListener("online",roadNetwork);window.addEventListener("offline",roadNetwork);
 function clearRoad(){
+  state.roam?.turn?.abort();reversePanel.hidden=true;turnInfo("");$("turnBack").lastChild.textContent=" Zawróć";
   state.roam?.job?.abort();state.roam=null;turns.hidden=true;turns.current=undefined;
 }
 function roadSnapshot(){
@@ -102,6 +103,7 @@ async function growRoad(s,junction=null,edge=null){
   s.error="";
   const index=junction?.index??state.points.length-1,anchor=state.points[index];
   if(junction){
+    s.turn?.abort();
     junction.chosen=edge.id;
     s.junctions=s.junctions.filter(j=>j.index<=index);
     state.points=state.points.slice(0,index+1);buildDistances();
@@ -125,6 +127,8 @@ async function growRoad(s,junction=null,edge=null){
 }
 function roadTick(){
   const s=state.roam;
+  reversePanel.hidden=!s||!!viewing||state.positionM<1;
+  $("turnBack").disabled=!navigator.onLine||!!s?.turn;
   if(!s||viewing){turns.hidden=true;return;}
   while(s.junctions.length&&state.distances[s.junctions[0].index]<state.positionM)s.junctions.shift();
   const j=s.junctions[0],distance=j?state.distances[j.index]-state.positionM:Infinity;
@@ -191,3 +195,69 @@ async function archiveRoad(track){
     await saveRoute(track);message.textContent="Zapisano ślad GPX w menu Rower.";
   }catch(e){message.textContent="Nie udało się zapisać trasy w przeglądarce. Pobierz GPX poniżej.";}
 }
+
+/* Odwracamy kierunek na bieżącej krawędzi. Przebyty ślad pozostaje bez zmian. */
+const reversePanel=document.createElement("div");
+reversePanel.id="reversePanel";reversePanel.hidden=true;
+reversePanel.innerHTML='<button id="turnBack" type="button">'+svgIcon("M19 21V9a7 7 0 0 0-14 0v8m-4-4 4 4 4-4")+' Zawróć</button><span role="status"></span>';
+$("rideStage").append(reversePanel);
+let reverseNotice;
+function turnInfo(text){
+  const el=reversePanel.querySelector("span");
+  el.textContent=text;clearTimeout(reverseNotice);
+  if(text)reverseNotice=setTimeout(()=>el.textContent="",4500);
+}
+function travelEdge(){
+  let i=lowerBound(state.distances,state.positionM);
+  // Punkty pomiędzy węzłami OSM służą tylko do wyliczenia wysokości.
+  while(i<state.points.length&&state.points[i].prev==null)i++;
+  return state.points[i];
+}
+async function turnAround(){
+  const s=state.roam;
+  if(!s||s.turn||!navigator.onLine||state.positionM<=0||viewing)return;
+  const job=s.turn=new AbortController();
+  $("turnBack").disabled=true;$("turnBack").lastChild.textContent=" Chwila…";
+  try{
+    let graph=s.graph;
+    const here=pointAt(state.positionM),edge=travelEdge();
+    if(!graph||haversine(here,graph.center)>roadRadius-250||!graph.nodes.has(edge?.id))
+      graph=await getRoads(here,job.signal);
+    if(job.signal.aborted||state.roam!==s||viewing||!home.hidden)return;
+    const dest=travelEdge(),node=graph.nodes.get(dest?.id);
+    if(!node||!graph.nodes.has(dest.prev))throw Error("Brak danych o odcinku. Spróbuj za chwilę.");
+    const reverse=node.out.find(e=>e.id===dest.prev);
+    if(!reverse)throw Error("Droga jednokierunkowa. Zawróć na kolejnym odcinku.");
+    if(state.distances[lowerBound(state.distances,state.positionM)]===state.positionM&&
+       haversine(pointAt(state.positionM),node)<1&&
+       graph.rules.get(node.id)?.some(r=>r.rule==="no_u_turn"&&r.from.includes(dest.way)))
+      throw Error("Zakaz zawracania na tym skrzyżowaniu.");
+    const target=graph.nodes.get(dest.prev);
+    const pivot=pointAt(state.positionM);
+    if(haversine(pivot,target)<.1)throw Error("Przejedź jeszcze kilka metrów.");
+    const leg=roadLeg(graph,{lat:pivot.lat,lon:pivot.lon,ele:pivot.ele},{...reverse,from:dest.id});
+    // Wczytaj profil przed zmianą trasy. W razie błędu można kontynuować jazdę.
+    await roadHeights(leg,s.cache);
+    if(job.signal.aborted||s!==state.roam||viewing||!home.hidden||!navigator.onLine)return;
+    const current=travelEdge();
+    if(current?.id!==dest.id||current.prev!==dest.prev)
+      throw Error("Zmienił się odcinek. Naciśnij Zawróć ponownie.");
+    const at=state.positionM,cut=lowerBound(state.distances,at),now=pointAt(at);
+    const prefix=state.points.slice(0,cut);
+    // Od kliknięcia do pobrania wysokości rower mógł przejechać kilka metrów.
+    if(haversine(now,pivot)>.01)prefix.push({lat:now.lat,lon:now.lon,ele:now.ele});
+    s.job?.abort();s.job=null;
+    s.graph=graph;s.error="";s.waiting=false;
+    s.junctions=leg.junctions.map(j=>({...j,index:j.index+prefix.length}));
+    state.points=prefix.concat(leg.points);
+    buildDistances();state.positionM=at;turns.current=undefined;
+    drawMap();updateLive();saveRide();turnInfo("Zmieniono kierunek");
+  }catch(e){if(!job.signal.aborted&&s===state.roam)turnInfo(e.message);}
+  finally{
+    if(s.turn===job)s.turn=null;
+    if(s===state.roam){$("turnBack").lastChild.textContent=" Zawróć";$("turnBack").disabled=!navigator.onLine;}
+  }
+}
+$("turnBack").onclick=turnAround;
+
+roadNetwork();

@@ -1,6 +1,6 @@
 /* ELITE TRAIN — czas, duch i podjazd na ekranie jazdy */
 const hud=document.createElement("div");hud.id="hud";
-hud.innerHTML='<div class="hud-row"><b id="hudTime">00:00</b><span id="hudGhost"></span></div><div id="hudClimb"></div><canvas id="hudProfile"></canvas>';
+hud.innerHTML='<div class="hud-row"><b id="hudTime">00:00</b><span id="slopeNow" aria-label="Nachylenie"></span><span id="hudGhost"></span></div><div id="hudClimb"></div><canvas id="hudProfile"></canvas>';
 $("rideStage").append(hud);
 let hudPoints=null,climbs=[],ghost=null,ghostMarker=null;
 function findClimbs(){
@@ -31,16 +31,23 @@ function ghostTimeAt(d){ // po ilu sekundach duch był na tym dystansie
   const d0=i?r[i-1].dist:0,t0=i?ghostT(r[i-1],i-1):0;
   return t0+(ghostT(r[i],i)-t0)*((d-d0)/((r[i].dist-d0)||1));
 }
-const slopeColor=g=>(g=Math.round(g))<0?"#3b8be0":g<3?"#35b56a":g<6?"#e6c229":g<9?"#f28c28":"#e5484d";
+
 function updateHud(){
   if(typeof updateHudTop==="function")updateHudTop();
+  const badge=$("slopeNow"),g=state.free?null:gradeAt(state.positionM);
+  badge.hidden=g===null;
+  if(g!==null){
+    badge.textContent=(g>=.05?"+":g<=-.05?"−":"")+Math.abs(g).toFixed(1).replace(".",",")+"%";
+    badge.dataset.dir=g>=.05?"up":g<=-.05?"down":"flat";
+    badge.style.background=slopeColor(g);
+  }
   if(state.free){renderTrainer();return;}
   if(!state.points.length||!hasElevations())return;
   if(hudPoints!==state.points){hudPoints=state.points;climbs=findClimbs();if(state.roam){ghost=null;ghostMarker?.remove();ghostMarker=null;}else loadGhost();}
   const pos=state.positionM,t=getElapsed(),info=$("hudGhost");
   $("hudTime").textContent=formatTime(t);
   if(state.roam){info.textContent="Swobodna jazda";info.style.color="#8de3c0";}
-  else if(!ghost||state.startM||state.extraM||state.free){info.textContent=state.extraM||state.free?"Duch: meta osiągnięta":state.startM?"Duch: tylko od początku trasy":"Duch: brak pełnego przejazdu";ghostMarker?.remove();ghostMarker=null;info.style.color="#9aabb8";}
+  else if(!ghost||state.startM||state.extraM||state.free){info.textContent=state.extraM||state.free?"Duch: meta osiągnięta":state.startM?"Duch: tylko od początku trasy":"Duch: brak pełnego przejazdu";ghostMarker?.remove();ghostMarker=null;info.style.color="#c2d0db";}
   else{
     const lead=pos>1?Math.round(ghostTimeAt(pos)-t):0;
     info.textContent=lead>=0?`▲ ${lead} s przed duchem`:`▼ ${-lead} s za duchem`;info.style.color=lead>=0?"#56d39b":"#ff6b78";
@@ -60,7 +67,7 @@ function updateHud(){
     const x0=xAt(s.a),x1=xAt(s.b),g=grade(s.a,s.b);
     x.fillStyle=slopeColor(g);x.beginPath();x.moveTo(x0,h-14);x.lineTo(x0,y(elevationAt(s.a)));x.lineTo(x1-1,y(elevationAt(s.b)));x.lineTo(x1-1,h-14);x.fill();
     const mid=(x0+x1)/2;
-    if(mid>10&&mid<w-10){x.fillStyle="#fff";x.font="9px system-ui";x.textAlign="center";x.fillText(Math.round(g)+"%",mid,h-3);}
+    if(mid>10&&mid<w-10){x.fillStyle="#fff";x.font="600 "+(w<310?9:11)+"px system-ui";x.textAlign="center";x.fillText(Math.round(g)+"%",mid,h-2);}
   }
   const me=xAt(pos); // tu jesteś
   x.strokeStyle="#000a";x.lineWidth=5;x.beginPath();x.moveTo(me,0);x.lineTo(me,h-12);x.stroke();

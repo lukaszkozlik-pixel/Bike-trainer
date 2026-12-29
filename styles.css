@@ -1535,7 +1535,7 @@ body.ride-mode #rideStage .ride-top-controls {display:none;}
 #fitSteps {max-height:30dvh;overflow:auto;line-height:2;font-variant-numeric:tabular-nums;}
 #fitSteps div {border-bottom:1px solid var(--md-outline);}
 #studio {display:none;}
-#rideStage.indoor :is(#map,#perspectiveBtn,.layer-btn,#followMapBtn,#hudProfile,#hudGhost,#hudClimb,#profile,.ride-profile-head){display:none!important;}
+#rideStage.indoor :is(#map,#slopeNow,#perspectiveBtn,.layer-btn,#followMapBtn,#hudProfile,#hudGhost,#hudClimb,#profile,.ride-profile-head){display:none!important;}
 #rideStage.indoor #studio {display:flex;grid-area:map;min-height:0;flex-direction:column;justify-content:center;align-items:center;gap:5px;padding:8px;background:radial-gradient(ellipse at 50% 65%,#263f4c,#0c151f 78%);}
 #studio svg {display:block;min-height:0;max-width:96%;height:min(35dvh,340px);}
 #studio small {color:#c3dadc;font-size:14px;text-align:center;}
@@ -1632,3 +1632,102 @@ body.ride-mode #roadTurns:not([hidden]) {
  #home .tiles button[data-go] {min-height:clamp(90px,19dvh,180px)}
  #home .tiles button[data-go=roam] {min-height:76px}
 }
+#routeDlg .go {background:transparent}
+#home h1{position:relative}
+#home h1 .musicLink {position:absolute;right:0;top:50%;transform:translateY(-50%)}
+#home .musicLink,.sheet header .musicLink {flex:none;min-height:36px;width:38px;height:38px;font-size:21px;padding:0;border-radius:50%;margin:0 0 0 auto;line-height:1}
+#menuDlg.musicOnly #rideOptions {display:none}
+#menuDlg.musicOnly #menuGrid {display:block;width:min(100%,520px);margin:auto}
+#pedals:not([hidden]) {grid-area:map;z-index:12;align-self:start;justify-self:center;display:flex;gap:8px;align-items:center;margin:6px;padding:7px 12px;border-radius:16px;background:#10292ef5;color:#e3fff2;font-size:14px;font-weight:600;position:relative}
+#pedals button{min-height:36px;font-size:13px;padding:6px 10px}
+#pedals [hidden],#actDlg [hidden]{display:none!important}
+#actDlg #noGPS,#settingsDlg #keepMusic{display:inline-block;width:20px;min-height:20px;height:20px;vertical-align:middle;accent-color:var(--md-primary)}
+#actDlg #manualKm {color:var(--md-on);background:var(--md-surface);border:1px solid var(--md-outline);border-radius:12px;padding:10px}
+#draftChart {touch-action:none;cursor:ns-resize;height:106px}
+#planEditor .editTip{font-size:13px;margin:9px 0}
+#planEditor .rowLegend {display:grid;grid-template-columns:26px repeat(3,1fr);gap:6px;padding:0 10px;text-align:center;font-size:13px}
+#planEditor .stepRow.dragged{outline:2px solid var(--md-primary)}
+#planEditor .extraTargets {display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:13px}
+#planEditor .extraTargets label {min-width:0}
+#planEditor .extraTargets input {margin-top:4px}
+#stageTools{color:#e4ffef;background:#20382e;padding:12px;border-radius:20px}
+#stageTools div{display:flex;gap:5px;margin:6px 0}
+#menuDlg #stageTools button{min-height:44px;background:#a5e5c4;color:#112a20;flex:1;padding:5px;font-size:14px}
+#ergDlg #starter{width:100%;min-height:44px;font:inherit}
+#editorFoot{background:transparent}
+#editorFoot #editError:not(:empty){background:var(--md-surface);padding:10px;border-radius:12px}
+#stageTools small{color:#d4ede0}
+#studio #trainerNote{font-size:clamp(11px,3vw,14px)}
+#music #playlist {color:#ebf9fa}
+#menuDlg #music .player-row {flex-wrap:wrap}
+.sum-actions {flex-wrap:wrap}
+.sum-actions button {flex:1 1 135px;min-height:44px}
+#music #playlist option {background:#142326;color:#ebf9fa}
+#pedals:not([hidden]){max-width:calc(100% - 78px)}
+#pedals button:not([hidden]){flex-shrink:0}
+@media (max-width:380px){#pedals:not([hidden]){font-size:12px;padding:5px}}
+#reversePanel{display:none}
+body.ride-mode #reversePanel:not([hidden]){
+ display:flex;grid-area:map;z-index:8;position:relative;align-self:start;justify-self:start;
+ margin:8px;align-items:flex-start;gap:6px;max-width:calc(100% - 60px);pointer-events:none
+}
+#turnBack,#reversePanel span:not(:empty){border-radius:16px;background:#10242def;color:white;padding:9px 11px;font-size:13px;box-shadow:0 2px 6px #0003}
+#turnBack{min-height:44px;pointer-events:auto;display:inline-flex;align-items:center;gap:5px;flex-shrink:0}
+#turnBack svg{height:20px;width:20px;color:#90ebc4}
+#gymGuide select{width:100%;margin-top:5px;padding:8px;min-height:44px;background:var(--md-c);color:var(--md-on);font:inherit}
+#gymGuide .gymOptions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#gymGuide #gymGear{margin:4px 0;font-weight:600}
+#gymGuide article{border-radius:20px;padding:14px;background:var(--md-c);color:var(--md-on);margin:10px 0}
+#gymGuide h3{margin:6px 0;font-size:21px}
+#gymGuide p{line-height:1.35;margin:6px 0;font-size:15px}
+#gymGuide #gymTime{font-weight:bold;text-align:center;padding:5px 0;font-variant-numeric:tabular-nums}
+#gymGuide svg{display:block;width:100%;max-height:160px;background:#10242e;border-radius:14px;margin:9px auto}
+#gymGuide summary{cursor:pointer;padding:12px 4px;color:var(--md-on)}
+#gymGuide details details{border-top:1px solid var(--md-outline)}
+#gymGuide progress{display:block;width:100%;accent-color:var(--md-primary);height:9px}
+#gymRun button{width:100%;min-height:46px;margin:4px 0}
+#gymGuide:has(#gymRun:not([hidden])) #gymList{display:none}
+@media (orientation:landscape) and (max-height:540px){
+ #gymGuide article{display:grid;grid-template-columns:45% 1fr;column-gap:12px;padding:10px}
+ #gymGuide article svg{grid-column:1;grid-row:1/5;align-self:center}
+ #gymGuide article progress{grid-column:1/-1}
+ #gymRun {display:flex;align-items:center;gap:6px}
+ #gymRun>*{flex:1}
+}
+#offlinePanel {margin:6px 0;padding:14px;background:var(--md-c);border-radius:16px;color:var(--md-on)}
+#offlinePanel [hidden]{display:none!important}
+#packState {font-size:15px;font-weight:600;line-height:1.45}
+#packOptions {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin:9px 0}
+#packOptions label{display:flex;align-items:center;gap:6px;font-size:14px}
+#packWidth,#terrainScale{padding:6px;font:inherit;min-height:40px;color:var(--md-on);background:var(--md-surface)}
+#packTerrain{width:20px;height:20px;accent-color:var(--md-primary)}
+#packPrivacy {display:block;font-size:12px;line-height:1.4;margin-bottom:8px}
+#offlinePanel button,#packProgress {width:100%;margin:5px 0}
+#packProgress {accent-color:var(--md-primary)}
+#deletePack {background:transparent;color:var(--md-on)}
+#packChoice{display:flex;gap:8px;align-items:center;margin:10px 0}
+#usePack{width:20px;height:20px;accent-color:var(--md-primary)}
+#packState:empty{display:none}
+
+/* Mapy i teren */
+#terrainCard label{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:48px;color:var(--md-on);margin:0}
+#terrainCard input[type=checkbox]{flex:none;width:22px;height:22px;accent-color:var(--md-primary)}
+#terrainCard select{max-width:60%;min-height:40px;padding:5px;border-radius:10px;font:inherit;color:var(--md-on);background:var(--md-surface)}
+#terrainCard p{font-size:14px;line-height:1.45;margin:6px 0 12px;color:var(--md-on)}
+.slopeLegend{display:grid;grid-template-columns:repeat(6,1fr);gap:8px 4px;margin:9px 0 12px;font-size:12px;font-weight:600;text-align:center;color:var(--md-on)}
+.slopeLegend i{display:block;height:7px;border-radius:5px;margin-bottom:3px;box-shadow:inset 0 0 0 1px #11273730}
+.slopeLegend[hidden],#slopeNow[hidden]{display:none}
+@media(max-width:400px){.slopeLegend{grid-template-columns:repeat(3,1fr)}}
+.bike-map-marker{width:104px;height:104px}
+#slopeNow{border-radius:8px;padding:3px 6px;font-size:14px;font-weight:800;white-space:nowrap;color:#091422;font-variant-numeric:tabular-nums}
+#hudGhost{font-size:12px;line-height:1.2;text-align:right}
+#hudTime{white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:365px){#hudTime{font-size:21px}.hud-row{gap:4px}}
+#slopeNow::before{content:"";display:inline-block;width:12px;height:10px;margin-right:4px;background:currentColor;clip-path:polygon(0 39%,60% 39%,60% 0,100% 50%,60% 100%,60% 61%,0 61%)}
+#slopeNow[data-dir=up]::before{transform:rotate(-35deg)}
+#slopeNow[data-dir=down]::before{transform:rotate(35deg)}
+#packFiles summary{cursor:pointer;padding:12px 0;font-weight:600}
+#packFiles>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}
+#packFiles button{font-size:14px;min-height:44px;padding:6px}
+#terrainCard #fileRoute{width:100%;max-width:100%}
+#fileStatus{overflow-wrap:anywhere}

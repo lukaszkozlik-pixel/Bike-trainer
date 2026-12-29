@@ -37,7 +37,7 @@ with sync_playwright() as pw:
     g.click('#genGo')
     g.wait_for_function('genStatus.textContent.includes("Nie udało")')
     g.click('#genGo');g.wait_for_selector('#roadDirection');g.click('#genGo')
-    g.wait_for_function('state.running && state.roam')
+    g.click('#simulatePedals');g.wait_for_function('state.running && state.roam')
     assert g.locator('#roadChoices button').count()==3
     assert 'Prosto' in g.inner_text('#roadChoices [aria-pressed=true]')
     snap('turns')
@@ -66,6 +66,19 @@ with sync_playwright() as pw:
     g.click("#resumeTile");g.wait_for_function("state.roam && state.positionM>=265")
     g.click('#menuBtn');g.locator('#rideOptions button',has_text='wznów').click()
     g.wait_for_function("state.running")
+    g.evaluate("pauseRoute();updateLive()")
+    g.click('#turnBack')
+    g.wait_for_function('!state.roam.turn')
+    if g.evaluate("window.calls===1"):
+        assert "Nie udało" in g.inner_text("#reversePanel") and g.evaluate("pointAt(state.positionM+3).lon>pointAt(state.positionM).lon")
+        g.click('#turnBack')
+        g.wait_for_function('!state.roam.turn')
+    assert g.evaluate("state.positionM>=265 && pointAt(state.positionM+3).lon<pointAt(state.positionM).lon")
+    g.evaluate("state.positionM+=5;updateLive()")
+    g.click('#turnBack')
+    g.wait_for_function('!state.roam.turn')
+    assert g.evaluate("pointAt(state.positionM+3).lon>pointAt(state.positionM).lon && !state.running")
+    print("OK zawrócenie po wznowieniu i drugi zwrot")
     print("OK ponowienie, skręt, ślepa uliczka, pauza offline, prosto")
     g.click('#menuBtn');g.locator('#rideOptions button',has_text='Zakończ').click()
     g.wait_for_function('document.querySelector("#summary").innerText.includes("Zapisano ślad GPX")')
@@ -75,7 +88,7 @@ with sync_playwright() as pw:
     with g.expect_download() as dl:g.click('#trackDownload')
     xml=dl.value.path().read_text()
     assert g.evaluate("xml=>parseGPX(xml).length===state.points.length && state.totalM<320",xml)
-    g.click('#reverseBtn');g.click('#goBtn');g.wait_for_function("state.running && !state.roam")
+    g.click('#reverseBtn');g.click('#goBtn');g.click('#simulatePedals');g.wait_for_function('state.running');g.wait_for_function("state.running && !state.roam")
     assert not errors,errors
     print("OK GPX bez prognozy, trwały zapis, pobranie i odwrócenie")
     result=g.evaluate("""async()=>{
@@ -96,5 +109,21 @@ with sync_playwright() as pw:
       return reads===1 && state.totalM>2000 && hasElevations();
     }""")
     assert result
+    assert g.evaluate("""async()=>{
+      state.positionM=state.totalM-130;
+      const s=state.roam,edge=travelEdge(),node=s.graph.nodes.get(edge.id),out=node.out;
+      node.out=out.filter(e=>e.id!==edge.prev);
+      const points=state.points;
+      await turnAround();
+      const blocked=points===state.points && reversePanel.innerText.includes("jednokierunkowa");
+      node.out=out;
+      state.running=true;
+      const d=state.positionM;
+      await turnAround();
+      const ok=blocked&&state.running&&state.positionM>=d&&pointAt(state.positionM+5).lat<pointAt(state.positionM).lat;
+      state.running=false;
+      return ok;
+    }""")
+    print("OK odcinek jednokierunkowy i zawracanie w ruchu")
     print("OK doczytanie kolejnego obszaru bez fałszywego zawracania")
     b.close()

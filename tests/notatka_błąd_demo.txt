@@ -1,0 +1,6 @@
+DevTools Local Mode
+
+No local file for: /index.html
+
+
+przy generowaniu trasy jest błąd feth

@@ -7,9 +7,31 @@ async function drawMapImage(x,W,H){
   for(;;z--){const m=P.map(p=>merc(p,z));xs=m.map(a=>a[0]);ys=m.map(a=>a[1]);var x0=xs.reduce((a,b)=>Math.min(a,b)),x1=xs.reduce((a,b)=>Math.max(a,b)),y0=ys.reduce((a,b)=>Math.min(a,b)),y1=ys.reduce((a,b)=>Math.max(a,b));if(z<=2||(x1-x0<W-100&&y1-y0<H-100))break;}
   const ox=(x0+x1-W)/2,oy=(y0+y1-H)/2,jobs=[];
   x.save();x.beginPath();x.rect(0,0,W,H);x.clip(); // kafle nie mogą wyjść pod tytuł
-  if(showTiles)for(let i=Math.floor(ox/256);i*256<ox+W;i++)for(let j=Math.floor(oy/256);j*256<oy+H;j++)jobs.push(tile(`https://tile.openstreetmap.org/${z}/${i}/${j}.png`).then(im=>im&&x.drawImage(im,i*256-ox,j*256-oy)));
+  const local=routePacks.get(P);
+  if(local){
+    x.fillStyle="#e6ebdb";x.fillRect(0,0,W,H);
+    const fills={green:"#a9d2ac",town:"#e9e3da",water:"#8fc9e7"};
+    for(const kind of ["town","green","water","stream","road"]){
+      for(const f of local.data.features){
+        if(f.properties.type!==kind)continue;
+        const ring=!!fills[kind],pts=ring?f.geometry.coordinates[0]:f.geometry.coordinates;
+        x.beginPath();
+        for(const [lon,lat] of pts){const [u,v]=merc({lon,lat},z);x.lineTo(u-ox,v-oy);}
+        if(ring){x.fillStyle=fills[kind];x.fill();}
+        else{x.strokeStyle=kind==="stream"?"#6eb6df":f.properties.rank===3?"#ffd188":"#ffffff";x.lineWidth=f.properties.rank||2;x.stroke();}
+      }
+    }
+  }
+  if(allowRaster({pack:local,roadMode:state.roam}))for(let i=Math.floor(ox/256);i*256<ox+W;i++)for(let j=Math.floor(oy/256);j*256<oy+H;j++)jobs.push(tile(`https://tile.openstreetmap.org/${z}/${i}/${j}.png`).then(im=>im&&x.drawImage(im,i*256-ox,j*256-oy)));
   await Promise.all(jobs);
   const line=(a,b,color,width)=>{const A=merc(a,z),B=merc(b,z);x.strokeStyle=color;x.lineWidth=width;x.lineCap="round";x.beginPath();x.moveTo(A[0]-ox,A[1]-oy);x.lineTo(B[0]-ox,B[1]-oy);x.stroke();};
+  if(mapOptions.bands)for(const f of gradeBands(P)){
+    x.strokeStyle=f.properties.color;x.lineWidth=24;x.lineJoin="round";x.beginPath();
+    for(const [lon,lat] of f.geometry.coordinates){
+      const [u,v]=merc({lon,lat},z);x.lineTo(u-ox,v-oy);
+    }
+    x.stroke();
+  }
   for(let i=1;i<P.length;i++)line(P[i-1],P[i],"#26344a",10);
   for(let i=1;i<state.rec.length;i++)if(state.rec[i].lat!=null&&state.rec[i-1].lat!=null&&state.rec[i].lap===state.rec[i-1].lap)line(state.rec[i-1],state.rec[i],currentPowerZone(state.rec[i].power)?.color||"#7f8ea3",8);
   x.restore();
@@ -21,7 +43,7 @@ async function downloadPNG(){
     x.fillStyle="#050c1d";x.fillRect(0,0,1080,1920);
     if(state.points.length)await drawMapImage(x,1080,640);else drawPerformanceChartImage(x);
     const text=(t,px,py,size=28,color="#fff",bold=true)=>{x.font=`${bold?"bold ":""}${size}px system-ui`;x.fillStyle=color;x.fillText(t,px,py);};
-    x.fillStyle="#050c1dcc";x.fillRect(0,610,1080,30);if(showTiles&&state.points.length)text("© OpenStreetMap",850,633,20);
+    x.fillStyle="#050c1dcc";x.fillRect(0,610,1080,30);if((showTiles||routePacks.has(state.points))&&state.points.length)text("© OpenStreetMap contributors",735,633,20);
     let title=rideTitle(),size=52;
     const fits=()=>{x.font=`bold ${size}px system-ui`;return x.measureText(title).width<=980;};
     while(!fits()&&size>34)size-=2;

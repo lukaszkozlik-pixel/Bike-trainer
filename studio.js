@@ -40,7 +40,7 @@ function setupTrainer(mode){
   for(const b of $("trainerModes").children)b.setAttribute("aria-pressed",String(b.dataset.modeId===mode));
   $("manualLabel").hidden=mode==="plan";$("fitSetup").hidden=mode!=="plan";
   const r=targetRange(mode);
-  $("ergTip").textContent=mode==="plan"?"Wybierz zapisany trening, wczytaj FIT lub ułóż własny plan.":mode==="power"?"Trenażer utrzymuje zadaną moc. Możesz ją zmienić podczas jazdy.":"Ustaw stały poziom oporu. Moc zależy od tempa pedałowania.";
+  $("ergTip").textContent=mode==="plan"?"Wybierz zapisany trening, wczytaj FIT, ZWO, ERG lub MRC lub ułóż własny plan.":mode==="power"?"Trenażer utrzymuje zadaną moc. Możesz ją zmienić podczas jazdy.":"Ustaw stały poziom oporu. Moc zależy od tempa pedałowania.";
   $("manualUnit").textContent=mode==="power"?"Moc (W)":"Poziom oporu";
   const scale=mode==="resistance"?10:1;
   if(r)Object.assign($("manualValue"),{min:r.min/scale,max:r.max/scale,step:r.step/scale,value:alignTarget(mode==="power"?100:r.min,r)/scale});
@@ -59,18 +59,18 @@ function checkTrainer(t){
   const valid=v=>Number.isFinite(v)&&v>=r.min&&v<=r.max;
   if(t.mode==="plan"){
     let end=0;
-    if(!Array.isArray(t.steps)||!t.steps.length||t.steps.length>2000||t.steps.some(p=>!valid(p.watts)||!Number.isFinite(p.seconds)||p.seconds<1||(end+=p.seconds)!==p.end||end>86400))
+    if(!Array.isArray(t.steps)||!t.steps.length||t.steps.length>2000||t.steps.some(p=>!valid(p.watts*(t.intensity||100)/100)||p.to!=null&&!valid(p.to*(t.intensity||100)/100)||!Number.isFinite(p.seconds)||p.seconds<1||(end+=p.seconds)!==p.end||end>86400))
       throw new Error("Nieprawidłowy plan lub moc poza zakresem trenażera.");
   }else if(!valid(t.value)||alignTarget(t.value,r)!==t.value)throw new Error("Wybierz wartość zgodną z zakresem i krokiem urządzenia.");
 }
 $("ergStart").onclick=async()=>{
-  const mode=setupMode,t={mode,steps:mode==="plan"?plan:null,value:mode==="plan"?plan?.[0].watts:$("manualValue").valueAsNumber*(mode==="resistance"?10:1)};
+  const mode=setupMode,t={mode,steps:mode==="plan"?plan.map(s=>({...s})):null,value:mode==="plan"?plan?.[0].watts:$("manualValue").valueAsNumber*(mode==="resistance"?10:1)};
   try{checkTrainer(t);}catch(e){$("ergStatus").textContent=e.message;return;}
   if(!await mayLeave())return;
   ergDlg.close();
   selectRoute({points:[],name:mode==="plan"?planTitle:mode==="power"?"Rower • ERG":"Rower • opór"});
   state.free=true;state.trainer=t;$("startBtn").disabled=false;
-  goRide();$("startBtn").click();updateLive();
+  goRide();waitForPedals();updateLive();
 };
 function afterFinishMode(){
   const r=targetRange("resistance");
@@ -103,21 +103,24 @@ function showStudio(){
 function renderTrainer(){
   const t=state.trainer;if(!t)return;
   const r=targetRange(t.mode),steps=t.steps;
-  const i=steps?.findIndex(p=>p.end>getElapsed());
-  if(steps&&i>=0&&r)t.value=alignTarget(steps[i].watts,r);
-  $("stageTitle").textContent=steps?(i>=0?"Etap "+(i+1)+" / "+steps.length+" · "+formatTime(Math.ceil(steps[i].end-getElapsed())):"Koniec planu"):
+  const time=planTime(t),i=steps?.findIndex(p=>p.end>time);
+  if(steps&&i>=0&&r)t.value=alignTarget(rampWatts(steps[i],time)*(t.intensity||100)/100,r);
+  $("stageTitle").textContent=steps?(i>=0?"Etap "+(i+1)+" / "+steps.length+" · "+formatTime(Math.ceil(steps[i].end-time))+(steps[i].cad?" · Cel "+steps[i].cad+" rpm":""):"Koniec planu"):
     t.mode==="power"?"ERG • moc docelowa":t.mode==="slope"?"Nachylenie":"Poziom oporu";
   $("target").textContent=targetText(t.value,t.mode);
-  $("less").disabled=!!steps||!r||t.value<=r.min;
-  $("more").disabled=!!steps||!r||t.value>=r.max;
+  $("less").disabled=!r||(!steps&&t.value<=r.min);
+  $("more").disabled=!r||(!steps&&t.value>=r.max);
   $("trainerNote").textContent=state.lastControlError||(!state.running?"Wstrzymano":state.lastCommand===t.value?"Ustawiono na trenażerze":"Ustawianie…");
-  if(steps)updateTimeline(steps,getElapsed());
+  if(steps){
+    updateTimeline(steps,time);
+    $("trainerNote").textContent="Intensywność "+(t.intensity||100)+"% · "+$("trainerNote").textContent;
+  }
   $("hudTime").textContent=formatTime(getElapsed());
   $("hudLeft").textContent=fmtKm(state.extraM+state.positionM-state.startM);
   $("hudDone").textContent="przejechano";
 }
 function nudge(dir){
-  const t=state.trainer,r=targetRange(t.mode);if(!r||t.steps)return;
+  const t=state.trainer,r=targetRange(t.mode);if(!r)return;if(t.steps)return adjustStage(dir<0?"less":"more");
   t.value=alignTarget(t.value+dir*r.step*Math.max(1,Math.round((t.mode==="power"?5:1)/r.step)),r);
   renderTrainer();controlTick();
 }
@@ -150,7 +153,7 @@ async function trainerTick(){
   const t=state.trainer;
   if(!t||!state.running||commandBusy)return;
   renderTrainer();
-  if(t.steps&&getElapsed()>=t.steps.at(-1).end){
+  if(t.steps&&planTime(t)>=t.steps.at(-1).end){
     pauseRoute();saveRide();menuDlg.close();endDlg.querySelector("h2").textContent="Koniec planu";
     endDlg.querySelector("div button").hidden=true;endDlg.showModal();return;
   }

@@ -37,7 +37,7 @@ with sync_playwright() as p:
     f.value.set_files(gpx); g.wait_for_selector("#startRange")
     g.wait_for_function("previewMap?.queryRenderedFeatures({layers:['route-line']}).length>0",timeout=12000)
     check("MapLibre w podglądzie",g.evaluate("!!previewMap && !window.L"))
-    g.evaluate(READY); g.fill("#startRange", "20"); g.click("#goBtn"); g.wait_for_timeout(2300)
+    g.evaluate(READY); g.fill("#startRange", "20"); g.click("#goBtn"); g.wait_for_timeout(300);assert g.evaluate("state.waiting&&!state.running&&!state.rec.length");g.evaluate("beginPedaling()");g.wait_for_timeout(2300)
     check("jazda z wybranego punktu", g.evaluate("state.running && state.startM>0 && state.rec.length>0 && home.hidden"))
     check("perspektywa i śledzenie",g.evaluate("state.map.getPitch()>50&&state.followMap"))
     check("czas na ekranie", g.inner_text("#hudTime") != "00:00")

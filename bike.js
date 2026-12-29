@@ -10,18 +10,30 @@ function bikeElement(){
   canvas.setAttribute("aria-label","Pozycja na trasie");
   return canvas;
 }
+function roadTilt(distance){
+  const a=Math.max(0,distance-12),b=Math.min(state.totalM,distance+12);
+  if(b-a<5||!Number.isFinite(state.points[0]?.ele))return 0;
+  const g=100*(elevationAt(b)-elevationAt(a))/(b-a);
+  return Math.round(Math.max(-18,Math.min(18,g||0))*10)/10;
+}
 function turnBike(distance=state.positionM){
   const map=state.map,c=state.positionMarker?.getElement();
   if(!map||!c)return;
   const angle=Math.round(routeBearing(distance)-map.getBearing()),pitch=Math.round(map.getPitch());
-  const key=angle+"/"+pitch;
+  const slope=pitch<20?0:roadTilt(distance);
+  const key=angle+"/"+pitch+"/"+slope;
+  c.dataset.slope=String(slope);
   if(c.dataset.view===key)return;
   c.dataset.view=key;
   const ctx=c.getContext("2d"),rad=Math.PI/180;
   const s=Math.sin(angle*rad),f=Math.cos(angle*rad),h=Math.cos(pitch*rad),v=Math.sin(pitch*rad);
   ctx.setTransform(2,0,0,2,96,96);ctx.clearRect(-48,-48,96,96);
   ctx.lineCap=ctx.lineJoin="round";
-  const project=([x,z=0,y=0])=>[x*s+y*f,(-x*f+y*s)*h-z*v];
+  const tilt=Math.atan(slope/100),ct=Math.cos(tilt),st=Math.sin(tilt);
+  const project=([x,z=0,y=0])=>{
+    const along=x*ct-z*st,up=x*st+z*ct;
+    return [along*s+y*f,(-along*f+y*s)*h-up*v];
+  };
   function path(points,color,width,fill=false){
     ctx.beginPath();
     points.forEach((p,i)=>ctx[i?"lineTo":"moveTo"](...project(p)));
@@ -52,20 +64,24 @@ function followPosition(distance,resetZoom=false){
   if(!map||!state.points.length)return;
   const center=coordsOf(pointAt(distance)),bearing=routeBearing(distance)-(perspective?SIDE_ANGLE:0);
   state.positionMarker.setLngLat(center);
-  map.jumpTo({center,bearing,pitch:perspective?RIDE_PITCH:0,...(resetZoom?{zoom:Math.max(16,map.getZoom())}:{})});
+  const target=RIDE_PITCH+(mapOptions.camera?roadTilt(distance)*.35:0);
+  const pitch=resetZoom||map.getPitch()<20||!mapOptions.camera?target:map.getPitch()+(target-map.getPitch())*.19;
+  map.jumpTo({center,bearing,pitch:perspective?pitch:0,...(resetZoom?{zoom:Math.max(16,map.getZoom())}:{})});
   turnBike(distance);
 }
 function initMap(){
   const el=$("map");el.classList.remove("map-placeholder");
   const map=state.map=createMap("map",{points:state.points,center:coordsOf(pointAt(state.positionM)),zoom:16,pitch:perspective?RIDE_PITCH:0});
-  $("perspectiveBtn").hidden=!map;rideLayerBtn.hidden=!map||!showTiles;
+  $("perspectiveBtn").hidden=!map;rideLayerBtn.hidden=!map||!allowRaster(map);
   if(!map)return;
   state.positionMarker=new maplibregl.Marker({element:bikeElement(),anchor:"center",
     pitchAlignment:"viewport",rotationAlignment:"viewport",subpixelPositioning:true})
     .setLngLat(coordsOf(pointAt(state.positionM))).addTo(map);
   map.addControl(new maplibregl.NavigationControl({showCompass:false}),"top-right");
   let timer;
+  map.on("remove",()=>clearTimeout(timer));
   function follow(){
+    if(state.map!==map)return;
     clearTimeout(timer);state.followMap=true;updateFollowButton();followPosition(state.positionM,true);
   }
   function manual(e){
@@ -97,7 +113,7 @@ function drawMap(){
   const map=state.map;
   const apply=()=>map.getSource("route")?.setData(routeData(state.points,[]));
   if(map.getSource("route"))apply();else map.once("load",apply);
-  followPosition(state.positionM,true);
+  if(state.followMap)followPosition(state.positionM);else moveMapMarker();
 }
 function moveMapMarker(){
   if(!state.map||!state.points.length||state.running&&state.followMap)return;

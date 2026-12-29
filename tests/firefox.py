@@ -53,7 +53,7 @@ with sync_playwright() as pw:
     page.click("#routeDlg .layer-btn")
     print("OK   import GPX, wybór startu na mapie i satelita")
     page.fill("#startRange","0")
-    page.click("#goBtn")
+    page.click("#goBtn");page.click('#simulatePedals');page.wait_for_function('state.running')
     assert page.evaluate("state.startM===0 && state.routeName.endsWith('od końca')")
     page.wait_for_function("state.rec.length>=2 && state.lastCommand!=null")
     assert page.evaluate('state.positionM>state.startM && state.rec.at(-1).power>0 && state.rec.at(-1).hr>0 && Number.isFinite(state.rec.at(-1).ele)')

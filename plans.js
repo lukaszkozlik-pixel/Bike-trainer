@@ -18,10 +18,10 @@ function validPlan(p){
   let total=0;
   return typeof p?.id==="string"&&p.id.length>0&&typeof p.name==="string"&&p.name.trim().length>0&&
     Array.isArray(p.steps)&&p.steps.length>0&&p.steps.length<=2000&&p.steps.every(s=>
-      Number.isFinite(s?.seconds)&&s.seconds>=1&&(total+=s.seconds)<=86400&&
+      Number.isFinite(s?.seconds)&&s.seconds>=1&&(s.cad==null||Number.isInteger(s.cad)&&s.cad>0&&s.cad<=250)&&(s.to==null||Number.isFinite(s.to)&&s.to>0&&(s.pct!=null?s.to<=1000:Number.isInteger(s.to)&&s.to<=32767))&&(total+=s.seconds)<=86400&&
       (s.pct!=null?Number.isFinite(s.pct)&&s.pct>0&&s.pct<=1000:Number.isInteger(s.watts)&&s.watts>=1&&s.watts<=32767));
 }
-const planKey=p=>JSON.stringify([p.name,p.steps.map(s=>[s.seconds,s.pct??null,s.pct==null?s.watts:null])]);
+const planKey=p=>JSON.stringify([p.name,p.steps.map(s=>[s.seconds,s.pct??null,s.pct==null?s.watts:null,s.to??null,s.cad??null])]);
 async function mergePlans(rows){
   const stored=await planTx("readonly",s=>s.getAll()),keys=new Set(stored.map(planKey)),ids=new Set(stored.map(x=>x.id));
   for(const p of rows){
@@ -33,17 +33,34 @@ function resolveSteps(steps){
   let end=0;
   return steps.map(s=>{
     if(s.pct!=null&&!state.ftp)throw new Error("Ten plan wymaga ustawienia FTP.");
-    return {seconds:s.seconds,watts:s.pct!=null?Math.round(s.pct*state.ftp/100):s.watts,end:end+=s.seconds};
+    const value=n=>s.pct!=null?Math.round(n*state.ftp/100):n;
+    return {seconds:s.seconds,watts:value(s.pct??s.watts),to:s.to!=null?value(s.to):undefined,cad:s.cad,end:end+=s.seconds};
   });
 }
 function plotSteps(canvas,steps){
   const ctx=canvas.getContext("2d"),w=canvas.width=1600,h=canvas.height=180;
-  const max=steps.reduce((m,p)=>Math.max(m,p.watts),1),total=steps.at(-1).end;
+  const editing=canvas.id==="draftChart",factor=canvas.id==="planChart"?(state.trainer.intensity||100)/100:1;
+  const max=steps.reduce((m,p)=>Math.max(m,p.watts,p.to||0),editing?Math.max(200,state.ftp||0):1),total=steps.at(-1).end;
   let left=0;
   for(const p of steps){
     const right=w*p.end/total,height=Math.max(4,(h-10)*p.watts/max);
-    ctx.fillStyle=currentPowerZone(p.watts)?.color||"#84cbbb";
-    ctx.fillRect(left,h-height,Math.max(1,right-left-2),height);
+    ctx.fillStyle=currentPowerZone(p.watts*factor)?.color||"#84cbbb";
+    if(p.to!=null&&p.to!==p.watts&&state.ftp&&right-left>2){
+      const gradient=ctx.createLinearGradient(left,0,right,0);
+      for(let j=0;j<=32;j++){
+        const color=currentPowerZone((p.watts+(p.to-p.watts)*j/32)*factor)?.color||"#84cbbb";
+        gradient.addColorStop(j/32,color);
+      }
+      ctx.fillStyle=gradient;
+    }
+    const endY=h-Math.max(4,(h-10)*(p.to??p.watts)/max);
+    ctx.beginPath();ctx.moveTo(left,h);ctx.lineTo(left,h-height);ctx.lineTo(Math.max(left+0.5,right-1),endY);ctx.lineTo(Math.max(left+0.5,right-1),h);ctx.fill();
+    if(canvas.id==="draftChart"){
+      ctx.fillStyle="#fff";
+      for(const f of p.to==null?[.5]:[.1,.9]){
+        ctx.beginPath();ctx.ellipse(left+f*(right-left),(h-height)*(1-f)+endY*f,17,7,0,0,Math.PI*2);ctx.fill();
+      }
+    }
     left=right;
   }
 }
@@ -65,14 +82,15 @@ function updateTimeline(steps,time){
   $("planCursor").style.left=(100*time/total)+"%";
   $("planElapsed").textContent=formatTime(time);
   $("planRemaining").textContent="Zostało "+formatTime(Math.ceil(total-time));
-  $("planNow").textContent=p?(currentPowerZone(p.watts)?.name||"Cel")+" · "+p.watts+" W":"Koniec planu";
-  $("planNext").textContent=next?"Dalej "+next.watts+" W · "+formatTime(next.seconds):p?"Ostatni etap":"";
+  $("planNow").textContent=p?(currentPowerZone(state.trainer.value)?.name||"Cel")+" · "+state.trainer.value+" W":"Koniec planu";
+  $("planNext").textContent=next?"Dalej "+Math.round(next.watts*(state.trainer.intensity||100)/100)+" W · "+formatTime(next.seconds):p?"Ostatni etap":"";
 }
 $("fitSetup").insertAdjacentHTML("afterbegin",`<label>Moje plany<select id="planList"><option value="">Brak zapisanych planów</option></select></label>
 <div class="planTools"><button class="primary" id="newPlan">+ Nowy plan</button></div>
 <p id="planNotice" role="status"></p><div id="planManage" hidden><div class="planTools"><button class="secondary" id="editPlan">Edytuj</button><button class="secondary" id="copyPlan">Kopiuj</button><button class="secondary" id="deletePlan">Usuń</button></div>
 <canvas id="planPreview" aria-label="Profil planu"></canvas></div>`);
-$("chooseFit").textContent="Importuj FIT";
+$("fitInput").accept=".fit,.erg,.mrc,.zwo";
+$("chooseFit").textContent="Importuj plik";
 $("newPlan").parentElement.append($("chooseFit"));
 $("planList").onchange=()=>selectPlan(library.find(p=>p.id===$("planList").value));
 function selectPlan(p){
@@ -90,7 +108,7 @@ function selectPlan(p){
       plan.forEach((s,i)=>{
         const row=document.createElement("div"),z=currentPowerZone(s.watts);
         row.style.borderLeft="5px solid "+(z?.color||"#84cbbb");
-        row.textContent=(i+1)+".  "+formatTime(s.seconds)+" · "+s.watts+" W"+(p.steps[i].pct?" ("+p.steps[i].pct+"%)":"")+(z?" · "+z.name:"");
+        row.textContent=(i+1)+".  "+formatTime(s.seconds)+" · "+s.watts+(s.to!=null?" → "+s.to:"")+" W"+(s.cad?" · "+s.cad+" rpm":"")+(p.steps[i].pct?" ("+p.steps[i].pct+(p.steps[i].to?" → "+p.steps[i].to:"")+"%)":"")+(z?" · "+z.name:"");
         frag.append(row);
       });
       $("fitSteps").append(frag);
@@ -124,9 +142,10 @@ $("fitInput").onchange=async e=>{
   e.target.value="";$("ergStart").disabled=true;
   $("planNotice").textContent="Wczytywanie…";
   try{
-    if(file.size>2097152)throw new Error("Plan FIT przekracza 2 MB.");
-    const steps=decodeWorkout(await file.arrayBuffer(),state.ftp||100).map(s=>s.pct?{seconds:s.seconds,pct:s.pct}:{seconds:s.seconds,watts:s.watts});
-    const p={id:planId(),name:file.name.replace(/\.fit$/i,"")||"Plan FIT",updated:Date.now(),steps};
+    if(file.size>2097152)throw new Error("Plan przekracza 2 MB.");
+    const steps=await importIntervals(file);
+    const p={id:planId(),name:file.name.replace(/\.(fit|zwo|erg|mrc)$/i,"")||"Plan",updated:Date.now(),steps};
+    if(!validPlan(p))throw Error("Sprawdź czas, moc i kadencję w pliku.");
     try{await storePlan(p);}catch(err){selectPlan(p);$("planNotice").textContent="Nie udało się zapisać. Plan dostępny do zamknięcia strony.";}
   }catch(err){selectPlan(null);$("planNotice").textContent=err.message;}
 };
@@ -140,7 +159,8 @@ const editor=sheet("planEditor","Edytor planu ERG");
 editor.lastElementChild.innerHTML=`
 <label>Nazwa treningu<input type="text" id="planName" maxlength="160" placeholder="np. Interwały 5 × 3 min"></label>
 <div id="draftPreview"><canvas id="draftChart"></canvas><small id="draftInfo"></small></div>
-<p>Czas wpisz jako min:ss lub w sekundach. Moc podaj w watach albo jako procent FTP.</p>
+<p class="editTip">Przeciągnij słupek w pionie, aby zmienić moc. Na rampie przeciągnij początek lub koniec. Czas wpisz jako min:ss lub w sekundach.</p>
+<div class="rowLegend"><span>#</span><span>Czas</span><span>Moc</span><span>Jednostka</span></div>
 <div id="draftRows"></div>
 <div class="planTools"><button class="secondary" id="addStep">+ Etap</button><button class="secondary" id="repeatSteps">Powtórz blok</button></div>
 <div id="repeatBox" hidden><label>Od etapu<input type="number" id="blockFrom" min="1"></label><label>Do etapu<input type="number" id="blockTo" min="1"></label><label>Dodatkowe kopie<input type="number" id="blockCount" min="1" value="1"></label><button class="secondary" id="applyRepeat">Dodaj kopie</button></div>
@@ -152,9 +172,11 @@ function stepRow(s){
   row.innerHTML=`<b></b><input type="text" aria-label="Czas etapu" inputmode="text">
   <input type="number" min="0.5" step="0.5" aria-label="Moc">
   <select aria-label="Jednostka"><option value="watts">W</option><option value="pct">% FTP</option></select>
+  <div class="extraTargets"><label>Koniec rampy<input type="number" placeholder="Stała moc" min="0.5" step="0.5" class="endPower"></label><label>Kadencja (rpm)<input type="number" placeholder="Dowolna" min="1" max="250" class="cadGoal"></label></div>
   <div><button data-act="up" aria-label="Przesuń wyżej">↑</button><button data-act="down" aria-label="Przesuń niżej">↓</button><button data-act="copy">Kopiuj</button><button data-act="remove">Usuń</button></div>`;
   row.children[1].value=Number.isInteger(s.seconds)?formatTime(s.seconds):s.seconds;
   row.children[2].value=s.pct??s.watts;row.children[3].value=s.pct?"pct":"watts";
+  row.querySelector(".endPower").value=s.to??"";row.querySelector(".cadGoal").value=s.cad??"";
   return row;
 }
 function readDraft(){
@@ -165,7 +187,10 @@ function readDraft(){
     const key=row.children[3].value,value=row.children[2].valueAsNumber;
     if(!Number.isFinite(seconds)||seconds<1||!(value>0)||(key==="watts"?(!Number.isInteger(value)||value>32767):value>1000))
       throw new Error("Etap "+(i+1)+" • sprawdź czas i moc.");
-    return {seconds,[key]:value};
+    const to=row.querySelector(".endPower"),cad=row.querySelector(".cadGoal");
+    if(to.validity.badInput||cad.validity.badInput||to.value&&(!(to.valueAsNumber>0)||(key==="watts"?(!Number.isInteger(+to.value)||+to.value>32767):+to.value>1000))||cad.value&&(!Number.isInteger(+cad.value)||+cad.value<1||+cad.value>250))
+      throw Error("Etap "+(i+1)+" • sprawdź moc końcową i kadencję (1–250 rpm).");
+    return {seconds,[key]:value,...(to.value?{to:+to.value}:{}),...(cad.value?{cad:+cad.value}:{})};
   });
 }
 function previewDraft(){
@@ -179,7 +204,7 @@ function previewDraft(){
   try{
     const steps=resolveSteps(readDraft());
     plotSteps($("draftChart"),steps);
-    $("draftInfo").textContent="Czas "+formatTime(steps.at(-1).end)+" · Etapy: "+steps.length+" · Maks. "+Math.max(...steps.map(s=>s.watts))+" W";
+    $("draftInfo").textContent="Czas "+formatTime(steps.at(-1).end)+" · Etapy: "+steps.length+" · Maks. "+Math.max(...steps.map(s=>Math.max(s.watts,s.to||0)))+" W";
   }catch(err){$("draftChart").width=1;$("draftInfo").textContent=err.message;}
 }
 function openEditor(p,copy=false){

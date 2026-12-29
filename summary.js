@@ -98,6 +98,7 @@ function showSummary(showTrack=false){
 <h3>Tętno</h3><p>śr. ${num(s.hr)} • maks. ${num(s.maxHr)} bpm</p><div class="sum-hist">${hist}</div>
 <h3>Profil trasy</h3><canvas id="sumProfile"></canvas>
 <div class="sum-actions"><button id="fitBtn" class="primary">Pobierz plik FIT</button><button id="pngBtn" class="primary">Pobierz obrazek</button><button id="closeSumBtn" class="secondary">Zamknij</button></div></div>`;
+  addMusicButton(box.querySelector(".sum-actions"),$("closeSumBtn"));
   $("titleInput").value=rideTitle();$("titleInput").oninput=e=>state.title=e.target.value;$("titleInput").onchange=e=>setTitle(e.target.value);
   box.hidden=false;box.scrollTop=0;document.body.style.overflow="hidden";
   $("fitBtn").onclick=downloadFIT;$("pngBtn").onclick=downloadPNG;$("closeSumBtn").onclick=closeSummary;
@@ -125,6 +126,6 @@ function finishRide(){
   if(state.running){if(!confirm("Zakończyć trening?"))return;pauseRoute();}
   if(document.body.classList.contains("ride-mode"))toggleRideMode();
   const roaming=!!state.roam,track=roaming?finishRoad():null;
-  $("startBtn").disabled=true;document.body.classList.remove("paused");player.pause();state.done=state.rec[0].ts;saveRide(true);showSummary(!!track);if(roaming)archiveRoad(track);if(typeof offerHrMax==="function")setTimeout(()=>offerHrMax(state.rec),500);
+  $("startBtn").disabled=true;document.body.classList.remove("paused");leaveMusic();state.done=state.rec[0].ts;saveRide(true);showSummary(!!track);if(roaming)archiveRoad(track);if(typeof offerHrMax==="function")setTimeout(()=>offerHrMax(state.rec),500);
 }
 $("finishBtn").addEventListener("click",finishRide);

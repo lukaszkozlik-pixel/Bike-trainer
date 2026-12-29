@@ -10,7 +10,8 @@ document.querySelectorAll(".sheet:not(#menuDlg) header button").forEach(b=>{b.te
 
 const activeRide=()=>state.rec.length>0&&state.done!==state.rec[0].ts;
 function goHome(){
-  player.pause();
+  cancelWait();
+  leaveMusic();
   if(state.running){pauseRoute();saveRide();}
   if(document.body.classList.contains("ride-mode"))toggleRideMode();
   home.hidden=false;$("resumeTile").hidden=!activeRide();$("homeStatus").textContent="";setTimeout(refreshResume,400);
@@ -25,12 +26,13 @@ async function showRoutes(){
   const add=document.createElement("button");add.id="addGpxBtn";add.type="button";add.className="primary";add.textContent="➕ Dodaj z GPX";
   add.onclick=async()=>{if(await mayLeave()){routesDlg.close();$("gpxInput").value="";$("gpxInput").click();}};box.prepend(add);
 
+  const cached=new Set(await packTx("readonly",s=>s.getAllKeys()).catch(()=>[]));
   const seen=new Set();
   for(const r of all.sort((a,b)=>!!b.fav-!!a.fav||b.savedAt-a.savedAt)){
     const key=routeKey(r.points);if(seen.has(key))continue;seen.add(key);
     const b=document.createElement("button");b.className="card route";b.innerHTML="<b></b><small></small>";
     b.firstChild.textContent=r.name.replace(/\.gpx$/i,"").replace(/_+/g," ");
-    b.lastChild.textContent=fmtKm(r.totalM);
+    b.lastChild.textContent=fmtKm(r.totalM)+(cached.has(r.id)?" · ✓ Offline":"");
     b.onclick=async()=>{if(!await mayLeave())return;await loadSavedRoute(r.id);$("savedRoutes").value=r.id;routesDlg.close();openRoute();};
     const star=document.createElement("button");star.type="button";star.className="fav";
     star.textContent=r.fav?"★":"☆";star.setAttribute("aria-label",r.fav?"Usuń z ulubionych":"Dodaj do ulubionych");
@@ -48,6 +50,7 @@ function openRoute(){
   // Cały podgląd, w tym pojedynczy suwak, ma jeden stały kontener.
   previewBox.innerHTML=`
     <div id="previewMap"></div>
+    ${slopeLegend()}
     <div class="sum-grid">
       <div><b id="previewLength"></b><small>Długość</small></div>
       <div><b id="previewGain"></b><small>Przewyższenie</small></div>
@@ -65,15 +68,24 @@ function openRoute(){
     <p class="route-meta">${original.length} punktów • wysokości: <span id="previewSource"></span></p>
     <p id="previewTime"></p>
     <div class="go"><button id="goBtn" class="primary">JEDŹ ▶</button><button id="trackDownload" class="secondary">Pobierz GPX</button><button id="delRoute" class="secondary">Usuń trasę</button></div>`;
+  previewBox.querySelector(".slopeLegend").hidden=!mapOptions.bands;
   $("previewSource").textContent=source;
   routeDlg.showModal();routeDlg.scrollTop=0;
-  previewMap=createMap("previewMap",{points:original,interactive:false});
-  if(previewMap)$("previewMap").after(layerButton());
+  let picker,reversed=false;
+  function redrawPreview(){
+    const idx=+$("startRange").value;
+    previewMap?.remove();previewBox.querySelector(".layer-btn")?.remove();
+    previewMap=createMap("previewMap",{points:state.points,interactive:false});
+    if(previewMap&&allowRaster(previewMap))$("previewMap").after(layerButton());
+    picker=bindStartPicker();picker.reset(reversed);
+    $("startRange").value=idx;$("startRange").dispatchEvent(new Event("input"));
+  }
+  redrawPreview();
+  offlinePanel($("savedRoutes").value,original,redrawPreview);
   $("trackDownload").onclick=()=>downloadTrack(name,original);
   $("delRoute").hidden=!$("savedRoutes").value;
   $("delRoute").onclick=async()=>{if(!confirm("Usunąć tę trasę? Historia treningów zostanie."))return;await deleteSavedRoute();routeDlg.close();showRoutes();};
-  const picker=bindStartPicker();
-  let reversed=false;
+
   function refresh(){
     let up=0,highest=-Infinity;
     state.points.forEach((p,i)=>{
@@ -93,14 +105,20 @@ function openRoute(){
   function changeDirection(reverse){
     if(reversed===reverse)return;
     reversed=reverse;
-    selectRoute({points:reverse?original.slice().reverse():original,
+    const points=reverse?original.slice().reverse():original;
+    if(routePacks.has(original))routePacks.set(points,routePacks.get(original));
+    selectRoute({points,
       name:reverse?title.textContent+" • od końca":name,elevationSource:source});
+    if(previewMap){
+      const m=previewMap,apply=()=>m.getSource("route")?.setData(routeData(state.points,[]));
+      if(m.getSource("route"))apply();else m.once("load",apply);
+    }
     refresh();
   }
   $("forwardBtn").onclick=()=>changeDirection(false);
   $("reverseBtn").onclick=()=>changeDirection(true);
   refresh();
-  $("goBtn").onclick=()=>{if($("startBtn").disabled){$("previewTime").textContent="Połącz Direto, zamknij ustawienia i naciśnij JEDŹ jeszcze raz.";settingsDlg.showModal();return;}if(!state.hrDevice?.gatt?.connected&&!confirm("Pulsometr nie jest połączony. Jechać bez tętna?")){settingsDlg.showModal();return;}state.startM=picker.distance();state.positionM=state.startM;routeDlg.close();goRide();updateLive();$("startBtn").click();};
+  $("goBtn").onclick=()=>{if($("startBtn").disabled){$("previewTime").textContent="Połącz Direto, zamknij ustawienia i naciśnij JEDŹ jeszcze raz.";settingsDlg.showModal();return;}if(!state.hrDevice?.gatt?.connected&&!confirm("Pulsometr nie jest połączony. Jechać bez tętna?")){settingsDlg.showModal();return;}state.startM=picker.distance();state.positionM=state.startM;routeDlg.close();goRide();updateLive();waitForPedals();};
 }
 async function previewHistory(){
   const time=$("previewTime");
@@ -134,7 +152,7 @@ const resumable=r=>!r.finished&&r.rec.length&&Date.now()-r.rec[r.rec.length-1].t
 async function resumeRide(r){
   if(state.running)return;
   if(!resumable(r)){alert("Nie można wznowić: minęła ponad godzina od przerwania.");return;}
-  clearRoad();if(r.roam)state.roam=roamSession(r.roam.junctions);
+  await bindPack(r.packId,r.points);releaseRideMap();clearRoad();if(r.roam)state.roam=roamSession(r.roam.junctions);
   Object.assign(state,{trainer:r.trainer||null,lastControlError:"",points:r.points,routeName:r.name,title:r.title||"",startM:r.startM||0,extraM:r.extraM||0,free:!!r.free,routeTime:r.routeTime??null,elapsedBase:r.elapsed,done:null,lastCommand:null,lastPositionAt:0,lastHrChartAt:-Infinity,rec:r.rec,
     powerLog:[],hrLog:[]});
   for(const s of r.rec){const sec=Math.floor(s.t??0);if(Number.isFinite(s.power))state.powerLog[sec]={sum:s.power,n:1};state.hrLog.push({t:sec,hr:s.hr});}

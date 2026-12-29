@@ -17,14 +17,15 @@ function actStats(a){
   return {hr:hr.length?Math.round(hr.reduce((x,y)=>x+y,0)/hr.length):"—",max:hr.length?Math.max(...hr):"—",zones,dist:a.dist,
     spm:a.elapsed&&a.steps?Math.round(a.steps/a.elapsed*60):"—",stride:a.steps>20&&a.dist?(a.dist/a.steps).toFixed(2).replace(".",",")+" m":"—"};
 }
+const runDistance=a=>a.indoor?(a.dist?(a.dist/1000).toLocaleString("pl-PL",{maximumFractionDigits:3})+" km":"—"):fmtKm(a.dist);
 function actHTML(a){
   const s=actStats(a),t=(v,l)=>`<div><b>${v}</b><small>${l}</small></div>`;
-  return `<div class="sum-grid">${t(formatTime(a.elapsed),"Czas")}${t(kcalText(activityEnergy(a)),activityEnergy(a)!=null?"Spalone kalorie (szac.)":a.kind==="run"&&!a.dist?"Brak dystansu":"Ustaw wagę dla kcal")}${t(state.hrBpm&&act===a?state.hrBpm:"—","Tętno teraz")}${t(s.hr,"Śr. tętno")}${t(s.max,"Maks. tętno")}${a.kind==="run"?t(fmtKm(a.dist),"Dystans")+t(paceText(a.dist,a.elapsed),"Śr. tempo")+t(s.spm,"Kadencja (szac.)")+t(s.stride,"Dł. kroku (szac.)")+t(Math.round(a.up)+" m ↑ / "+Math.round(a.down)+" m ↓","Przewyższenie"):""}</div>`+
+  return `<div class="sum-grid">${t(formatTime(a.elapsed),"Czas")}${t(kcalText(activityEnergy(a)),activityEnergy(a)!=null?"Spalone kalorie (szac.)":a.kind==="run"&&!a.dist?"Brak dystansu":"Ustaw wagę dla kcal")}${t(state.hrBpm&&act===a?state.hrBpm:"—","Tętno teraz")}${t(s.hr,"Śr. tętno")}${t(s.max,"Maks. tętno")}${a.kind==="run"?t(runDistance(a),"Dystans")+t(paceText(a.dist,a.elapsed),"Śr. tempo")+t(s.spm,"Kadencja (szac.)")+t(s.stride,"Dł. kroku (szac.)")+(a.indoor?t("Bez GPS","Tryb"):t(Math.round(a.up)+" m ↑ / "+Math.round(a.down)+" m ↓","Przewyższenie")):""}</div>`+
     (hrMaxSaved()?`<p>Strefy tętna: ${s.zones.map((v,i)=>`Z${i+1} ${formatTime(v)}`).join(" • ")}</p>`:"");
 }
 function onMotion(e){const g=e.accelerationIncludingGravity;if(!act?.running||!g)return;const now=performance.now();if(Math.hypot(g.x,g.y,g.z)>13&&now-lastStep>280){steps++;lastStep=now;}}
 function onFix(p){
-  const c=p.coords;if(!act?.running||c.accuracy>30)return;
+  const c=p.coords;if(act?.kind!=="run"||!act.running||act.indoor||c.accuracy>30)return;
   const fix={lat:c.latitude,lon:c.longitude,ele:c.altitude};
   if(lastFix){const d=Math.hypot(fix.lat-lastFix.lat,(fix.lon-lastFix.lon)*Math.cos(fix.lat*Math.PI/180))*111195;if(d<3)return;if(d<100)act.dist+=d;
     if(Number.isFinite(fix.ele)&&Number.isFinite(lastFix.ele)){const h=fix.ele-lastFix.ele;if(Math.abs(h)<4)fix.ele=lastFix.ele;else act[h>0?"up":"down"]+=Math.abs(h);}}
@@ -38,20 +39,45 @@ function actTick(){
   if(act.rec.length%10===0)saveAct();
   drawAct();
 }
-function drawAct(){$("actHrState").textContent=state.hrDevice?.gatt?.connected?"♥ Pulsometr połączony":"Pulsometr rozłączony — połączysz go w Ustawieniach.";$("actLive").innerHTML=actHTML(act);$("actToggle").textContent=act.running?"⏸ Pauza":act.rec.length?"▶ Wznów":"▶ Start";$("actEnd").hidden=!act.rec.length;actDlg.querySelector("header button").hidden=act.rec.length>0;}
+function drawAct(){if(act.kind==="gym")drawStrength();$("actHrState").textContent=state.hrDevice?.gatt?.connected?"♥ Pulsometr połączony":"Pulsometr rozłączony — połączysz go w Ustawieniach.";$("actLive").innerHTML=actHTML(act);$("actToggle").textContent=act.running?"⏸ Pauza":act.rec.length?"▶ Wznów":"▶ Start";$("actEnd").hidden=!act.rec.length;actDlg.querySelector("header button").hidden=act.rec.length>0;}
 function openActivity(kind){
   if(state.running)return;
   act={id:Date.now(),kg:Number(preferences.getItem("eliteTrainKg"))||null,kind,title:kind==="run"?"Bieg":"Trening siłowy",elapsed:0,dist:0,up:0,down:0,steps:0,rec:[],running:false};steps=0;lastFix=null;
   actDlg.querySelector("h2").textContent=act.title;
-  actDlg.lastElementChild.innerHTML=`<div id="actLive"></div><p id="actHrState"></p><button id="actToggle" type="button" class="primary"></button><button id="actEnd" type="button" class="secondary">⏹ Zakończ i zapisz</button><p>Nie wygaszaj ekranu: po zablokowaniu telefonu GPS i czujniki mogą przestać działać.</p>`;
+  actDlg.lastElementChild.innerHTML=`${kind==="run"?'<div class="card"><label><input id="noGPS" type="checkbox"> Bieg bez GPS</label><label id="manualKmBox" hidden>Dystans z bieżni w km (opcjonalnie)<input type="text" inputmode="decimal" id="manualKm" placeholder="np. 5,25"><small>Wpisz łączny dystans przed zakończeniem biegu.</small></label></div>':""}<div id="actLive"></div><p id="actHrState"></p><button id="actToggle" type="button" class="primary"></button><button id="actEnd" type="button" class="secondary">⏹ Zakończ i zapisz</button><p>Nie wygaszaj ekranu: po zablokowaniu telefonu GPS i czujniki mogą przestać działać.</p>`;
+  if(kind==="run"){
+    const check=$("noGPS"),km=$("manualKm");
+    check.checked=preferences.getItem("eliteTrainIndoor")==="1";
+    check.onchange=()=>{
+      act.indoor=check.checked;act.title=act.indoor?"Bieg bez GPS":"Bieg";
+      actDlg.querySelector("h2").textContent=act.title;
+      $("manualKmBox").hidden=!act.indoor;act.dist=0;km.value="";
+      preferences.setItem("eliteTrainIndoor",act.indoor?"1":"0");drawAct();
+    };
+    check.onchange();
+    km.oninput=()=>{
+      const v=km.value.trim().replace(",",".");
+      const ok=!v||(/^\d*\.?\d+$/.test(v)&&Number(v)>0&&Number(v)<1000);
+      km.setCustomValidity(ok?"":"Wpisz dodatni dystans w kilometrach lub zostaw puste pole.");
+      act.dist=ok?Math.round(Number(v)*1000):0;drawAct();
+    };
+  }
+  if(kind==="gym")setupStrength();
   $("actToggle").onclick=async()=>{
+    if(kind==="run")$("noGPS").disabled=true;
+    if(act.running)actTick();
     act.running=!act.running;lastTick=Date.now();lastFix=null;
-    if(act.running){try{lock=await navigator.wakeLock?.request("screen");}catch(e){}
-      if(kind==="run"){watch??=navigator.geolocation.watchPosition(onFix,()=>alert("Brak dostępu do GPS — dystans nie będzie liczony."),{enableHighAccuracy:true});addEventListener("devicemotion",onMotion);}}
-    else saveAct();
+    if(act.running){const current=act; navigator.wakeLock?.request("screen").then(w=>{if(act===current&&act.running)lock=w;else w.release();}).catch(()=>{});
+      if(kind==="run"){if(!act.indoor&&navigator.geolocation)watch??=navigator.geolocation.watchPosition(onFix,()=>alert("Brak dostępu do GPS — dystans nie będzie liczony."),{enableHighAccuracy:true});addEventListener("devicemotion",onMotion);}}
+    else {lock?.release();lock=null;if(watch!=null)navigator.geolocation.clearWatch(watch);watch=null;saveAct();}
     actTimer??=setInterval(actTick,1000);drawAct();
   };
-  $("actEnd").onclick=async()=>{if(!confirm("Zakończyć i zapisać trening?"))return;act.running=false;await saveAct();const rec=act.rec;stopActivity();actDlg.close();offerHrMax(rec);renderHistory();historyDlg.showModal();};
+  $("actEnd").onclick=async()=>{if(act.indoor&&!$("manualKm").reportValidity())return;
+    if(act.running)actTick();
+    if(!confirm("Zakończyć i zapisać trening?"))return;
+    act.running=false;
+    if(act.indoor)for(const r of act.rec){r.dist=act.dist*r.t/(act.elapsed||1);r.speed=act.dist?3.6*act.dist/act.elapsed:null;}
+    leaveMusic();await saveAct();const rec=act.rec;stopActivity();actDlg.close();offerHrMax(rec);renderHistory();historyDlg.showModal();};
   drawAct();actDlg.showModal();actTimer??=setInterval(actTick,1000);
 }
 function stopActivity(){clearInterval(actTimer);actTimer=null;if(watch!=null)navigator.geolocation.clearWatch(watch);watch=null;removeEventListener("devicemotion",onMotion);lock?.release();act=null;}
@@ -63,8 +89,8 @@ function activityFIT(a){
   try{downloadFIT(activityEnergy(a));}finally{Object.assign(state,keep);fitSport=[2,58];}
 }
 function activityCard(a){
-  const s=actStats(a),card=historyCard(a.kind==="run"?"run":"gym",a.title,a.id,`${a.kind==="run"?fmtKm(a.dist)+" • ":""}${formatTime(a.elapsed)} • śr. ${s.hr} bpm • ${kcalText(activityEnergy(a))}`);
-  const details=document.createElement("div");details.hidden=true;details.innerHTML=actHTML(a);card.append(details);
+  const s=actStats(a),card=historyCard(a.kind==="run"?"run":"gym",a.title,a.id,`${a.kind==="run"?runDistance(a)+" • ":""}${formatTime(a.elapsed)} • śr. ${s.hr} bpm • ${kcalText(activityEnergy(a))}`);
+  const details=document.createElement("div");details.hidden=true;details.innerHTML=actHTML(a)+strengthHistory(a.gym);card.append(details);
   card.querySelector(".hist-open").onclick=()=>details.hidden=!details.hidden;
   cardButton(card,"Pobierz FIT","primary",()=>activityFIT(a));
   cardButton(card,"Usuń","secondary",async()=>{if(confirm("Usunąć ten trening?")){await actTx("readwrite",s=>s.delete(a.id));renderHistory();}});
