@@ -67,7 +67,7 @@ function openRoute(){
     </label>
     <p class="route-meta">${original.length} punktów • wysokości: <span id="previewSource"></span></p>
     <p id="previewTime"></p>
-    <div class="go"><button id="goBtn" class="primary">JEDŹ ▶</button><button id="trackDownload" class="secondary">Pobierz GPX</button><button id="delRoute" class="secondary">Usuń trasę</button></div>`;
+    <div class="go"><div class="routeActions"><button id="goBtn" class="primary">JEDŹ ▶</button><button type="button" class="secondary" id="simBtn">Symulacja</button></div><button id="trackDownload" class="secondary">Pobierz GPX</button><button id="delRoute" class="secondary">Usuń trasę</button></div>`;
   previewBox.querySelector(".slopeLegend").hidden=!mapOptions.bands;
   $("previewSource").textContent=source;
   routeDlg.showModal();routeDlg.scrollTop=0;
@@ -118,6 +118,7 @@ function openRoute(){
   $("forwardBtn").onclick=()=>changeDirection(false);
   $("reverseBtn").onclick=()=>changeDirection(true);
   refresh();
+  $("simBtn").onclick=()=>simulateRoute(picker.distance());
   $("goBtn").onclick=()=>{if($("startBtn").disabled){$("previewTime").textContent="Połącz Direto, zamknij ustawienia i naciśnij JEDŹ jeszcze raz.";settingsDlg.showModal();return;}if(!state.hrDevice?.gatt?.connected&&!confirm("Pulsometr nie jest połączony. Jechać bez tętna?")){settingsDlg.showModal();return;}state.startM=picker.distance();state.positionM=state.startM;routeDlg.close();goRide();updateLive();waitForPedals();};
 }
 async function previewHistory(){

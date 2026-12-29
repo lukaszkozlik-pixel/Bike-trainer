@@ -1,6 +1,7 @@
 """Test symulatora, z deterministyczną siecią ulic i wysokością."""
 import os
 from pathlib import Path
+from fixture import trainer_page
 from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[1]
 with sync_playwright() as pw:
@@ -27,7 +28,7 @@ with sync_playwright() as pw:
         return orig(u,o);
       };
     }""")
-    g.goto((root/'tests/demo.html').as_uri())
+    g.goto(trainer_page())
     g.wait_for_function("state.controlGranted")
     def snap(name):
         if os.getenv("SNAP"):g.screenshot(path=str(root.parent/(name+'15.png')))

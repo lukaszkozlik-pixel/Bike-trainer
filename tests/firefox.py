@@ -1,5 +1,6 @@
 """Firefox z WebGL 2, bez serwera i bez dostępu do zewnętrznych usług."""
 from pathlib import Path
+from fixture import trainer_page
 from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parents[1]
@@ -13,10 +14,10 @@ with sync_playwright() as pw:
         requests.append(route.request.url)
         route.abort()
     page.route("https://**", offline)
-    page.goto((root/"tests/demo.html").as_uri())
+    page.goto(trainer_page())
     page.wait_for_function("state.controlGranted && state.hrDevice?.gatt.connected")
     assert page.evaluate("DEMO && !!document.createElement('canvas').getContext('webgl2')")
-    print("OK   samodzielny plik i symulator")
+    print("OK   lokalny test i symulator urządzeń")
     page.click("[data-go=settings]")
     page.click("[data-mode=light]")
     page.uncheck("#tileSwitch")

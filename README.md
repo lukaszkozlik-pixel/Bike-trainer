@@ -1,4 +1,15 @@
-# ELITE TRAIN 2.0.0
+# ELITE TRAIN 2.01
+
+## Symulacja trasy
+
+Rozpakuj cały katalog. W Firefoksie otwórz lokalny plik `index.html` albo użyj zainstalowanej aplikacji. W menu **Rower** wybierz zapisaną trasę lub dodaj GPX, np. dołączony `Demo.gpx`. Wskaż kierunek, punkt startu i wybierz **Symulacja** obok **JEDŹ**.
+
+- Rower rusza automatycznie z prędkością 25 km/h. Możesz zatrzymać odtwarzanie i wznowić je w dowolnym miejscu.
+- U góry widać pozycję, nachylenie, wysokość i dystans do mety. Biała kreska na profilu pokazuje położenie roweru. W poziomie profil i sterowanie są po prawej.
+- Użyj **−50 m**, **+50 m** lub suwaka. Dotknij śladu, aby przejść do konkretnego miejsca. **Cała trasa** ułatwia wybranie dalszego fragmentu. **Do roweru** przywraca śledzenie.
+- Na mecie odtwarzanie zatrzymuje się. **Od początku** uruchamia powtórkę od kilometra zero. **Wróć** lub Esc zamyka symulację i przywraca podgląd z poprzednim punktem startowym.
+- Symulacja nie wymaga Bluetooth, nie steruje oporem i nie rejestruje treningu. Działa też bez sieci na GPX z wysokościami. Tło offline wymaga przygotowania pakietu trasy.
+
 
 ## Czytanie trasy
 
@@ -30,7 +41,7 @@ Przycisk **♫** otwiera odtwarzacz w menu głównym, podczas wybierania trasy i
 
 ## Start po rozpoczęciu pedałowania
 
-Po wybraniu trasy, jazdy swobodnej lub ERG możesz ustawić widok i włączyć muzykę. Czas, dystans i rejestracja zaczną się po odebraniu dodatniej kadencji z trenażera. W ramce bez kadencji wystarcza dodatnia moc. W razie potrzeby wybierz **Menu → Zacznij teraz**. Po zwykłej pauzie nadal wznawiasz trening ręcznie. W demo naciśnij **Kręć korbami**, aby uruchomić symulację.
+Po wybraniu trasy, jazdy swobodnej lub ERG możesz ustawić widok i włączyć muzykę. Czas, dystans i rejestracja zaczną się po odebraniu dodatniej kadencji z trenażera. W ramce bez kadencji wystarcza dodatnia moc. W razie potrzeby wybierz **Menu → Zacznij teraz**. Po zwykłej pauzie nadal wznawiasz trening ręcznie.
 
 ## Zestawy siłowe
 
@@ -49,7 +60,7 @@ Przed startem zaznacz **Bieg bez GPS**. Aplikacja zapamięta wybór. W tym trybi
 - **ERG · waty** ustawia docelową moc. Przyciski − i + zmieniają ją zwykle o 5 W.
 - **Opór** wybiera poziom z zakresu zgłaszanego przez urządzenie. To poziom trenażera, nie wartość procentowa.
 - **Importuj plik** odczytuje rowerowy FIT Workout z odcinkami czasowymi, celami mocy w watach lub procentach FTP oraz blokami ze stałą liczbą powtórzeń. Dla przedziału stosowany jest środek zaokrąglony do kroku urządzenia. Przed uruchomieniem planu względnego ustaw FTP. Program odrzuca m.in. pliki aktywności, cele określone jedynie numerem strefy, kroki otwarte i dystansowe. Limit wynosi 2 MB, 2000 etapów i 24 godziny. Po zakończeniu planu można kontynuować ręcznie lub zapisać trening.
-- Do testu w symulatorze wybierz **Rower / ERG → Plany ERG → Importuj plik** i otwórz plik `Demo-ERG.fit` z głównego katalogu paczki. To trzy odcinki po 20 sekund z celami 100, 150 i 90 W.
+- Aby sprawdzić import wybierz **Rower / ERG → Plany ERG → Importuj plik** i otwórz plik `Demo-ERG.fit` z głównego katalogu paczki. To trzy odcinki po 20 sekund z celami 100, 150 i 90 W.
 
 Po osiągnięciu mety GPX widok mapy zastępuje rower. Można rozpocząć kolejne okrążenie, kontynuować z regulacją ręczną lub zakończyć jazdę. Koła obracają się według prędkości, korby według kadencji. W przypadku braku obsługi bezpośredniej regulacji oporu po trasie można regulować symulowane nachylenie. Część bez trasy nie tworzy fikcyjnych współrzędnych GPS.
 
@@ -67,21 +78,11 @@ W **Rower / ERG → Plany ERG** wybierz **+ Nowy plan** lub **Importuj plik**. I
 
 Pod wykresem mocy widać cały plan. Szerokość odcinka oznacza czas, wysokość wskazuje zadaną moc, a kolor odpowiada strefie wyliczonej z FTP. Biały znacznik pokazuje aktualną pozycję. Pauza zatrzymuje przesuwanie znacznika. Zmiana FTP przed kolejnym uruchomieniem przelicza cele procentowe.
 
-Demo i aplikacja mają osobne biblioteki. Przed zmianą przeglądarki, przeniesieniem pliku demo lub wyczyszczeniem danych wykonaj kopię przez **Ustawienia → Eksportuj bazę (JSON)**. Kopia zawiera też plany ERG.
+Przed zmianą przeglądarki lub wyczyszczeniem danych wykonaj kopię przez **Ustawienia → Eksportuj bazę (JSON)**. Kopia zawiera też plany ERG.
 
 ## Spalone kalorie
 
 Wynik jest szacunkiem. Dla jazdy aplikacja sumuje moc pomnożoną przez czas aktywnej jazdy i przyjmuje sprawność 23,9%. Brak pomiaru mocy oznacza brak wyniku. Dla biegu obliczenia wykorzystują masę ciała i dystans (1 kcal/kg/km), a dla treningu siłowego masę i czas (3,5 kcal/kg/h). Uzupełnij wagę w ustawieniach.
-
-## Demo w Firefoksie
-
-1. Otwórz z dysku plik `tests/demo.html`. Możesz skopiować sam ten plik do innego katalogu. Zawiera aplikację, symulator Direto XR-T, pulsometr, MapLibre oraz kod workera. Nie wymaga serwera, instalacji zależności ani zmiany zabezpieczeń przeglądarki.
-2. Wybierz **Rower → Dodaj z GPX** i wskaż własny plik lub dołączony do paczki `Demo.gpx` z syntetycznym profilem o długości 2 km.
-3. Wybierz miejsce rozpoczęcia jazdy na mapie lub suwakiem i kliknij **JEDŹ**. Pauza i zakończenie treningu są w menu jazdy.
-
-Bez sieci możesz korzystać z przygotowanych map offline lub jechać po samym śladzie GPX z wysokościami. Swobodna jazda wymaga dostępu do sieci także w demo.
-
-Dane demo mają oddzielne bazy i ustawienia. Przeniesienie pliku albo zmiana profilu przeglądarki mogą zmienić dostęp do wcześniejszej historii. Kopię danych zapiszesz przez **Ustawienia → Eksportuj bazę (JSON)**.
 
 ## Wersja z trenażerem
 
@@ -89,11 +90,11 @@ Aplikacja startuje z `index.html`. Do obsługi urządzeń użyj przeglądarki z 
 
     python3 -m http.server 8000 --bind 127.0.0.1
 
-Otwórz [aplikację](http://127.0.0.1:8000/) lub [demo](http://127.0.0.1:8000/tests/demo.html). Przy wdrożeniu zastąp katalog kompletną nową paczką i sprawdź wersję w stopce. Numer wersji jest w `version.js`. Nie trzeba usuwać historii. Kod PWA i biblioteka map są przechowywane lokalnie po zainstalowaniu service workera. Nowe kafle mapy i zdjęcia satelitarne wymagają połączenia.
+Otwórz [aplikację](http://127.0.0.1:8000/). Przy wdrożeniu zastąp katalog kompletną nową paczką i sprawdź wersję w stopce. Numer wersji jest w `version.js`. Nie trzeba usuwać historii. Kod PWA i biblioteka map są przechowywane lokalnie po zainstalowaniu service workera. Nowe kafle mapy i zdjęcia satelitarne wymagają połączenia.
 
 ## Swobodna jazda online
 
-1. Na ekranie głównym wybierz **Swobodna jazda**. Zaznacz punkt na mapie lub użyj **Moja pozycja**. W demo włącz pobieranie tła mapy, jeśli było wyłączone.
+1. Na ekranie głównym wybierz **Swobodna jazda**. Zaznacz punkt na mapie lub użyj **Moja pozycja**.
 2. Naciśnij **Znajdź drogi**. Start jest dopasowywany do dostępnego odcinka w promieniu 250 m. Z listy wybierz kierunek i naciśnij **JEDŹ**.
 3. Do 100 m przed skrzyżowaniem pojawiają się dostępne kierunki. Zielony przycisk oznacza wybrany wariant. Do skrzyżowania można zmienić decyzję. Domyślnie rower jedzie możliwie prosto, przy podobnych kątach preferuje kontynuację tej samej drogi. Na końcu ślepej uliczki automatycznie zawraca.
 4. Wybierz **Menu → Zakończ trening**. Pokonana część trasy jest zapisywana lokalnie w **Rower** tak jak importowany GPX. Przycisk **Pobierz GPX** w podsumowaniu lub podglądzie trasy pozwala zapisać osobny plik. Sama pauza pozostawia trening do wznowienia.
@@ -109,12 +110,12 @@ Wykrycie braku internetu wyłącza kafelek i wstrzymuje bieżącą jazdę. Po po
 1. Będąc online, otwórz **Rower**, dodaj plik GPX lub otwórz zapisaną trasę. Jeśli brakuje wysokości, aplikacja pobierze je podczas importu.
 2. W podglądzie nad przyciskiem **JEDŹ** wybierz pas po każdej stronie śladu (500 m, 1 km lub 2 km). Dla mniejszego pakietu odznacz **Teren 3D**. Naciśnij **Przygotuj do jazdy offline** i zostaw podgląd otwarty do końca pobierania.
 3. Po zapisie zobaczysz oznaczenie **✓ Offline** i rozmiar danych. Na liście w menu Rower pojawi się ta sama informacja o dostępności. Przygotowana mapa jest domyślnie używana również po zmianie kierunku i punktu startu. Aby na tę jazdę wybrać zwykłą mapę lub zdjęcia satelitarne, odznacz **Używaj pobranej mapy** przy aktywnym internecie i włączonym pobieraniu tła.
-4. Odłącz internet i otwórz aplikację w tej samej przeglądarce. Wybierz trasę z oznaczeniem **✓ Offline**. Po kliknięciu **JEDŹ** rozpocznij pedałowanie. W demo naciśnij **Kręć korbami**.
+4. Odłącz internet i otwórz aplikację w tej samej przeglądarce. Wybierz trasę z oznaczeniem **✓ Offline**. Po kliknięciu **JEDŹ** rozpocznij pedałowanie.
 5. W ustawieniach można zmienić wysokość wzniesień od płaskiego widoku po 3×. Domyślne 1,5× dotyczy tylko obrazu podczas jazdy. Profil i obciążenie nadal wynikają z GPX. W podglądzie oraz podsumowaniu mapa z terenem używa cieniowania. Rzeźba terenu jest przybliżona i może się różnić od profilu drogi, szczególnie na wiaduktach i w tunelach.
 
 Pakiet obejmuje uproszczone drogi, lasy, tereny zabudowane i wodę, bez opisów ulic i zdjęć satelitarnych. Po odsunięciu kamery daleko od trasy widoczne są puste obszary. Szerokość pasa jest przybliżona, bo dane są pobierane jako całe obiekty i kafle wysokości. Etykieta pokazuje rozmiar zapisanych danych, transfer może być większy.
 
-**Pobierz ponownie** zastępuje wcześniejszy pakiet dopiero po zakończeniu pobierania. **Usuń tylko mapę** zwalnia miejsce i zachowuje GPX. Usunięcie trasy usuwa również jej mapę. Przy braku miejsca lub problemach z usługami spróbuj węższego pasa, wersji 2D albo krótszego odcinka. Wyczyszczenie danych witryny może usunąć mapy. Pakiety są przechowywane oddzielnie od kopii JSON i wymagają ponownego pobrania po zmianie urządzenia. Demo i aplikacja mają osobne bazy. Przed wyjazdem sprawdź start bez sieci, zwłaszcza w wersji PWA, która wymaga wcześniejszego pełnego uruchomienia online.
+**Pobierz ponownie** zastępuje wcześniejszy pakiet dopiero po zakończeniu pobierania. **Usuń tylko mapę** zwalnia miejsce i zachowuje GPX. Usunięcie trasy usuwa również jej mapę. Przy braku miejsca lub problemach z usługami spróbuj węższego pasa, wersji 2D albo krótszego odcinka. Wyczyszczenie danych witryny może usunąć mapy. Pakiety są przechowywane oddzielnie od kopii JSON i po zmianie urządzenia wymagają przeniesienia lub ponownego pobrania. Przed wyjazdem sprawdź start bez sieci, zwłaszcza w wersji PWA, która wymaga wcześniejszego pełnego uruchomienia online.
 
 Przy przygotowaniu pakietu uproszczone współrzędne GPX są wysyłane do [Overpass API](https://overpass-api.de/), a indeksy kafli wysokości do Amazon S3. Pobieranie zależy od dostępności usług i ich limitów. Przy większym wdrożeniu skonfiguruj własną instancję Overpass. Standardowe kafle z tile.openstreetmap.org nie są pobierane na zapas. Swobodna jazda nadal wymaga internetu.
 
@@ -133,17 +134,18 @@ W podglądzie trasy wybierz **Od początku** lub **Od końca**. Po zmianie kieru
 
 ## Aktualizacja kodu
 
-Skrypty ładowane są w kolejności z `index.html`. Po zmianie aplikacji, symulatora lub bibliotek odbuduj demo z katalogu projektu. Wymaga Node.js i esbuild wyłącznie na etapie budowania.
+Skrypty ładowane są w kolejności z `index.html`. Po zmianie bibliotek MapLibre odbuduj pakiet mapy z katalogu projektu. Wymaga Node.js i esbuild wyłącznie na etapie budowania.
 
     npm install --no-save --package-lock=false esbuild@0.28.2
     node tests/build.mjs
 
-Skrypt tworzy `maplibre/local.js` z dostarczonych modułów MapLibre GL JS 6.23.1 oraz samodzielny `tests/demo.html`. Oba pliki są już przygotowane w paczce. Pliki Three.js pozostawiono w katalogu bibliotek. Aplikacja ich nie ładuje.
+Skrypt tworzy `maplibre/local.js` z dostarczonych modułów MapLibre GL JS 6.23.1. Plik jest już przygotowany w paczce. Pliki Three.js pozostawiono w katalogu bibliotek. Aplikacja ich nie ładuje.
 
 ## Testy
 
     python3 -m pip install playwright
     python3 -m playwright install chromium firefox
+    python3 tests/simulation.py
     python3 tests/firefox.py
     python3 tests/smoke.py
     python3 tests/online.py
@@ -156,4 +158,4 @@ Skrypt tworzy `maplibre/local.js` z dostarczonych modułów MapLibre GL JS 6.23.
     python3 tests/offline.py
     python3 tests/terrain.py
 
-Test firefox.py wymaga sesji graficznej z WebGL 2. Otwiera demo z dysku i sprawdza m.in. wybór startu, jazdę, śledzenie i podsumowanie. Test roads.py wykorzystuje kontrolowane odpowiedzi sieciowe. Obejmuje skrzyżowania, zawracanie, przejście offline, wznowienie, zapis GPX i doczytywanie sieci dróg. Testy nie potwierdzają działania na fizycznym trenażerze ani dostępności zewnętrznych usług.
+Test simulation.py otwiera bezpośrednio index.html. Domyślnie używa Firefoksa z WebGL 2. Zmienna CHROMIUM może wskazać plik wykonywalny Chromium. Test firefox.py wymaga sesji graficznej z WebGL 2. Korzysta z tymczasowej strony testowej z atrapą trenażera i sprawdza m.in. wybór startu, jazdę, śledzenie i podsumowanie. Test roads.py wykorzystuje kontrolowane odpowiedzi sieciowe. Obejmuje skrzyżowania, zawracanie, przejście offline, wznowienie, zapis GPX i doczytywanie sieci dróg. Testy nie potwierdzają działania na fizycznym trenażerze ani dostępności zewnętrznych usług.

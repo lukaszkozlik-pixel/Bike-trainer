@@ -1,6 +1,7 @@
 """Widok jazdy i pas nachylenia na lokalnym, kontrolowanym GPX."""
 import os
 from pathlib import Path
+from fixture import trainer_page
 from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[1]
 with sync_playwright() as pw:
@@ -14,7 +15,7 @@ with sync_playwright() as pw:
     g.set_default_timeout(16000)
     def snap(name):
         if os.getenv("SNAP"):g.screenshot(path='/tmp/'+name+'.png')
-    g.goto((root/'tests/demo.html').as_uri())
+    g.goto(trainer_page())
     g.wait_for_function('state.controlGranted')
     g.click('[data-go=settings]');g.click('[data-mode=light]')
     g.select_option('#mapSource','local')

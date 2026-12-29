@@ -1,5 +1,6 @@
 """Pakiety GPX. Sztuczna odpowiedź Overpass i lokalne kafle Terrarium, także po restarcie i odwróceniu trasy."""
 from pathlib import Path
+from fixture import trainer_page
 from playwright.sync_api import sync_playwright
 import os
 root=Path(__file__).resolve().parents[1]
@@ -35,7 +36,7 @@ with sync_playwright() as pw:
         return orig(u,o);
       };
     }""")
-    g.goto((root/'tests/demo.html').as_uri())
+    g.goto(trainer_page())
     g.wait_for_function('state.controlGranted')
     g.set_input_files('#gpxInput',str(root/'Demo.gpx'))
     g.wait_for_selector('#preparePack')
@@ -68,7 +69,13 @@ with sync_playwright() as pw:
     assert "Offline" in g.inner_text('.route')
     g.click('.route');g.wait_for_function('previewMap?.getSource("region")&&previewMap.isStyleLoaded()')
     assert g.evaluate('!previewMap.getSource("map") && previewMap.pack.data.features.length===3')
-    g.click('#reverseBtn');g.click('#goBtn')
+    g.click('#reverseBtn');g.click('#simBtn')
+    g.wait_for_function("[...liveMaps].some(m=>m.getContainer().id==='simMap' && m.pack && m.getTerrain()?.exaggeration===1.5 && m.queryTerrainElevation(m.getCenter())>240)")
+    g.click('#simPlay');g.fill('#simSeek','1025')
+    assert g.evaluate('Number(simSeek.value)===1025&&!state.running&&!state.waiting&&!state.rec.length')
+    g.click('#simClose');g.wait_for_selector('#simDlg',state='detached')
+    print("OK symulacja bez sieci na mapie 3D")
+    g.click('#goBtn')
     g.wait_for_function('state.map?.getTerrain()?.exaggeration===1.5')
     g.wait_for_function('state.map.queryTerrainElevation(state.map.getCenter())>240')
     print('OK wysokość DEM',g.evaluate('state.map.queryTerrainElevation(state.map.getCenter())'))

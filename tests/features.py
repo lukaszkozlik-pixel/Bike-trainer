@@ -1,5 +1,6 @@
 """Gotowość przed startem, odtwarzanie, bieg bez lokalizacji i plan z rampą."""
 from pathlib import Path
+from fixture import trainer_page
 import os, tempfile, wave
 from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[1]
@@ -13,7 +14,7 @@ with sync_playwright() as pw,tempfile.TemporaryDirectory() as d:
     g.route("https://**",lambda r:r.abort())
     g.set_default_timeout(12000)
     g.add_init_script('window.gpsCalls=0;navigator.geolocation.watchPosition=()=>{window.gpsCalls++;return 1}')
-    g.goto((root/'tests/demo.html').as_uri())
+    g.goto(trainer_page())
     g.wait_for_function('state.controlGranted&&!document.getElementById("boot")')
     def snap(name):
         if os.getenv('SNAP'):g.screenshot(path=str(root.parent/(name+'16.png')))

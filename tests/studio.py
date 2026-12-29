@@ -1,5 +1,6 @@
 """Lokalny odtwarzacz, układ ekranu, sterowanie, trening FIT i meta GPX."""
 from pathlib import Path
+from fixture import trainer_page
 from playwright.sync_api import sync_playwright
 import tempfile,struct,wave,os
 ROOT=Path(__file__).resolve().parent
@@ -27,7 +28,7 @@ with sync_playwright() as pw,tempfile.TemporaryDirectory() as d:
     g.on("pageerror",lambda e:(print(e),errors.append(str(e))))
     g.on("dialog",lambda x:(print(x.message),x.accept()))
     g.route("https://**",lambda r:r.abort())
-    g.goto((ROOT/"demo.html").as_uri())
+    g.goto(trainer_page())
     g.wait_for_function("state.controlGranted")
     assert g.locator(".tiles button").count()==7
     g.screenshot(path=str(Path(d)/'home.png'))

@@ -1,5 +1,6 @@
 """Plan ERG z FIT i z edytora, ponowne otwarcie, strefy, kopia oraz kalorie."""
 from pathlib import Path
+from fixture import trainer_page
 import os,json
 from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[1]
@@ -16,7 +17,7 @@ with sync_playwright() as pw:
     def enter():
         g.wait_for_function('state.controlGranted')
         g.click('[data-go=erg]');g.click('[data-mode-id=plan]')
-    g.goto((root/'tests/demo.html').as_uri())
+    g.goto(trainer_page())
     enter()
     for _ in range(2):
         g.set_input_files('#fitInput',str(root/'Demo-ERG.fit'))

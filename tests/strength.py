@@ -1,5 +1,6 @@
 """Trening dowolny i obwodowy, przerwy, zapis i historia."""
 from pathlib import Path
+from fixture import trainer_page
 import os
 from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[1]
@@ -12,7 +13,7 @@ with sync_playwright() as pw:
     g.on("dialog",lambda d:d.accept())
     g.set_default_timeout(12000)
     g.route("https://**",lambda r:r.abort())
-    g.goto((root/'tests/demo.html').as_uri())
+    g.goto(trainer_page())
     g.wait_for_function("state.controlGranted")
     def snap(name):
         if os.getenv("SNAP"):g.screenshot(path=str(root.parent/(name+'17.png')))

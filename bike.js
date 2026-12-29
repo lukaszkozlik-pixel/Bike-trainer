@@ -16,8 +16,8 @@ function roadTilt(distance){
   const g=100*(elevationAt(b)-elevationAt(a))/(b-a);
   return Math.round(Math.max(-18,Math.min(18,g||0))*10)/10;
 }
-function turnBike(distance=state.positionM){
-  const map=state.map,c=state.positionMarker?.getElement();
+function turnBike(distance=state.positionM,map=state.map,marker=state.positionMarker){
+  const c=marker?.getElement();
   if(!map||!c)return;
   const angle=Math.round(routeBearing(distance)-map.getBearing()),pitch=Math.round(map.getPitch());
   const slope=pitch<20?0:roadTilt(distance);
