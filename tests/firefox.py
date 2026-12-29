@@ -46,7 +46,10 @@ with sync_playwright() as pw:
     print("OK   cztery otwarcia, jeden suwak, jasny motyw i odwrócenie bez zmiany zapisu")
     page.wait_for_function("previewMap?.queryRenderedFeatures({layers:['route-line']}).length>0")
     page.locator("#previewMap").click(position={"x":183,"y":160})
-    assert int(page.input_value("#startRange"))>0
+    page.wait_for_selector("#largeMap")
+    assert page.input_value("#startRange")=="0"
+    page.fill("#largeStart","8");page.click("#largeApply")
+    assert int(page.input_value("#startRange"))==8
     assert not requests, requests[:2]
     page.evaluate("toggleTiles(true)")
     page.click("#routeDlg .layer-btn")

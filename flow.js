@@ -49,7 +49,7 @@ function openRoute(){
   title.textContent=name.replace(/\.gpx$/i,"").replace(/_+/g," ");
   // Cały podgląd, w tym pojedynczy suwak, ma jeden stały kontener.
   previewBox.innerHTML=`
-    <div id="previewMap"></div>
+    <div id="previewMap" tabindex="0" role="button" aria-label="Powiększ mapę trasy"></div>
     ${slopeLegend()}
     <div class="sum-grid">
       <div><b id="previewLength"></b><small>Długość</small></div>
@@ -63,7 +63,7 @@ function openRoute(){
     <canvas id="previewProfile"></canvas>
     <label class="start-pick"><span id="startLabel"></span>
       <input id="startRange" type="range" min="0" max="${original.length-2}" value="0">
-      <small>Przesuń suwak albo dotknij trasy na mapie.</small>
+      <small>Przesuń suwak lub wybierz start na powiększonej mapie.</small>
     </label>
     <p class="route-meta">${original.length} punktów • wysokości: <span id="previewSource"></span></p>
     <p id="previewTime"></p>
@@ -77,6 +77,8 @@ function openRoute(){
     previewMap?.remove();previewBox.querySelector(".layer-btn")?.remove();
     previewMap=createMap("previewMap",{points:state.points,interactive:false});
     if(previewMap&&allowRaster(previewMap))$("previewMap").after(layerButton());
+    $("previewMap").onclick=e=>{if(!e.target.closest("a,button,.maplibregl-ctrl"))openLargeMap();};
+    $("previewMap").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openLargeMap();}};
     picker=bindStartPicker();picker.reset(reversed);
     $("startRange").value=idx;$("startRange").dispatchEvent(new Event("input"));
   }
@@ -183,7 +185,7 @@ function bindStartPicker(){
     if(previewMap){mark||=createDotMarker(previewMap,p,"#1a9c5b",19);mark.setLngLat(coordsOf(p));}
   };
   $("startRange").oninput=e=>pick(Number(e.target.value));
-  previewMap?.on("click",e=>{const k=Math.cos(e.lngLat.lat*Math.PI/180);let best=0,min=Infinity;state.points.forEach((p,i)=>{const d=(p.lat-e.lngLat.lat)**2+((p.lon-e.lngLat.lng)*k)**2;if(d<min){min=d;best=i;}});pick(best);});
+
   return {reset(reverse){reversed=reverse;pick(0);},distance:()=>state.distances[startIdx]};
 }
 
@@ -191,4 +193,59 @@ function bindStartPicker(){
 async function toggleFav(id){
   const r=(await dbRequest("readonly",s=>s.getAll())).find(x=>x.id===id);if(!r)return;
   r.fav=!r.fav;await dbRequest("readwrite",s=>s.put(r));return r.fav;
+}
+
+// Wybór startu w pełnoekranowym podglądzie jest zatwierdzany jawnie.
+function openLargeMap(){
+  if($("largeDlg")||packJob)return;
+  const dlg=document.createElement("dialog"),{points,distances,totalM}=state;
+  dlg.id="largeDlg";dlg.setAttribute("aria-label","Podgląd trasy");
+  dlg.innerHTML=`<div class="largeBar"><button class="secondary" id="largeClose">Wróć</button><button class="secondary" id="largeFit">Cała trasa</button><button class="secondary" id="largeTilt">Pochyl</button></div>
+    <div id="largeMap"></div><div class="largeFoot"><label id="largeInfo" for="largeStart"></label>
+    <input id="largeStart" type="range" min="0" max="${points.length-2}" value="${$("startRange").value}">
+    <small>Wskaż start na śladzie lub przesuń suwak.</small>
+    <button id="largeApply" class="primary">Ustaw start</button></div>`;
+  document.body.append(dlg);dlg.showModal();
+  const map=createMap("largeMap",{points}),slider=$("largeStart");
+  const marker=map?createDotMarker(map,points[+slider.value],"#087b51",20):null;
+  const bounds=new maplibregl.LngLatBounds();
+  for(const p of points)bounds.extend(coordsOf(p));
+  function pick(center){
+    const i=+slider.value,p=points[i];
+    $("largeInfo").textContent="Start "+fmtKm(distances[i])+" · do mety "+fmtKm(totalM-distances[i]);
+    if(!map)return;
+    marker.setLngLat(coordsOf(p));showRoutePass(map,points,distances[i]);
+    if(center)map.jumpTo({center:coordsOf(p)});
+  }
+  $("largeClose").onclick=()=>dlg.close();
+  $("largeApply").onclick=()=>{
+    $("startRange").value=slider.value;$("startRange").dispatchEvent(new Event("input"));dlg.close();
+  };
+  slider.oninput=()=>pick(true);
+  $("largeTilt").hidden=$("largeFit").hidden=!map;
+  if(map){
+    map.addControl(new maplibregl.NavigationControl(),"top-right");
+    map.doubleClickZoom.disable();
+    $("largeFit").onclick=()=>map.fitBounds(bounds,{padding:48,pitch:0,bearing:0,maxZoom:17,duration:0});
+    $("largeTilt").onclick=()=>map.easeTo({pitch:map.getPitch()>15?0:55,duration:300});
+    map.on("pitch",()=>{$("largeTilt").textContent=map.getPitch()>15?"Z góry":"Pochyl";});
+    map.on("click",e=>{
+      const {lat,lng}=e.lngLat,k=Math.cos(lat*Math.PI/180);
+      let best=Infinity,index=0;
+      for(let j=1;j<points.length;j++){
+        const a=points[j-1],b=points[j],x=(b.lon-a.lon)*k,y=b.lat-a.lat;
+        const t=Math.max(0,Math.min(1,((lng-a.lon)*k*x+(lat-a.lat)*y)/(x*x+y*y||1)));
+        const error=Math.hypot((lng-a.lon)*k-t*x,lat-a.lat-t*y);
+        const i=Math.min(points.length-2,j-1+Math.round(t));
+        if(error<best-1e-9||Math.abs(error-best)<1e-9&&Math.abs(i-slider.value)<Math.abs(index-slider.value)){
+          best=error;index=i;
+        }
+      }
+      if(map.queryRenderedFeatures([[e.point.x-15,e.point.y-15],[e.point.x+15,e.point.y+15]],{layers:["route-line"]}).length){
+        slider.value=index;pick(false);
+      }
+    });
+  }
+  pick(false);
+  dlg.onclose=()=>{marker?.remove();map?.remove();dlg.remove();};
 }

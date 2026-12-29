@@ -61,17 +61,18 @@ function createMap(container,{points=[],rec=[],center=[18.77,49.92],zoom=11,pitc
   const el=$(container);
   el.textContent="";
   const ride=container==="map"||container==="simMap";
+  const relief=ride||container==="largeMap";
   const savedPack=routePacks.get(points),pack=wantsLocal(savedPack)?savedPack:null;
   const roadMode=container==="genMap"||container==="map"&&!!state.roam;
   const temporaryOnline=!!savedPack?.online;
   const online=allowRaster({pack,roadMode,temporaryOnline});
   const layers=[{id:"background",type:"background",paint:{"background-color":pack?"#e6ebdb":"#dae3e3"}}],sources={};
-  let packId=pack?addLocalLayers(pack,sources,layers,ride):null;
+  let packId=pack?addLocalLayers(pack,sources,layers,relief):null;
   if(!pack)for(const [id,layer] of Object.entries(LAYERS)){
     sources[id]={type:"raster",tiles:[layer.url],tileSize:256,maxzoom:layer.maxzoom,attribution:layer.credit};
     layers.push({id,type:"raster",source:id,layout:{visibility:online&&id===mapStyle?"visible":"none"}});
   }
-  if(!pack&&savedPack?.terrain)packId=addHeights(savedPack,sources,layers,ride);
+  if(!pack&&savedPack?.terrain)packId=addHeights(savedPack,sources,layers,relief);
   const route=ride?"#118457":container==="previewMap"?"#e5484d":"#44556b";
   if(points.length){
     sources.route={type:"geojson",data:routeData(points,rec)};
@@ -93,12 +94,23 @@ function createMap(container,{points=[],rec=[],center=[18.77,49.92],zoom=11,pitc
     map.pack=pack;map.roadMode=roadMode;map.temporaryOnline=temporaryOnline;
     if(packId){
       map.on("remove",()=>demMaps.delete(packId));
-      if(savedPack.terrain&&ride)map.once("load",()=>{if(liveMaps.has(map))applyTerrain(map);});
+      if(savedPack.terrain&&relief)map.once("load",()=>{if(liveMaps.has(map))applyTerrain(map);});
     }
     liveMaps.add(map);
+    if(points.length&&!savedPack?.terrain){
+      map.streamRelief=relief?"terrain":"shade";
+      map.once("style.load",()=>{map.reliefReady=true;syncRelief(map);});
+    }
     map.on("remove",()=>liveMaps.delete(map));
     const note=document.createElement("span");note.className="map-note";note.hidden=true;el.append(note);
     map.on("error",e=>{
+      if(map.streamRelief&&["heights","shading"].includes(e.sourceId)){
+        if(map.onlineDEM){
+          note.textContent="Nie udało się pobrać wysokości. Widok płaski.";note.hidden=false;
+          map.demError=true;syncRelief(map);
+        }
+        return;
+      }
       if(!showTiles && (e.tile||LAYERS[e.sourceId]))return;
       if(e.sourceId && e.sourceId!==mapStyle && LAYERS[e.sourceId])return;
       if(e.sourceId===mapStyle||e.tile){
@@ -107,7 +119,7 @@ function createMap(container,{points=[],rec=[],center=[18.77,49.92],zoom=11,pitc
         note.textContent="Błąd mapy";note.hidden=false;console.warn("MapLibre",e.error||e);
       }
     });
-    map.on("sourcedata",e=>{if(e.sourceId===mapStyle&&e.tile?.state==="loaded")note.hidden=true;});
+    map.on("sourcedata",e=>{if(!map.demError&&e.sourceId===mapStyle&&e.tile?.state==="loaded")note.hidden=true;});
     if(points.length && !ride){
       const bounds=new maplibregl.LngLatBounds();
       for(const p of points)bounds.extend(coordsOf(p));

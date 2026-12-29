@@ -110,7 +110,7 @@ function showSlopeLayer(map){
 }
 function reflectMapChanges(){
   for(const map of liveMaps){
-    showSlopeLayer(map);
+    syncRelief(map);showSlopeLayer(map);
     if(map.getLayer("local-hills"))map.setLayoutProperty("local-hills","visibility",mapOptions.shade?"visible":"none");
     applyTerrain(map);
   }
@@ -133,7 +133,11 @@ function refreshRideSource(){
 function networkChanged(){
   refreshRideSource();
   window.dispatchEvent(new Event("mapsettings"));
-  for(const map of liveMaps)applyBaseLayer(map);
+  for(const map of liveMaps){
+    applyBaseLayer(map);
+    if(map.demError){map.demError=false;map.getContainer().querySelector(".map-note").hidden=true;}
+    syncRelief(map);
+  }
   if(state.map)rideLayerBtn.hidden=!allowRaster(state.map);
 }
 window.addEventListener("online",networkChanged);
@@ -148,7 +152,7 @@ ${slopeLegend()}
 <label>Cieniowanie terenu<input type="checkbox" id="shade"></label>
 <label>Teren 3D podczas jazdy<input type="checkbox" id="terrain"></label>
 <label>Wysokość wzniesień<select id="terrainScale"><option value="1">1×</option><option value="1.5">1,5×</option><option value="2">2×</option><option value="3">3×</option></select></label>
-<p>Rzeźba i cieniowanie wymagają pakietu z wysokościami. Skala zmienia tylko obraz. Pas i opór trenażera korzystają z profilu GPX.</p>`;
+<p>Wysokości pobieramy na bieżąco z Amazon S3. Bez internetu potrzebny jest pakiet z terenem 3D. Skala zmienia tylko obraz. Pas i opór trenażera korzystają z profilu GPX.</p>`;
 $("themeCard").after(terrainCard);
 function sourceHint(){
   $("sourceHint").textContent=({auto:"Używa pobranej mapy, a jeśli jej nie ma, korzysta z internetu.",online:"Gdy przeglądarka zgłosi brak sieci, włączy się pobrana mapa.",local:"Nie pobiera tła GPX z sieci. Bez pakietu widać sam ślad."})[mapOptions.source];
@@ -173,3 +177,23 @@ $("terrainScale").value=String(mapOptions.scale);$("terrainScale").disabled=!map
 $("terrainScale").onchange=e=>{
   mapOptions.scale=+e.target.value;preferences.setItem("eliteTerrainScale",e.target.value);reflectMapChanges();
 };
+
+// Przy braku lokalnego DEM pobieramy tylko kafle widoczne na ekranie.
+// Odłączamy źródła po utracie sieci, również w podglądzie i symulacji.
+function syncRelief(map){
+  if(!map.reliefReady||!liveMaps.has(map))return;
+  const online=navigator.onLine&&showTiles&&!map.demError&&(map.roadMode||mapOptions.source!=="local");
+  if(online&&!map.onlineDEM){
+    const src={},layers=[];
+    addHeights(null,src,layers,map.streamRelief==="terrain");
+    map.onlineDEM=true;
+    for(const [name,source] of Object.entries(src))map.addSource(name,source);
+    map.addLayer(layers[0],map.getLayer("local-edges")?"local-edges":"grade-base");
+    applyTerrain(map);
+  }else if(!online&&map.onlineDEM){
+    map.onlineDEM=false;
+    if(map.getTerrain())map.setTerrain(null);
+    if(map.getLayer("local-hills"))map.removeLayer("local-hills");
+    for(const id of ["heights","shading"])if(map.getSource(id))map.removeSource(id);
+  }
+}

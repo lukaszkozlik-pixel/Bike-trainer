@@ -228,6 +228,23 @@ maplibregl.addProtocol("elite-dem",async({url})=>{
   });
   return {data:(await levelTile).slice(0)};
 });
+// Identyczny format Terrarium w sieci i w pakiecie. Krótka pamięć RAM
+// współdzieli kafle między cieniowaniem, podglądem i mapą jazdy.
+const demBuffer=new Map();
+maplibregl.addProtocol("elite-online",async({url},controller)=>{
+  const key=/^elite-online:\/\/(\d+\/\d+\/\d+)\.png$/.exec(url)?.[1];
+  if(!key||!navigator.onLine)throw Error("Brak sieci");
+  if(!demBuffer.has(key)){
+    const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(12000)]);
+    const response=await fetch("https://s3.amazonaws.com/elevation-tiles-prod/terrarium/"+key+".png",{signal});
+    if(!response.ok)throw Error("Błąd pobierania terenu "+response.status);
+    const buf=await response.arrayBuffer(),v=new DataView(buf);
+    if(buf.byteLength<24||v.getUint32(0)!==0x89504e47||v.getUint32(16)!==256||v.getUint32(20)!==256)throw Error("Niepoprawny kafel wysokości");
+    if(demBuffer.size>=96)demBuffer.delete(demBuffer.keys().next().value);
+    demBuffer.set(key,buf);
+  }
+  return {data:demBuffer.get(key).slice(0)};
+});
 function addLocalLayers(pack,sources,layers,ride){
   const id=String(++demSerial);
   sources.region={type:"geojson",data:pack.data,attribution:LAYERS.map.credit+" · ODbL",maxzoom:15};
@@ -246,8 +263,9 @@ function addLocalLayers(pack,sources,layers,ride){
   return id;
 }
 function addHeights(pack,sources,layers,ride,id=String(++demSerial)){
-    demMaps.set(id,pack.dem);
-    const dem={type:"raster-dem",tiles:["elite-dem://"+id+"/{z}/{x}/{y}.png"],minzoom:12,maxzoom:12,tileSize:256,encoding:"terrarium",
+    if(pack)demMaps.set(id,pack.dem);
+    const url=pack?"elite-dem://"+id+"/{z}/{x}/{y}.png":"elite-online://{z}/{x}/{y}.png";
+    const dem={type:"raster-dem",tiles:[url],minzoom:pack?12:0,maxzoom:12,tileSize:256,encoding:"terrarium",
       attribution:'<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Mapzen Terrain Tiles · Copernicus / EU-DEM</a>'};
     sources.shading=dem;
     if(ride)sources.heights={...dem};

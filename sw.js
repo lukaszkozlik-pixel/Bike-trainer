@@ -19,7 +19,7 @@ const CORE_ASSETS = [
   "./extend.js",
   "./hud.js",
   "./roads.js","./roam.js",
-  "./activity.js","./strength.js",
+  "./activity.js","./gym-plans.js","./strength.js",
   "./workout.js","./studio.js","./plans.js","./formats.js","./training.js","./launch.js","./music.js",
   "./bike.js",
   "./maplibre/local.js",

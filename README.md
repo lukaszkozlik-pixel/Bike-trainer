@@ -1,4 +1,12 @@
-# ELITE TRAIN 2.02
+# ELITE TRAIN 2.03
+
+## Mapa trasy
+
+Dotknij miniatury w podglądzie, aby otworzyć mapę na całym ekranie. Przesuwaj ją palcem, przybliżaj gestem lub przyciskami + i −. Użyj **Pochyl**, aby obejrzeć ukształtowanie terenu, a następnie **Cała trasa**, aby wrócić do widoku z góry. Dotknij śladu lub użyj suwaka i wybierz **Ustaw start**. Przycisk **Wróć** zamyka mapę bez zmiany startu.
+
+Przy włączonym terenie 3D wysokości są pobierane z Amazon S3 dla widocznych kafli. Serwer otrzymuje ich numery. Aplikacja korzysta najpierw z zapisanych wysokości, jeśli są dostępne. W trybie **Tylko lokalnie** i bez połączenia z internetem rzeźba terenu wymaga pakietu z wysokościami. Przy niedostępności serwera nadal możesz jechać według profilu GPX.
+
+W podglądzie przycisk **Symulacja** znajduje się pod **JEDŹ**.
 
 ## Droga tam i z powrotem
 
@@ -6,7 +14,7 @@ Na wspólnym odcinku pas nachylenia pokazuje kolor dla bieżącego kierunku jazd
 
 ## Symulacja trasy
 
-Rozpakuj cały katalog. W Firefoksie otwórz lokalny plik `index.html` albo użyj zainstalowanej aplikacji. W menu **Rower** wybierz zapisaną trasę lub dodaj GPX, np. dołączony `Demo.gpx`. Wskaż kierunek, punkt startu i wybierz **Symulacja** obok **JEDŹ**.
+Rozpakuj cały katalog. W Firefoksie otwórz lokalny plik `index.html` albo użyj zainstalowanej aplikacji. W menu **Rower** wybierz zapisaną trasę lub dodaj GPX, np. dołączony `Demo.gpx`. Wskaż kierunek, punkt startu i wybierz **Symulacja** pod **JEDŹ**.
 
 - Rower rusza automatycznie z prędkością 25 km/h. Możesz zatrzymać odtwarzanie i wznowić je w dowolnym miejscu.
 - U góry widać pozycję, nachylenie, wysokość i dystans do mety. Biała kreska na profilu pokazuje położenie roweru. W poziomie profil i sterowanie są po prawej.
@@ -25,7 +33,7 @@ Rower przechyla się w osi jazdy. W **Ustawienia → Mapy i teren** można wył�
 | --- | --- | --- |
 | GPX z wysokościami, profil i pas nachylenia | Tak | Tak |
 | Mapa GPX | Mapa uliczna, zdjęcia satelitarne lub przygotowany pakiet | Przygotowany pakiet albo sam ślad |
-| Cieniowanie i rzeźba 3D | Z pakietem wysokości | Z pakietem wysokości |
+| Cieniowanie i rzeźba 3D | Automatycznie z sieci lub z pakietu | Z pakietem wysokości |
 | Swobodna jazda po drogach | Tak | Niedostępna |
 | ERG, trenażer, lokalna muzyka | Tak | Tak, po udostępnieniu urządzenia lub plików |
 
@@ -49,9 +57,14 @@ Po wybraniu trasy, jazdy swobodnej lub ERG możesz ustawić widok i włączyć m
 
 ## Zestawy siłowe
 
+**Nowy zestaw** otwiera edytor. Wybierz ćwiczenia z ilustracjami albo wpisz własne nazwy. Ustaw serie, powtórzenia i dodatkowy ciężar w kilogramach. Strzałki zmieniają kolejność. Zapisany plan znajdziesz w grupie **Moje zestawy**. Możesz go edytować i usuwać bez zmiany historii. Własne zestawy są częścią kopii JSON.
+
+Podczas treningu popraw liczbę powtórzeń i ciężar przed potwierdzeniem każdej serii. Ciężar oznacza sumę dodatkowego obciążenia. Dla obu wbudowanych ćwiczeń jednostronnych podaj liczbę na stronę. Aplikacja uwzględni obie strony. Objętość w podsumowaniu jest sumą iloczynów wykonanych powtórzeń i dodatkowych kilogramów. Nie obejmuje masy ciała. Przycisk **Cofnij serię** pozwala poprawić ostatni wpis. Przerwę można przedłużyć o 15 sekund. Przy kolejnym treningu zobaczysz poprzednie wyniki dla danego ćwiczenia.
+
+
 W **Trening siłowy** wybierz trening dowolny albo zestaw „Na dobry początek”, „Nogi dla rowerzysty”, „Góra ciała” lub „Całe ciało”. Ustaw 1–4 obwody i przerwę między seriami. Przed startem rozwiń **Wszystkie ćwiczenia**. Rysunki pokazują początek i koniec ruchu. Powtórzenia to propozycje, które możesz dostosować.
 
-Po starcie wykonuj ćwiczenia po kolei. Przy ruchach jednostronnych potwierdź serię dopiero po obu stronach. **Seria wykonana** włącza odliczanie przerwy, a **Pomiń ćwiczenie** przechodzi do następnego ruchu. Pauza zatrzymuje również czas odpoczynku. Po ostatniej serii zegar się zatrzymuje. Wybierz **Zakończ i zapisz**. Lokalna historia i kopia JSON zawierają potwierdzone i pominięte serie. Plik FIT zawiera zapis aktywności bez listy ćwiczeń.
+Po starcie wykonuj ćwiczenia po kolei. Przy ruchach jednostronnych potwierdź serię dopiero po obu stronach. **Seria wykonana** włącza odliczanie przerwy, a **Pomiń serię** przechodzi do następnego ruchu. Pauza zatrzymuje również czas odpoczynku. Po ostatniej serii zegar się zatrzymuje. Wybierz **Zakończ i zapisz**. Lokalna historia i kopia JSON zawierają potwierdzone i pominięte serie. Plik FIT zawiera zapis aktywności bez listy ćwiczeń.
 
 Przykłady techniki można też zobaczyć w [poradniku NHS](https://www.nhs.uk/live-well/exercise/strength-exercises/).
 
@@ -160,6 +173,8 @@ Skrypt tworzy `maplibre/local.js` z dostarczonych modułów MapLibre GL JS 6.23.
     python3 tests/roads.py
     python3 tests/features.py
     python3 tests/strength.py
+    python3 tests/gym_plans.py
+    python3 tests/relief.py
     python3 tests/offline.py
     python3 tests/terrain.py
 

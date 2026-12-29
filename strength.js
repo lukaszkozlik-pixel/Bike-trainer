@@ -50,17 +50,27 @@ function setupStrength(){
     <details id="gymList" hidden><summary>Wszystkie ćwiczenia</summary><div></div></details>
     </section>`);
   $("gymBreak").value="45";
+  $("gymRun").insertAdjacentHTML("beforebegin",`<section id="gymEntry" hidden>
+    <div class="gymOptions"><label id="gymRepsLabel">Powtórzenia<input id="gymReps" type="number" min="1" max="999" required></label>
+    <label>Ciężar łącznie (kg)<input id="gymKg" type="number" min="0" max="2000" step="0.01" required></label></div>
+    <small>Wpisz wykonane powtórzenia i cały dodatkowy ciężar. Bez obciążenia wpisz 0.</small></section>
+    <p id="gymLast"></p>`);
+  $("gymRun").insertAdjacentHTML("afterend",'<div class="gymTools"><button id="gymMore" class="secondary" hidden>+15 s przerwy</button><button id="gymUndo" class="secondary" hidden>Cofnij serię</button></div>');
   function selectGym(){
-    const program=gymPrograms[$("gymPlan").value];
-    $("gymOptions").hidden=$("gymList").hidden=!program;
+    const value=$("gymPlan").value,custom=gymLibrary().find(p=>p.id===value);
+    const program=gymPrograms[value];
+    $("gymEdit").hidden=$("gymDelete").hidden=!custom;
+    $("gymOptions").hidden=$("gymList").hidden=!program&&!custom;
     act.title="Trening siłowy";act.gym=null;
-    $("gymExample").replaceChildren();
-    if(!program)return;
-    const [name,gear,ids]=program;
-    act.title=name;
-    $("gymGear").textContent=gear+" · "+ids.length+" ćwiczeń";
-    act.gym={ids,rounds:+$("gymRounds").value,rest:+$("gymBreak").value,log:[],until:0};
-    $("gymList").querySelector("div").innerHTML=ids.map(k=>`<details><summary>${gymMoves[k][0]} · ${gymMoves[k][1]}</summary>${moveDrawing(k)}<p>${gymMoves[k][2]}</p></details>`).join("");
+    $("gymExample").replaceChildren();$("gymLast").textContent="";
+    if(!program&&!custom)return;
+    const items=custom?.items||program[2].map(gymDefault);
+    act.title=custom?.name||program[0];
+    const steps=items.flatMap(item=>Array.from({length:item.sets},(_,i)=>({...item,set:i+1})));
+    const rounds=+$("gymRounds").value;
+    $("gymGear").textContent=(custom?"Mój zestaw":program[1])+" · ćwiczeń "+items.length+" · serii "+steps.length*rounds;
+    act.gym={steps,rounds,rest:+$("gymBreak").value,log:[],until:0};
+    $("gymList").querySelector("div").innerHTML=items.map(item=>`<details><summary>${gymText(gymItemName(item))} · ${item.sets} × ${gymTarget(item)}</summary>${item.key==="custom"?"<p>Ćwiczenie własne</p>":moveDrawing(item.key)+"<p>"+gymMoves[item.key][2]+"</p>"}</details>`).join("");
     drawStrength();
   }
   $("gymPlan").onchange=()=>{
@@ -70,15 +80,26 @@ function setupStrength(){
   $("gymRounds").onchange=$("gymBreak").onchange=selectGym;
   $("gymDone").onclick=()=>gymAdvance(false);
   $("gymSkip").onclick=()=>gymAdvance(true);
+  $("gymMore").onclick=()=>{act.gym.until+=15;drawStrength();};
+  $("gymUndo").onclick=()=>{
+    const g=act.gym,row=g.log.pop();if(!row)return;
+    g.finished=false;g.until=0;$("gymExample").replaceChildren();drawStrength();
+    if(!row.skip){$("gymReps").value=row.entered;$("gymKg").value=row.kg;}
+    saveAct();
+  };
   $("gymGuide").after($("actToggle"),$("actEnd"));
+  gymControls();gymPrevious(act);
 }
 function gymAdvance(skip){
   const g=act?.gym;
   if(!g||!act.running||g.finished)return;
   if(g.until>act.elapsed){g.until=0;drawStrength();return;}
-  const key=g.ids[g.log.length%g.ids.length];
-  g.log.push({key,skip});
-  g.finished=g.log.length>=g.ids.length*g.rounds;
+  const item=g.steps[g.log.length%g.steps.length];
+  if(!skip&&(!$("gymReps").reportValidity()||!$("gymKg").reportValidity()))return;
+  const entered=+$("gymReps").value,kg=+$("gymKg").value;
+  const reps=entered*(["hip","side"].includes(item.key)?2:1);
+  g.log.push({key:item.key,name:gymItemName(item),skip,entered,reps,kg});
+  g.finished=g.log.length>=g.steps.length*g.rounds;
   g.until=skip||g.finished||!g.rest?0:act.elapsed+(Date.now()-lastTick)/1000+g.rest;
   if(g.finished)$("actToggle").click();
   drawStrength();saveAct();
@@ -88,31 +109,39 @@ function drawStrength(){
   $("gymConfig").hidden=started;
   $("actToggle").hidden=!!g?.finished;
   if(!g)return;
-  const i=g.log.length,total=g.ids.length*g.rounds,key=g.ids[i%g.ids.length];
-  const rest=Math.max(0,Math.min(g.rest,Math.ceil(g.until-act.elapsed))),box=$("gymExample");
+  const i=g.log.length,total=g.steps.length*g.rounds,item=g.steps[i%g.steps.length],key=item.key;
+  const rest=Math.max(0,Math.ceil(g.until-act.elapsed)),box=$("gymExample");
   $("gymRun").hidden=!started||g.finished;
+  $("gymEntry").hidden=!started||g.finished||!!rest;
+  $("gymUndo").hidden=!i;$("gymMore").hidden=!rest;
   if(g.finished){
-    box.innerHTML='<div class="card"><b>Koniec zestawu</b><p>Wykonane serie: '+g.log.filter(x=>!x.skip).length+' z '+total+'</p></div>';return;
+    $("gymLast").textContent="";
+    box.innerHTML='<div class="card"><b>Koniec zestawu</b><p>Wykonane serie: '+g.log.filter(x=>!x.skip).length+' z '+total+'</p>'+gymResult(g)+'</div>';return;
   }
   const stamp=[key,i,g.rounds,rest>0].join("/");
   if(box.dataset.step!==stamp||!box.firstChild){
-    const [name,reps,info]=gymMoves[key];
+    const name=gymItemName(item),custom=key==="custom";
     box.dataset.step=stamp;
-    box.innerHTML=`<article><small>Obwód ${Math.floor(i/g.ids.length)+1} / ${g.rounds} · Ćwiczenie ${i%g.ids.length+1} / ${g.ids.length}</small>
-      <h3>${rest?"Za chwilę · ":""}${name}</h3><b>${reps}</b>${moveDrawing(key)}<p>${info}</p>
+    box.innerHTML=`<article><small>Obwód ${Math.floor(i/g.steps.length)+1} / ${g.rounds} · Seria ${i+1} / ${total}</small>
+      <h3>${rest?"Za chwilę · ":""}${gymText(name)}</h3><b>${gymTarget(item)}${item.sets>1?" · "+item.set+" / "+item.sets:""}</b>
+      ${custom?"":moveDrawing(key)+"<p>"+gymMoves[key][2]+"</p>"}
       <progress value="${i}" max="${total}"></progress></article>`;
+    $("gymRepsLabel").firstChild.nodeValue=["hip","side"].includes(key)?"Powt. na stronę":"Powtórzenia";
+    $("gymReps").value=item.reps;$("gymKg").value=item.kg;
   }
+  const prev=act.previousSets?.[key==="custom"?item.name:key];
+  $("gymLast").textContent=prev?.sets?.length?"Ostatnio ("+new Date(prev.date).toLocaleDateString("pl-PL")+") · "+prev.sets.join(" / "):"";
   $("gymTime").textContent=(act.running?"":"Pauza · ")+(rest?"Odpoczynek "+formatTime(rest):"Czas "+formatTime(act.elapsed))+" · ♥ "+(state.hrDevice?.gatt?.connected&&state.hrBpm?state.hrBpm+" bpm":"—");
   $("gymDone").disabled=$("gymSkip").disabled=!act.running;
   $("gymDone").textContent=rest?"Zakończ przerwę":"✓ Seria wykonana";
-  $("gymSkip").hidden=!!rest;
+  $("gymSkip").textContent="Pomiń serię";$("gymSkip").hidden=!!rest;
 }
 function strengthHistory(g){
   if(!Array.isArray(g?.log))return "";
-  return '<h3>Wykonane serie</h3>'+Object.keys(gymMoves).flatMap(k=>{
-    const rows=g.log.filter(r=>r?.key===k);
-    if(!rows.length)return [];
-    const skipped=rows.filter(r=>r.skip).length;
-    return ["<p>"+gymMoves[k][0]+" · "+(rows.length-skipped)+" × "+gymMoves[k][1]+(skipped?" · pominięto "+skipped:"")+"</p>"];
+  return '<h3>Wykonane serie</h3>'+gymResult(g)+g.log.map((row,i)=>{
+    const label=row?.key==="custom"?row.name:gymMoves[row?.key]?.[0];
+    if(!label)return "";
+    const result=row.skip?"pominięto":Number.isFinite(row.entered)?gymTarget({...row,reps:row.entered}):gymMoves[row.key]?.[1]||"";
+    return "<p>"+(i+1)+". "+gymText(label)+" · "+gymText(result)+"</p>";
   }).join("");
 }

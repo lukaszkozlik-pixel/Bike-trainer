@@ -1769,3 +1769,33 @@ body.ride-mode #reversePanel:not([hidden]){
  #simDlg :is(.simBar,.simKeys) button{font-size:13px;padding:5px;min-height:35px}
  #simDlg .simPanel small{display:none}
 }
+
+.routeActions{grid-template-columns:1fr;justify-items:center}
+.routeActions #goBtn{width:100%}
+.routeActions #simBtn{width:min(70%,270px);min-height:40px;font-size:15px}
+#previewMap{cursor:zoom-in}
+#previewMap::after{content:"Powiększ mapę";position:absolute;top:8px;left:8px;background:#10252ce6;color:white;font-size:13px;font-weight:600;padding:7px 12px;border-radius:20px;pointer-events:none;z-index:3}
+#largeDlg{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);border:0;border-radius:0;color:var(--md-on);background:var(--md-surface);overflow:hidden}
+#largeDlg[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#largeMap{min-height:0}
+.largeBar,.largeFoot{display:grid;gap:6px;align-items:center;padding:8px 12px}
+.largeBar{grid-template-columns:1fr 1.25fr 1fr}
+#largeDlg button.secondary,#largeApply{min-height:40px;padding:6px;font-size:14px}
+.largeFoot{grid-template-columns:minmax(0,1fr) auto}
+.largeFoot label,.largeFoot small{grid-column:1/-1;margin:0}
+#largeStart{width:100%;margin:0;accent-color:var(--md-primary);height:34px}
+#largeApply{grid-column:2;grid-row:2;min-width:105px}
+@media(max-height:500px){.largeFoot small{display:none}.largeFoot{grid-template-columns:1fr 1fr auto}.largeFoot label{grid-column:1;font-size:13px}#largeApply{grid-column:3;grid-row:1}}
+.gymTools,.gymNumbers{display:flex;gap:6px;align-items:center;margin:10px 0}
+.gymTools b{margin-right:auto}
+.gymTools button,#gymEditor .gymTools button{min-height:42px;width:auto;flex:0 1 auto;padding:7px 12px;font-size:14px}
+.gymNumbers label{flex:1;min-width:0;font-size:13px}
+#gymEditor :is(select,input),#gymEntry input{width:100%;min-height:44px;background:var(--md-surface);border:1px solid var(--md-outline);border-radius:11px;padding:8px;font:inherit;color:var(--md-on);margin:5px 0}
+#gymEditor [hidden]{display:none!important}
+#gymEditor :is(#gymAdd,#gymSave){width:100%;margin:6px 0;min-height:46px}
+#gymRows .card{padding:10px 12px;margin:12px 0}
+#gymEditor .gymTools button{padding:6px 10px}
+#gymEntry,#gymLast:not(:empty){border-radius:16px;background:var(--md-c);padding:10px 14px;overflow-wrap:anywhere}
+#gymLast:empty{display:none}
+#gymGuide h3{overflow-wrap:anywhere}
+#gymEntry .gymOptions{margin-bottom:5px}
