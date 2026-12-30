@@ -16,7 +16,7 @@ function goHome(){
   if(document.body.classList.contains("ride-mode"))toggleRideMode();
   home.hidden=false;$("resumeTile").hidden=!activeRide();$("homeStatus").textContent="";setTimeout(refreshResume,400);
 }
-const goRide=()=>{home.hidden=true;if(!document.body.classList.contains("ride-mode"))toggleRideMode();showStudio();if(!state.free&&!state.map)initMap();window.scrollTo(0,0);setTimeout(()=>{updateHud();state.map?.resize();drawProfile();drawPerformanceChart();});};
+const goRide=()=>{home.hidden=true;if(!document.body.classList.contains("ride-mode"))toggleRideMode();showStudio();prepareSurface();updateDashboard(true);if(!state.free&&!state.map)initMap();window.scrollTo(0,0);setTimeout(()=>{updateHud();state.map?.resize();drawProfile();drawPerformanceChart();});};
 const mayLeave=async()=>{if(!activeRide())return true;if(!confirm("Masz niezakończony trening. Zostanie w historii. Wybrać nową trasę?"))return false;await saveRide();return true;};
 
 async function showRoutes(){
@@ -41,13 +41,23 @@ async function showRoutes(){
   }
 }
 let previewMap=null;
+const routeControls=document.createElement("section");
+routeControls.id="routeControls";
+routeControls.append($("difficultyValue").closest("label"),$("difficulty"));
+routeControls.querySelector("label").htmlFor="difficulty";
+routeControls.insertAdjacentHTML("beforeend",`<small>Zmienia nachylenie przekazywane do trenażera.</small>
+<label class="routeCheck">Automatyczna nawierzchnia<input id="routeAuto" type="checkbox"></label>
+<small>Jeśli potrzeba danych online, po uruchomieniu trasy aplikacja wyśle fragmenty GPX do Overpass API.</small>`);
+routeControls.querySelector("#routeAuto").onchange=()=>{$("autoSurface").checked=$("routeAuto").checked;$("autoSurface").dispatchEvent(new Event("change"));};
 const previewBox=routeDlg.querySelector(":scope > div");
+previewBox.append(routeControls);
 function openRoute(){
   previewMap?.remove();
   const original=state.points,name=state.routeName,source=state.elevationSource;
   const title=routeDlg.querySelector("h2");
   title.textContent=name.replace(/\.gpx$/i,"").replace(/_+/g," ");
   // Cały podgląd, w tym pojedynczy suwak, ma jeden stały kontener.
+  routeControls.remove();
   previewBox.innerHTML=`
     <div id="previewMap" tabindex="0" role="button" aria-label="Powiększ mapę trasy"></div>
     ${slopeLegend()}
@@ -68,6 +78,9 @@ function openRoute(){
     <p class="route-meta">${original.length} punktów • wysokości: <span id="previewSource"></span></p>
     <p id="previewTime"></p>
     <div class="go"><div class="routeActions"><button id="goBtn" class="primary">JEDŹ ▶</button><button type="button" class="secondary" id="simBtn">Symulacja</button></div><button id="trackDownload" class="secondary">Pobierz GPX</button><button id="delRoute" class="secondary">Usuń trasę</button></div>`;
+  previewBox.querySelector(".route-meta").before(routeControls);
+  $("difficulty").value="100";$("difficultyValue").textContent="100%";
+  $("routeAuto").checked=drive.auto;
   previewBox.querySelector(".slopeLegend").hidden=!mapOptions.bands;
   $("previewSource").textContent=source;
   routeDlg.showModal();routeDlg.scrollTop=0;
@@ -156,6 +169,7 @@ const resumable=r=>!r.finished&&r.rec.length&&Date.now()-r.rec[r.rec.length-1].t
 async function resumeRide(r){
   if(state.running)return;
   if(!resumable(r)){alert("Nie można wznowić: minęła ponad godzina od przerwania.");return;}
+  $("difficulty").value=Number(r.difficulty)||100;$("difficultyValue").textContent=$("difficulty").value+"%";
   await bindPack(r.packId,r.points);releaseRideMap();clearRoad();if(r.roam)state.roam=roamSession(r.roam.junctions);
   Object.assign(state,{trainer:r.trainer||null,lastControlError:"",points:r.points,routeName:r.name,title:r.title||"",startM:r.startM||0,extraM:r.extraM||0,free:!!r.free,routeTime:r.routeTime??null,elapsedBase:r.elapsed,done:null,lastCommand:null,lastPositionAt:0,lastHrChartAt:-Infinity,rec:r.rec,
     powerLog:[],hrLog:[]});

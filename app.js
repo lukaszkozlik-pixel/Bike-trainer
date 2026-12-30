@@ -290,6 +290,7 @@ async function saveRoute(route){
 async function refreshSavedRoutes(selectId=""){const routes=await dbRequest("readonly",s=>s.getAll())||[];const sel=$("savedRoutes");sel.innerHTML='<option value="">Zapisane trasy…</option>';const seen=new Set();routes.sort((a,b)=>b.savedAt-a.savedAt).forEach(r=>{const key=routeKey(r.points);if(seen.has(key)&&r.id!==selectId)return;seen.add(key);const o=document.createElement("option");o.value=r.id;o.textContent=r.name;sel.appendChild(o);});if(selectId)sel.value=selectId;$("deleteRouteBtn").disabled=!sel.value;}
 function selectRoute(route){
   releaseRideMap();cancelWait();
+  if(route.roam){$("difficulty").value="100";$("difficultyValue").textContent="100%";}
   clearRoad();state.roam=route.roam||null;
   Object.assign(state,{trainer:null,lastControlError:"",points:route.points,routeName:route.name,elevationSource:route.elevationSource||"zapisane dane",
     positionM:0,elapsedBase:0,lastCommand:null,powerLog:[],hrLog:[],rec:[],title:"",startM:0,extraM:0,

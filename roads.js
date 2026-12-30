@@ -33,7 +33,7 @@ function roadGraph(center,elements){
     if(t.highway==="path"&&!["designated","yes","permissive"].includes(t.bicycle))continue;
     const one=t["oneway:bicycle"]??(t.cycleway?.startsWith("opposite")?"no":t.oneway??(t.junction==="roundabout"?"yes":"no"));
     const link=(a,b)=>{
-      if(!a.out.some(e=>e.id===b.id))a.out.push({id:b.id,way:w.id,name:t.name||t.ref||"",kind:t.highway,angle:roadBearing(a,b)});
+      if(!a.out.some(e=>e.id===b.id))a.out.push({id:b.id,way:w.id,name:t.name||t.ref||"",kind:t.highway,surface:t.surface,angle:roadBearing(a,b)});
     };
     let prev=null;
     w.nodes.forEach((id,i)=>{
@@ -104,8 +104,8 @@ function roadLeg(graph,first,chosen){
     const n=graph.nodes.get(edge.id);
     if(!n)throw Error("Nie znaleziono wybranej drogi.");
     const dist=haversine(p,n),parts=Math.max(1,Math.ceil(dist/50));
-    for(let i=1;i<parts;i++)points.push({lat:p.lat+(n.lat-p.lat)*i/parts,lon:p.lon+(n.lon-p.lon)*i/parts});
-    const next={id:n.id,lat:n.lat,lon:n.lon,prev:edge.from??p.id,heading:edge.angle,name:edge.name,way:edge.way};
+    for(let i=1;i<parts;i++)points.push({surface:edge.surface,lat:p.lat+(n.lat-p.lat)*i/parts,lon:p.lon+(n.lon-p.lon)*i/parts});
+    const next={id:n.id,surface:edge.surface,lat:n.lat,lon:n.lon,prev:edge.from??p.id,heading:edge.angle,name:edge.name,way:edge.way};
     points.push(next);length+=dist;p=next;
   }
   if(length<0.1)throw Error("Brak dalszej drogi dostępnej dla roweru.");

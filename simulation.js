@@ -3,6 +3,7 @@
 function simulateRoute(start){
   const {points,distances,totalM:total}=state;
   if(packJob||!(total>0)||$("simDlg"))return;
+  prepareSurface();
   const dlg=document.createElement("dialog");
   dlg.id="simDlg";dlg.setAttribute("aria-label","Symulacja trasy");
   dlg.innerHTML=`<section class="simHud">
@@ -15,7 +16,7 @@ function simulateRoute(start){
     <div id="simGraph"><canvas id="simProfile" aria-label="Profil wysokości całej trasy"></canvas><i></i></div>
     <input id="simSeek" type="range" min="0" max="${total}" step="any" aria-label="Pozycja na trasie">
     <div class="simKeys"><button id="simBack">−50 m</button><button id="simPlay"></button><button id="simNext">+50 m</button></div>
-    <small>Dotknij śladu na mapie, aby zmienić pozycję.</small>
+    <small id="simGround"></small><small>Dotknij śladu na mapie, aby zmienić pozycję.</small>
   </section>`;
   document.body.append(dlg);dlg.showModal();
   const seek=$("simSeek"),play=$("simPlay"),view=$("simView"),graph=$("simGraph");
@@ -25,6 +26,7 @@ function simulateRoute(start){
   for(const p of points)bounds.extend(coordsOf(p));
   function render(jump=false){
     if(d>=total)playing=false;
+    $("simGround").textContent=drive.enabled?surfaceCaption(d):"";
     const g=gradeAt(d),e=elevationAt(d);
     $("simPos").textContent=km(d);$("simLeft").textContent=km(total-d);
     $("simElev").textContent=Number.isFinite(e)?Math.round(e)+" m":"—";
@@ -134,7 +136,7 @@ function simulateRoute(start){
     const now=performance.now(),dt=Math.min(.35,(now-last)/1000);last=now;
     if(!playing||dragging||document.hidden||!dlg.open)return;
     const g=roadTilt(d),pedal=g>-3||previewV<6;
-    const result=advanceMotion(previewV,pedal?180:0,g,dt);
+    const result=advanceMotion(previewV,pedal?180:0,g,dt,roadParams(d));
     previewV=drive.enabled?result.speed:25/3.6;
     d=Math.min(total,d+(drive.enabled?result.meters:previewV*dt));render();
   },100);

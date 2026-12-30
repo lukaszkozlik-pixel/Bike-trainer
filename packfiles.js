@@ -50,7 +50,7 @@
     check(area||type==="stream"||type==="road"&&[1,2,3].includes(rank));
     const a=area?f.geometry.coordinates[0]:f.geometry.coordinates;
     check(Array.isArray(a)&&a.length>=(area?4:2)&&a.every(p=>Array.isArray(p)&&p.length===2&&Number.isFinite(p[0])&&Math.abs(p[0])<=180&&Number.isFinite(p[1])&&Math.abs(p[1])<=90));
-    if(!area)return lineFeature(a,type==="road"?{type,rank}:{type});
+    if(!area)return lineFeature(a,type==="road"?{type,rank,surface:typeof f.properties.surface==="string"?f.properties.surface.slice(0,60):undefined}:{type});
     check(a[0][0]===a.at(-1)[0]&&a[0][1]===a.at(-1)[1]);
     return {type:"Feature",properties:{type},geometry:{type:"Polygon",coordinates:[a]}};
   }

@@ -14,34 +14,9 @@ const gymPrograms=[
   ["Góra ciała","Ściana i dwie lekkie butelki",["wall","curl"],2],
   ["Całe ciało","Krzesło, ściana i dwie lekkie butelki",["stand","wall","hip","curl","calf"],2]
 ];
-// Schematy pozycji początkowej i końcowej. Współrzędne w lokalnym układzie SVG.
-function moveDrawing(key){
-  const chair="M74 90V35H80M74 62H97V90",seat="M12 90V37M12 64H52V90";
-  const upright=[46,13,"M46 24V52","M46 52L46 71V87H54","M46 27L58 34L74 35"];
-  const poses={
-    stand:[[39,23,"M37 34L31 60","M31 60H55L55 87H64","M37 36L55 43H72"],[55,13,"M55 24V52","M55 52V87H64","M55 26L58 53"],seat],
-    squat:[upright,[40,21,"M39 32L29 58","M29 58L51 67L46 87H54","M39 34L56 40L74 35"],chair],
-    calf:[upright,[46,7,"M46 18V46","M46 46L46 65V81L54 87","M46 22L58 31L74 35"],chair],
-    hip:[[...upright,"M46 52L40 86H47"],[...upright,"M46 52L22 77H30"],chair],
-    side:[[49,13,"M49 24V50","M49 50L40 87H35M49 50L58 87H63","M49 26L35 35H29M49 26L63 35H70"],[49,13,"M49 24V50","M49 50L40 87H35M49 50L84 69H90","M49 26L35 35H29M49 26L63 35H70"],"M28 90V35H70V90M28 61H70"],
-    wall:[[40,14,"M40 25L37 53","M37 53L32 87H41","M40 29H82"],[62,19,"M59 30L46 55","M46 55L32 87H41","M59 32L67 49L82 29"],"M84 8V90"],
-    curl:[[...upright.slice(0,4),"M46 27L51 43L57 60",null,"M52 60H62"],[...upright.slice(0,4),"M46 27L51 43L62 28",null,"M57 28H67"],""]
-  };
-  const [a,b,prop]=poses[key];
-  const pose=([x,y,body,leg,arm,far,weight],dx)=>`<g transform="translate(${dx} 6)">
-    <path d="M5 90H98 ${prop}" stroke="#67828c" stroke-width="3"/>
-    <path d="${far||""}" stroke="#638da3" stroke-width="6"/>
-    <path d="${leg}" stroke="#8acffa" stroke-width="7"/>
-    <path d="${body}" stroke="#e9f6fc" stroke-width="11"/>
-    <circle cx="${x}" cy="${y}" r="7" fill="#e9f6fc"/>
-    <path d="${arm}" stroke="#70e6b2" stroke-width="6"/>
-    <path d="${weight||""}" stroke="#ffc76d" stroke-width="9"/>
-    </g>`;
-  return `<svg role="img" aria-label="${gymMoves[key][0]} – pozycja początkowa i końcowa" viewBox="0 0 270 106" fill="none" stroke-linecap="round" stroke-linejoin="round">${pose(a,9)}${pose(b,156)}<path d="M122 52H146M138 44L146 52L138 60" stroke="#70e6b2" stroke-width="3"/></svg>`;
-}
 function setupStrength(){
   $("actLive").insertAdjacentHTML("beforebegin",`<section id="gymGuide">
-    <div id="gymConfig"><label>Zestaw ćwiczeń<select id="gymPlan"><option value="">Trening dowolny</option>${gymPrograms.map(([name],i)=>'<option value="'+i+'">'+name+'</option>').join("")}</select></label>
+    <div id="gymConfig"><button class="secondary" id="gymCatalog">Biblioteka ćwiczeń</button><label>Zestaw ćwiczeń<select id="gymPlan"><option value="">Trening dowolny</option>${gymPrograms.map(([name],i)=>'<option value="'+i+'">'+name+'</option>').join("")}</select></label>
     <div id="gymOptions" hidden><div class="gymOptions"><label>Obwody<select id="gymRounds"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
     <label>Przerwa<select id="gymBreak"><option value="0">Bez przerwy</option>${[30,45,60,90].map(t=>'<option value="'+t+'">'+t+' s</option>').join("")}</select></label></div>
     <p id="gymGear"></p><small>Używaj stabilnego podparcia. Wykonuj ruch w komfortowym zakresie. Jeśli pojawi się ból, przerwij ćwiczenie.</small></div></div>
@@ -49,6 +24,8 @@ function setupStrength(){
     <div id="gymRun" hidden><p id="gymTime"></p><button class="primary" id="gymDone"></button><button class="secondary" id="gymSkip">Pomiń ćwiczenie</button></div>
     <details id="gymList" hidden><summary>Wszystkie ćwiczenia</summary><div></div></details>
     </section>`);
+  $("gymList").addEventListener("toggle",e=>{if(e.target.open)hydrateAtlas(e.target);},true);
+  $("gymCatalog").onclick=()=>openExercises();
   $("gymBreak").value="45";
   $("gymRun").insertAdjacentHTML("beforebegin",`<section id="gymEntry" hidden>
     <div class="gymOptions"><label id="gymRepsLabel">Powtórzenia<input id="gymReps" type="number" min="1" max="999" required></label>
@@ -97,7 +74,7 @@ function gymAdvance(skip){
   const item=g.steps[g.log.length%g.steps.length];
   if(!skip&&(!$("gymReps").reportValidity()||!$("gymKg").reportValidity()))return;
   const entered=+$("gymReps").value,kg=+$("gymKg").value;
-  const reps=entered*(["hip","side"].includes(item.key)?2:1);
+  const reps=entered*(oneSideMoves.includes(item.key)?2:1);
   g.log.push({key:item.key,name:gymItemName(item),skip,entered,reps,kg});
   g.finished=g.log.length>=g.steps.length*g.rounds;
   g.until=skip||g.finished||!g.rest?0:act.elapsed+(Date.now()-lastTick)/1000+g.rest;
@@ -124,9 +101,11 @@ function drawStrength(){
     box.dataset.step=stamp;
     box.innerHTML=`<article><small>Obwód ${Math.floor(i/g.steps.length)+1} / ${g.rounds} · Seria ${i+1} / ${total}</small>
       <h3>${rest?"Za chwilę · ":""}${gymText(name)}</h3><b>${gymTarget(item)}${item.sets>1?" · "+item.set+" / "+item.sets:""}</b>
-      ${custom?"":moveDrawing(key)+"<p>"+gymMoves[key][2]+"</p>"}
+      ${custom?"":moveDrawing(key,true)+"<p>"+gymMoves[key][2]+"</p>"}
       <progress value="${i}" max="${total}"></progress></article>`;
-    $("gymRepsLabel").firstChild.nodeValue=["hip","side"].includes(key)?"Powt. na stronę":"Powtórzenia";
+    if(!custom&&!atlasData[key]&&matchMedia("(prefers-reduced-motion: reduce)").matches)box.querySelector(".exercisePause").click();
+    hydrateAtlas(box);
+    $("gymRepsLabel").firstChild.nodeValue=oneSideMoves.includes(key)?"Powt. na stronę":"Powtórzenia";
     $("gymReps").value=item.reps;$("gymKg").value=item.kg;
   }
   const prev=act.previousSets?.[key==="custom"?item.name:key];

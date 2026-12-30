@@ -112,6 +112,7 @@ function showStudio(){
   $("rideStage").classList.toggle("indoor",!!state.free);
   if(state.free){state.trainer??=afterFinishMode();renderTrainer();startSpin();}
   else state.map?.resize();
+  updateDashboard(true);
 }
 function renderTrainer(){
   const t=state.trainer;if(!t)return;

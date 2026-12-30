@@ -12,7 +12,7 @@ async function saveRide(finished=false){
   if(viewing||!state.rec.length)return;
   // Zrób migawkę przed pierwszym await. W międzyczasie może nastąpić reset trasy.
   const rec=state.rec.slice(),id=rec[0].ts;
-  const ride={id,packId:routePacks.get(state.points)?.id,roam:roadSnapshot(),trainer:state.trainer,name:state.routeName,title:state.title,ftp:state.ftp,elapsed:getElapsed(),
+  const ride={id,difficulty:+$("difficulty").value,packId:routePacks.get(state.points)?.id,roam:roadSnapshot(),trainer:state.trainer,name:state.routeName,title:state.title,ftp:state.ftp,elapsed:getElapsed(),
     startM:state.startM||0,extraM:state.extraM||0,free:!!state.free,routeTime:state.routeTime,
     finished:finished||state.done===id,dist:rec.at(-1).dist,rec,points:state.points};
   try{

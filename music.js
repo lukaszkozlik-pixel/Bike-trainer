@@ -62,12 +62,8 @@ player.onplaying=()=>music.classList.add("playing");
 player.onpause=()=>music.classList.remove("playing");
 
 // Słuchanie jest uruchamiane wyłącznie na żądanie.
-const presets=[
-  ["Radio 357","https://stream.radio357.pl"],
-  ["SomaFM · Beat Blender","https://ice5.somafm.com/beatblender-128-mp3"],
-  ["SomaFM · Groove Salad","https://ice5.somafm.com/groovesalad-128-mp3"]
-];
-let radioMode=false,stations=presets.slice();
+const stationKey="eliteTrainStations";
+let radioMode=false,stations=[];
 const stationSelect=$("stationList"),audioHint=$("audioInfo");
 function streamUrl(value){
   try{
@@ -76,19 +72,27 @@ function streamUrl(value){
   }catch{return "";}
 }
 try{
-  const saved=JSON.parse(preferences.getItem("radioStations")||"[]");
-  for(const [name,url] of saved)if(typeof name==="string"&&streamUrl(url))stations.push([name,url]);
+  const saved=preferences.getItem(stationKey);
+  if(saved===null)stations.push(["Radio 357","https://stream.radio357.pl/"]);
+  const entries=JSON.parse(saved??preferences.getItem("radioStations")??"[]");
+  if(Array.isArray(entries))for(const item of entries){
+    if(!Array.isArray(item))continue;
+    const [name,raw]=item,url=streamUrl(raw);
+    if(typeof name==="string"&&name.trim()&&url&&!stations.some(x=>x[1]===url))stations.push([name,url]);
+  }
+  if(saved===null&&preferences.getItem("radioStations")!==null)preferences.setItem(stationKey,JSON.stringify(stations));
 }catch{}
 function radioOptions(index=0){
   stationSelect.replaceChildren(...stations.map(([name],i)=>new Option(name,String(i))));
   stationSelect.selectedIndex=index;
-  $("stationDelete").disabled=index<presets.length;
+  stationSelect.disabled=$("stationDelete").disabled=!stations.length;
+  $("tune").disabled=!navigator.onLine||!stations.length;
 }
 function radioConnection(){
-  $("tune").disabled=!navigator.onLine;
+  $("tune").disabled=!navigator.onLine||!stations.length;
   if(!radioMode)return;
   if(!navigator.onLine){player.pause();audioHint.textContent="Radio wymaga internetu. Możesz słuchać lokalnych plików.";}
-  else audioHint.textContent="Wybierz stację i naciśnij Słuchaj.";
+  else audioHint.textContent=!stations.length?"Dodaj stację w sekcji Moje stacje.":"Wybierz stację i naciśnij Słuchaj.";
 }
 function audioMode(radio){
   if(radioMode===radio)return;
@@ -105,9 +109,9 @@ function audioMode(radio){
 }
 $("modeFiles").onclick=()=>audioMode(false);
 $("modeRadio").onclick=()=>audioMode(true);
-stationSelect.onchange=()=>$("stationDelete").disabled=stationSelect.selectedIndex<presets.length;
+
 $("tune").onclick=()=>{
-  if(!navigator.onLine)return radioConnection();
+  if(!navigator.onLine||stationSelect.selectedIndex<0)return radioConnection();
   const [name,url]=stations[stationSelect.selectedIndex];
   player.src=url;$("trackName").textContent=name;audioHint.textContent="Łączenie…";
   player.play().then(()=>{if(radioMode)audioHint.textContent="Na żywo";}).catch(e=>{
@@ -115,7 +119,7 @@ $("tune").onclick=()=>{
   });
 };
 function saveStations(next,i){
-  try{preferences.setItem("radioStations",JSON.stringify(next.slice(presets.length)));}
+  try{preferences.setItem(stationKey,JSON.stringify(next));}
   catch{audioHint.textContent="Nie można zapisać stacji.";return false;}
   stations=next;radioOptions(i);return true;
 }
@@ -130,11 +134,11 @@ $("stationAdd").onclick=()=>{
 };
 $("stationDelete").onclick=()=>{
   const i=stationSelect.selectedIndex;
-  if(i<presets.length||!confirm("Usunąć wybraną stację?"))return;
+  if(i<0||!confirm("Usunąć wybraną stację?"))return;
   const url=stations[i][1];
   if(saveStations(stations.filter((_,k)=>k!==i),0)){
     if(player.src===url){player.pause();player.removeAttribute("src");player.load();$("trackName").textContent="Radio internetowe";}
-    audioHint.textContent="Usunięto stację.";
+    audioHint.textContent=stations.length?"Usunięto stację.":"Dodaj stację w sekcji Moje stacje.";
   }
 };
 radioOptions();

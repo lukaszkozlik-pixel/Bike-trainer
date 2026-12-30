@@ -9,7 +9,7 @@ const CORE_ASSETS = [
   "./version.js",
   "./rides.js",
   "./image.js",
-  "./flow.js","./simulation.js","./motion.js","./offline.js","./terrain.js","./packfiles.js",
+  "./flow.js","./simulation.js","./surface.js","./motion.js","./views.js","./exercises.js","./atlas-data.js","./atlas.js","./offline.js","./terrain.js","./packfiles.js",
   "./ride.js",
   "./settings.js",
   "./theme.js",
@@ -60,6 +60,7 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
 
   const url = new URL(request.url);
+  if(url.href.startsWith(assetUrl("./atlas/")))return; // Media pod kontrolą menedżera pakietów.
   // Kafelki OSM: zapisujemy tylko te już obejrzane (bez pobierania na zapas). Satelita zawsze z sieci.
   if (url.hostname === "tile.openstreetmap.org") {
     event.respondWith((async () => {

@@ -10,8 +10,9 @@ rideSettings.innerHTML=`<h3>Jazda na trasie</h3>
 <label>Rower<select id="bikeKind"><option value="road">Szosowy</option><option value="gravel">Gravel</option><option value="mtb">Górski</option></select></label>
 <label>Masa roweru (kg)<input type="number" min="3" max="60" step="0.1" id="bikeMass"></label>
 <label>Nawierzchnia<select id="surfaceKind"><option value="road">Asfalt</option><option value="rough">Nierówny asfalt</option><option value="dirt">Szuter</option></select></label>
-<label>Wiatr (km/h)<input type="number" id="windSpeed" min="-50" max="50" step="1"></label>
-<small>Plus oznacza wiatr w twarz, minus w plecy. Używamy masy ciała z ustawień treningu. Domyślnie 75 kg.</small></div>`;
+<label>Automatyczna nawierzchnia<input type="checkbox" id="autoSurface"></label>
+<small>Używamy dróg z mapy offline lub danych OpenStreetMap. W trybie online fragmenty śladu są przesyłane do Overpass API. Gdy brak danych, obowiązuje wybór ręczny.</small>
+<small>Używamy masy ciała z ustawień treningu. Domyślnie 75 kg.</small></div>`;
 $("terrainCard").before(rideSettings);
 const drive={};
 function configureMotion(){
@@ -21,10 +22,13 @@ function configureMotion(){
   drive.mass=(weight>=30&&weight<=200?weight:75)+Number($("bikeMass").value);
   drive.area={road:.32,gravel:.39,mtb:.5}[$("bikeKind").value];
   drive.crr={road:.004,rough:.007,dirt:.013}[$("surfaceKind").value];
-  drive.wind=Number($("windSpeed").value)/3.6;
+  drive.auto=$("autoSurface").checked;
+  drive.surface=$("surfaceKind").value;
+  if($("routeAuto"))$("routeAuto").checked=drive.auto;
   drive.enabled=$("useMotion").checked;
+  if(document.body.classList.contains("ride-mode"))prepareSurface();
 }
-const motionDefaults={showSim:false,useMotion:true,bikeKind:"road",bikeMass:9,surfaceKind:"road",windSpeed:0};
+const motionDefaults={showSim:false,useMotion:true,bikeKind:"road",bikeMass:9,surfaceKind:"road",autoSurface:true};
 for(const [id,fallback] of Object.entries(motionDefaults)){
   const input=$(id),key="eliteTrain_"+id,stored=preferences.getItem(key)??String(fallback);
   if(input.type==="checkbox")input.checked=stored==="true";
@@ -40,13 +44,13 @@ for(const [id,fallback] of Object.entries(motionDefaults)){
 }
 configureMotion();$("weightInput").addEventListener("change",configureMotion);
 function advanceMotion(speed,watts,grade,seconds,params=drive){
-  const {mass,wind,area,crr}=params;
+  const {mass,area,crr}=params;
   const slope=grade/100,normal=mass*9.80665/Math.hypot(1,slope);
   const roadForce=normal*(slope+crr);
   let v=speed,meters=0;
   // Małe kroki ograniczają zależność wyniku od częstości ramek Bluetooth.
   while(seconds>1e-8){
-    const dt=Math.min(.05,seconds),air=v+wind;
+    const dt=Math.min(.05,seconds),air=v;
     const drag=.5*1.225*area*air*Math.abs(air);
     const thrust=Math.min(450,Math.max(0,watts)*.97/Math.max(1.4,v));
     const a=(thrust-roadForce-drag)/(mass+1.6);
@@ -69,7 +73,7 @@ function consumeBikeFrame(now,hasSpeed){
   if(!(dt>=0&&dt<3)){state.motionV=0;state.lastSpeed=0;return;}
   if(virtual){
     const coast=now-state.cadenceAt<2500&&state.lastCadence===0;
-    const result=advanceMotion(state.motionV||0,coast?0:state.lastPower,gradeAt(state.positionM)||0,dt);
+    const result=advanceMotion(state.motionV||0,coast?0:state.lastPower,gradeAt(state.positionM)||0,dt,roadParams(state.positionM));
     state.motionV=result.speed;state.lastSpeed=result.speed*3.6;
     state.lastSpeedAt=now;m=result.meters;
   }else if(hasSpeed){

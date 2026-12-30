@@ -34,7 +34,7 @@ with sync_playwright() as pw:
       const f=advanceMotion,flat=f(10,0,0,5),down=f(10,0,-6,5),up=f(10,0,6,5);
       const a=f(0,200,0,2),b=f(a.speed,200,0,2),c=f(0,200,0,4);
       return down.speed>10 && flat.speed<10 && up.speed<flat.speed && up.speed>0 &&
-       f(0,0,5,20).meters===0 && f(10,0,0,5,{...drive,wind:10}).speed<flat.speed &&
+       f(0,0,5,20).meters===0 && f(10,0,0,5,{...drive,crr:.015}).speed<flat.speed &&
        Math.abs(a.meters+b.meters-c.meters)<.001;
     }""")
     g.set_input_files('#gpxInput',str(root/'Demo.gpx'));g.wait_for_selector('#goBtn')
@@ -46,7 +46,7 @@ with sync_playwright() as pw:
     g.fill('#stationName','Moje radio');g.fill('#stationUrl','https://test.invalid/test.wav');g.click('#stationAdd')
     g.click('#tune');g.wait_for_function('window.tuned && !audio.paused && audio.currentTime>0')
     g.click('#modeFiles');assert g.evaluate('audio.paused && !audio.hasAttribute("src")')
-    g.click('#modeRadio');assert g.locator('#stationList option').count()==4
+    g.click('#modeRadio');assert g.locator('#stationList option').count()==2
     g.context.set_offline(True);g.wait_for_selector('#tune:disabled');g.context.set_offline(False)
     g.click('#menuDlg header button')
     print('OK dynamika, radio i powrót do plików')

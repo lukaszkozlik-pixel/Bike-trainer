@@ -1826,3 +1826,97 @@ body.ride-mode #reversePanel:not([hidden]){
 #historyDlg .hist-open span{min-width:0;overflow-wrap:anywhere}
 #historyDlg .hist-open small{margin:4px 0}
 #historyDlg .hist-actions button{min-height:36px;padding:6px 14px;font-size:14px}
+
+/* Ekran jazdy 2.2 */
+#routeControls{padding:12px 14px;border-radius:16px;background:var(--md-c);color:var(--md-on);margin:14px 0}
+#routeControls .control-label,#routeControls .routeCheck,#viewCard label,#viewSwitch{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;color:inherit;margin:0}
+#difficulty{width:100%;margin:0;accent-color:var(--md-primary)}
+#difficultyValue{font-weight:750;color:var(--md-primary)}
+#routeControls small,#viewCard small{display:block;color:var(--md-on-var);font-size:13px;line-height:1.45}
+#routeControls input[type=checkbox],#viewCard input[type=checkbox]{width:22px;height:22px;accent-color:var(--md-primary);flex:none}
+#viewCard :is(select,input[type=time]),#viewSwitch select{background:var(--md-surface);color:var(--md-on);padding:6px;border-radius:12px;font:inherit;min-height:40px;max-width:62%}
+#viewCard summary{padding:14px 0;font-weight:650;cursor:pointer}
+#nightHours{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap}
+#nightHours[hidden]{display:none}
+#viewCard #nightHours input{max-width:none}
+#viewSwitch{font-weight:600;color:var(--md-on)}
+#viewSwitch select{max-width:65%;font-size:15px}
+.nightRide :is(#map,#genMap,#previewMap,#largeMap,#simMap,#summaryMap) .maplibregl-canvas{filter:brightness(.55) saturate(.8)}
+.nightRide #rideStage{background:#050a10}
+.nightRide #rideStage :is(#dashboard,#hud,.ride-bottom,#studio){filter:brightness(.8)}
+#liveSurface{display:block;font-size:12px;color:#99dfce}
+#liveSurface:empty,#dashboard,#climbPanel,#ergQueue{display:none}
+body.ride-mode #rideStage[data-layout]:not([data-layout=classic]) #hud{display:none!important}
+body.ride-mode #rideStage[data-layout]:not([data-layout=classic]) #dashboard{display:flex;flex-direction:column;grid-area:dash;min-width:0;min-height:0;color:#f6fafb;background:#0d1822;overflow:auto}
+body.ride-mode #rideStage[data-layout]:is([data-layout=map],[data-layout=sport],[data-layout=climb]){
+ grid-template-areas:"dash" "map" "buttons";grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:100%}
+body.ride-mode #rideStage[data-layout]:is([data-layout=map],[data-layout=sport],[data-layout=climb],[data-layout=minimal]) .ride-bottom{display:none!important}
+#metricGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:6px;font-variant-numeric:tabular-nums}
+#metricGrid>div{background:#1d3040;color:#fff;text-align:center;border-radius:13px;min-width:0;padding:7px 2px}
+#metricGrid small{display:block;color:#b9cad8;font-size:clamp(11px,1.8vmin,16px)}
+#metricGrid b{font-size:clamp(22px,6vmin,48px);letter-spacing:-.04em;line-height:1.15}
+#metricGrid span{font-size:12px;color:#cfdee5;margin-left:3px}
+#metricGrid [data-metric=watts]{background:#134a3c;color:#a0f4c8}
+#metricGrid [data-metric=heart] b{color:#ffabb2}
+#metricGrid [data-metric=cad] b{color:#8fdbff}
+[data-layout=sport] #metricGrid b{font-size:clamp(28px,9vmin,68px)}
+[data-layout=sport] #metricGrid span{display:block}
+[data-layout=sport] #metricGrid [data-metric=time] b{font-size:clamp(23px,6.8vmin,52px)}
+body.ride-mode #rideStage[data-layout=minimal]{grid-template-areas:"map" "dash" "buttons";grid-template-rows:auto 1fr auto;grid-template-columns:100%}
+body.ride-mode #rideStage[data-layout=minimal] :is(#map,#studio,#perspectiveBtn,.layer-btn,#followMapBtn){display:none!important}
+[data-layout=minimal] #metricGrid{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;height:100%}
+[data-layout=minimal] #metricGrid>div{display:flex;align-items:center;justify-content:center;flex-direction:column}
+[data-layout=minimal] #metricGrid b{font-size:min(19vmin,15vw);line-height:1.25}
+[data-layout=minimal] #metricGrid [data-metric=time] b{font-size:min(14vmin,11vw)}
+[data-layout=minimal] #metricGrid :is(small,span){font-size:clamp(15px,3vmin,26px)}
+body.ride-mode #rideStage[data-layout=minimal]:has(#reversePanel:not([hidden])){grid-template-rows:56px 1fr auto}
+body.ride-mode #rideStage[data-layout=minimal] #roadTurns:not([hidden]){grid-area:dash;align-self:center;margin:0}
+[data-layout=climb] #climbPanel{display:block;padding:0 10px 8px}
+#climbPanel>div{display:flex;justify-content:space-between;font-size:14px;color:#def3ee}
+#ascentGraph{display:block;width:100%;height:clamp(82px,18dvh,230px);margin:5px 0;border-radius:9px;background:#142537}
+:is([data-layout=climb],[data-layout=erg]) #metricGrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+:is([data-layout=climb],[data-layout=erg]) #metricGrid span{display:block}
+body.ride-mode #rideStage.indoor[data-layout=erg]{grid-template-areas:"dash" "map" "charts" "buttons";grid-template-rows:auto minmax(0,1fr) auto auto;grid-template-columns:100%}
+[data-layout=erg] #ergQueue{display:block;margin:0 7px 5px;color:#c6d9e3;font-size:13px;line-height:1.45}
+#ergQueue div:first-child{color:#9df4c7;font-weight:bold}
+body.ride-mode #rideStage.indoor[data-layout=erg] .ride-bottom{max-height:44dvh;overflow:auto}
+body.ride-mode #rideStage.indoor[data-layout=erg] #planChart{height:clamp(88px,19dvh,250px)}
+body.ride-mode #rideStage.indoor[data-layout=erg] #performanceChart{height:8dvh}
+body.ride-mode #rideStage.indoor[data-layout=erg] #studio svg{height:12dvh}
+@media(orientation:landscape){
+ body.ride-mode #rideStage:is([data-layout=climb],[data-layout=sport]){grid-template-areas:"map dash" "buttons dash";grid-template-columns:1fr minmax(305px,44vw);grid-template-rows:1fr auto}
+ :is([data-layout=climb],[data-layout=sport]) #dashboard{justify-content:safe center}
+ [data-layout=sport] #metricGrid{grid-template-columns:1fr 1fr}
+ [data-layout=sport] #metricGrid span{display:inline}
+ [data-layout=climb] #ascentGraph{height:32dvh}
+ body.ride-mode #rideStage.indoor[data-layout=erg]{grid-template-areas:"map dash" "map charts" "buttons charts";grid-template-columns:minmax(0,1fr) 54%;grid-template-rows:auto 1fr auto}
+ body.ride-mode #rideStage.indoor[data-layout=erg] .ride-bottom{max-height:none}
+ body.ride-mode #rideStage.indoor[data-layout=erg] #studio svg{height:35dvh}
+}
+#exerciseBody svg{display:block;width:100%;height:clamp(128px,29dvh,290px);margin:10px auto;background:#10242e;border-radius:16px}
+#exerciseLibrary label{display:grid;gap:4px;margin:8px 0;min-width:0}
+#exerciseLibrary :is(select,input){width:100%;min-width:0}
+#exerciseBody p{line-height:1.55}
+#gymCatalog,#gymBrowse,.exercisePause{margin:6px 0}
+#exerciseSearch{padding:10px;border:1px solid currentColor;border-radius:12px;color:var(--md-on);background:var(--md-surface);font:inherit}
+#metricGrid b{display:inline-block;white-space:nowrap}
+#exercisePacks label,.exerciseHead{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#exercisePacks input{width:24px;height:24px;accent-color:var(--md-primary)}
+#exercisePacks small,#exerciseBody small{display:block;line-height:1.55}
+.assetRow{border-top:1px solid #87999555;margin-top:10px;padding-top:10px}
+#exerciseBody .exerciseHead svg{flex:0 0 57px;width:57px;height:82px;margin:0;padding:4px}
+.exerciseHead div{flex:1}
+#exerciseBody #starMove{width:48px;font-size:23px;padding:4px}
+#starMove[aria-pressed=true],#onlyStars[aria-pressed=true]{background:#ffd791;color:#352812}
+#exerciseBody h4{margin:18px 0 8px}
+#exerciseBody>button{display:block;width:100%;margin:7px 0}
+#exerciseBody details{margin:16px 0;padding:12px 0}
+#exerciseBody a{display:inline-block;color:inherit;margin:5px 12px 4px 0}
+#exerciseBody .gymStats:not(:empty){padding:12px;border-radius:12px;background:#769f9333;margin:10px 0}
+.atlasMedia{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;margin:10px auto;grid-column:1;grid-row:1/5}
+.atlasMedia img,.atlasMedia video{min-width:0;max-height:30dvh;object-fit:contain;background:white;width:100%;border-radius:12px}
+.atlasMedia img{flex:1 1 43%;max-width:100%}
+.atlasMedia video{background:#10242e}
+.atlasMedia:empty{display:none}
+#gymGuide .atlasMedia :is(img,video){max-height:20dvh}
+#exerciseLibrary .gymOptions{display:grid;grid-template-columns:1fr 1fr;gap:10px}

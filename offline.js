@@ -73,7 +73,7 @@ function vectorFeature(w){
   const closed=coords.length>=4&&coords[0][0]===coords.at(-1)[0]&&coords[0][1]===coords.at(-1)[1];
   if(t.highway){
     const rank=/^(motorway|trunk|primary|secondary|tertiary)/.test(t.highway)?3:/^(residential|living_street|unclassified|road)$/.test(t.highway)?2:1;
-    return lineFeature(coords,{type:"road",rank});
+    return lineFeature(coords,{type:"road",rank,surface:t.surface});
   }
   if(t.waterway&&!closed)return lineFeature(coords,{type:"stream"});
   if(!closed)return;

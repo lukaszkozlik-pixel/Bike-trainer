@@ -58,7 +58,7 @@ async function importAll(file){
     await mergePlans(d.plans||[]);mergeGymPlans(d.gymPlans||[]);
     for(const a of d.activities||[])if(Number.isFinite(a?.id)&&Array.isArray(a.rec))await actTx("readwrite",s=>s.put(a));
     for(const k of ["eliteTrainFTP","eliteTrainKg","eliteTrainHrMax"]){const v=Number(d.settings?.[k]);if(v>0)preferences.setItem(k,String(v));}
-    for(const k of [...Object.keys(motionDefaults).map(id=>"eliteTrain_"+id),"eliteTrainTheme","eliteTrainAccent","eliteTrainMusic","eliteTrainIndoor","eliteTerrainScale","eliteTerrain","eliteCamera","eliteShade","eliteSource","eliteBands"])if(typeof d.settings?.[k]==="string")preferences.setItem(k,d.settings[k]);
+    for(const k of ["eliteTrainStations","eliteTrainGymPacks","eliteTrainGymStars","eliteTrainViews",...Object.keys(motionDefaults).map(id=>"eliteTrain_"+id),"eliteTrainTheme","eliteTrainAccent","eliteTrainMusic","eliteTrainIndoor","eliteTerrainScale","eliteTerrain","eliteCamera","eliteShade","eliteSource","eliteBands"])if(typeof d.settings?.[k]==="string")preferences.setItem(k,d.settings[k]);
     alert(`Zaimportowano: nowe trasy ${nr}, nowe treningi ${nt}. Aplikacja uruchomi się ponownie.`);location.reload();
   }catch(e){console.warn(e);status.textContent="Import nieudany: "+e.message;}
 }

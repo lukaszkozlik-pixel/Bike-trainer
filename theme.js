@@ -4,7 +4,7 @@ const darkQuery=matchMedia("(prefers-color-scheme: dark)");
 const pref=(key,fallback)=>{try{return preferences.getItem(key)||fallback;}catch(e){return fallback;}};
 let themeMode=pref("eliteTrainTheme","system"),accent=pref("eliteTrainAccent","green");
 function applyTheme(){
-  const theme=themeMode==="system"?(darkQuery.matches?"dark":"light"):themeMode,root=document.documentElement;
+  const theme=typeof scheduledNight==="function"&&scheduledNight()?"dark":themeMode==="system"?(darkQuery.matches?"dark":"light"):themeMode,root=document.documentElement;
   root.dataset.theme=theme;root.style.setProperty("--h",(HUES[accent]||HUES.green)[1]);
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content",theme==="dark"?"#0f1512":"#f6faf7");
   drawArt();

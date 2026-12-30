@@ -1,8 +1,29 @@
-# ELITE TRAIN 2.1.0
+# ELITE TRAIN 2.3.0
+
+## Ekran jazdy
+
+W **Ustawienia → Ekran jazdy** wybierz osobno układ dla tras i dla Rower / ERG. W trakcie jazdy wybór zmienisz w menu. Aplikacja zapamiętuje wybór.
+
+- **Klasyczny** zachowuje dotychczasowe wskaźniki i wykresy.
+- **Mapa** daje mapie jak najwięcej miejsca i pokazuje trzy pola.
+- **Sportowy** ma sześć dużych pól.
+- **Minimalistyczny** pokazuje domyślnie moc, tętno, kadencję i czas.
+- **Podjazd** pokazuje profil wzniesienia, pozostałą długość, różnicę wysokości i średnie nachylenie. Gdy nie ma podjazdu, widać profil do kilometra przed rowerem.
+- **ERG** w trybie Rower / ERG pokazuje bieżący etap i dwa kolejne, a także profil planu ze znacznikiem czasu.
+
+W sekcji **Pola danych** zmienisz zawartość pól pięciu nowych układów. Brak danych oznacza kreska. Opcja automatycznego przełączania działa dla podjazdów o długości co najmniej 300 m i średnim nachyleniu co najmniej 3%. Po szczycie wraca wybrany widok. Ręczna zmiana na podjeździe ma pierwszeństwo do jego końca. **Noc według zegara** włącza ciemny motyw oraz przyciemnia mapę w wybranych godzinach czasu lokalnego (domyślnie 21–6). Obie funkcje są opcjonalne.
+
+## Ustawienia trasy
+
+Przed jazdą ustaw **Trudność trasy** w szczegółach GPX (50–150%, skok 5%). Nowa jazda zaczyna od 100%, wznowienie zachowuje suwak. Wygładzanie trasy pozostaje w ustawieniach.
+
+**Automatyczna nawierzchnia** wpływa na opory toczenia w modelu prędkości. Domyślnie jest włączona. Można ją wyłączyć w podglądzie lub w ustawieniach jazdy. Aplikacja dopasowuje drogę według położenia i kierunku. Równoległe drogi i skrzyżowania mogą powodować pomyłki. Przy braku oznaczenia obowiązuje nawierzchnia ręczna. Nowe mapy offline przechowują dostępne oznaczenia dróg. Starsze pakiety można przygotować ponownie.
+
+Przy włączonej automatyce i braku lokalnych oznaczeń aplikacja w trybie online wysyła do Overpass API próbki współrzędnych kolejnych fragmentów trasy GPX (około 10 km na zapytanie). Dotyczy też symulacji. W jeździe swobodnej korzysta z danych pobranych z drogami.
 
 ## Realizm jazdy
 
-W **Ustawienia → Jazda na trasie** domyślnie działa wyznaczanie prędkości z mocy i nachylenia. Przy pierwszym uruchomieniu sprawdź masę ciała w ustawieniach treningu. Bez zapisanej masy model przyjmuje 75 kg. Rower domyślnie waży 9 kg. Do wyboru są rower szosowy, gravel i górski, trzy nawierzchnie i stały wiatr wzdłuż drogi. Dodatnia wartość oznacza wiatr w twarz.
+W **Ustawienia → Jazda na trasie** domyślnie działa wyznaczanie prędkości z mocy i nachylenia. Przy pierwszym uruchomieniu sprawdź masę ciała w ustawieniach treningu. Bez zapisanej masy model przyjmuje 75 kg. Rower domyślnie waży 9 kg. Do wyboru są rower szosowy, gravel i górski, trzy nawierzchnie ręczne i automatyczne rozpoznawanie nawierzchni.
 
 Na trasach GPX i w jeździe swobodnej aplikacja uwzględnia bezwładność, grawitację, toczenie i opór aerodynamiczny. Po zatrzymaniu korb rower może jeszcze jechać, a na zjeździe przyspieszać. Do zatrzymania treningu służy pauza. Model wykorzystuje pełne nachylenie trasy niezależnie od ustawienia trudności na trenażerze. Zmienia prędkość, dystans i zapis treningu. Komendy obciążenia FTMS pozostają bez zmian. ERG, jazda bez trasy i praca bez odczytu mocy korzystają z prędkości urządzenia. Wyłączenie opcji **Prędkość z mocy i nachylenia** przywraca poprzedni sposób liczenia.
 
@@ -58,7 +79,7 @@ W **Ustawienia → Mapy i teren → Pliki mapy i wysokości** wybierz zapisaną 
 
 ## Muzyka i menu jazdy
 
-W odtwarzaczu wybierz **Radio**, stację i **Słuchaj**. Radio wymaga internetu. W **Moje stacje** dodasz własne bezpośrednie adresy HTTPS strumieni audio, np. MP3 lub AAC. Adres strony internetowej nadawcy nie wystarczy. Dostępność zależy od nadawcy i obsługi formatu w przeglądarce. Stacje są zapisywane lokalnie, poza kopią bazy. Przełączenie na **Muzyka** zatrzymuje radio i przywraca listę lokalnych utworów.
+W odtwarzaczu wybierz **Radio**, stację i **Słuchaj**. Radio wymaga internetu. W **Moje stacje** dodasz własne bezpośrednie adresy HTTPS strumieni audio, np. MP3 lub AAC. Adres strony internetowej nadawcy nie wystarczy. Dostępność zależy od nadawcy i obsługi formatu w przeglądarce. Domyślnie na liście jest tylko Radio 357. Wybierz stację i użyj **Moje stacje → Usuń wybraną**. Można zostawić pustą listę. Własne stacje z poprzedniej wersji zostają. Po edycji lub przeniesieniu starych wpisów lista trafia do kopii ustawień. Przełączenie na **Muzyka** zatrzymuje radio i przywraca listę lokalnych utworów.
 
 
 Menu główne ma dwie kolumny w pionie i trzy w poziomie. Podczas jazdy przycisk **Menu** otwiera pełny ekran. Trening trwa do naciśnięcia pauzy. W pionie odtwarzacz jest nad opcjami, w poziomie po lewej.
@@ -73,12 +94,22 @@ Po wybraniu trasy, jazdy swobodnej lub ERG możesz ustawić widok i włączyć m
 
 ## Zestawy siłowe
 
+**Biblioteka ćwiczeń** zawiera domyślnie 78 polskich kart. Są to 14 dotychczasowych animacji i 64 nowe karty opracowane na podstawie Wger. Pakiety Domowy, Hantle, Siłownia, Kolarstwo i Mobilność zawierają łącznie 79 ilustracji oraz 20 krótkich filmów. Część ćwiczeń ma tylko film lub tylko ilustrację. Filmy odtwarzasz przyciskiem na nagraniu. Sylwetka wskazuje orientacyjnie główną partię. Poziomy polskich pakietów to przybliżone oznaczenia redakcyjne.
+
+W **Ustawienia → Biblioteka ćwiczeń → Zarządzaj pakietami** lub w bibliotece pod przyciskiem **Pakiety** możesz dodatkowo włączyć Free Exercise DB. To 897 anglojęzycznych kart tekstowych z polskimi filtrami, bez zdjęć. W pełnym katalogu jest 975 wpisów. Różne bazy mogą zawierać warianty tych samych ruchów. Źródła i warunki korzystania z materiałów są przy kartach i w LICENCJE-CWICZENIA.md.
+
+Po rozpakowaniu ZIP zachowaj folder atlas obok index.html. W trybie plikowym wszystko jest dostępne lokalnie. Na serwerze HTTPS lub localhost pobierz ilustracje i filmy osobno dla wybranych pakietów. Opcja Odśwież pobiera pliki z bieżącej wersji aplikacji. Usuń kasuje pobrane kopie danego rodzaju. Samo odznaczenie pakietu ukrywa jego karty na liście wyboru, zachowując plany i historię. Po wyczyszczeniu danych przeglądarki trzeba pobrać multimedia ponownie. Kopia bazy zawiera wybór pakietów i ulubione, bez multimediów.
+
+Gwiazdka przy nazwie dodaje kartę do ulubionych. Na karcie pojawią się ostatnia seria oraz osobne rekordy liczby powtórzeń i dodatkowego ciężaru z zapisanych treningów. Propozycje dla tej samej partii mogą wymagać innego sprzętu. Cele powtórzeń w edytorze można zmienić. Dla mobilności jedno powtórzenie oznacza pełny cykl. Przy ruchach naprzemiennych licz łącznie obie strony, chyba że przy polu podano „na stronę”.
+
+Wyszukuj według nazwy, partii mięśni i sprzętu. Animację możesz zatrzymać i wznowić. W edytorze wybierz **+ Z biblioteki**, a po obejrzeniu ruchu **+ Dodaj do zestawu**.
+
 **Nowy zestaw** otwiera edytor. Wybierz ćwiczenia z ilustracjami albo wpisz własne nazwy. Ustaw serie, powtórzenia i dodatkowy ciężar w kilogramach. Strzałki zmieniają kolejność. Zapisany plan znajdziesz w grupie **Moje zestawy**. Możesz go edytować i usuwać bez zmiany historii. Własne zestawy są częścią kopii JSON.
 
 Podczas treningu popraw liczbę powtórzeń i ciężar przed potwierdzeniem każdej serii. Ciężar oznacza sumę dodatkowego obciążenia. Dla obu wbudowanych ćwiczeń jednostronnych podaj liczbę na stronę. Aplikacja uwzględni obie strony. Objętość w podsumowaniu jest sumą iloczynów wykonanych powtórzeń i dodatkowych kilogramów. Nie obejmuje masy ciała. Przycisk **Cofnij serię** pozwala poprawić ostatni wpis. Przerwę można przedłużyć o 15 sekund. Przy kolejnym treningu zobaczysz poprzednie wyniki dla danego ćwiczenia.
 
 
-W **Trening siłowy** wybierz trening dowolny albo zestaw „Na dobry początek”, „Nogi dla rowerzysty”, „Góra ciała” lub „Całe ciało”. Ustaw 1–4 obwody i przerwę między seriami. Przed startem rozwiń **Wszystkie ćwiczenia**. Rysunki pokazują początek i koniec ruchu. Powtórzenia to propozycje, które możesz dostosować.
+W **Trening siłowy** wybierz trening dowolny albo zestaw „Na dobry początek”, „Nogi dla rowerzysty”, „Góra ciała”, „Całe ciało”, „Nogi bez obciążenia” lub „Barki i plecy”. Ustaw 1–4 obwody i przerwę między seriami. Przed startem rozwiń **Wszystkie ćwiczenia**. Rysunki pokazują początek i koniec ruchu. Powtórzenia to propozycje, które możesz dostosować.
 
 Po starcie wykonuj ćwiczenia po kolei. Przy ruchach jednostronnych potwierdź serię dopiero po obu stronach. **Seria wykonana** włącza odliczanie przerwy, a **Pomiń serię** przechodzi do następnego ruchu. Pauza zatrzymuje również czas odpoczynku. Po ostatniej serii zegar się zatrzymuje. Wybierz **Zakończ i zapisz**. Lokalna historia i kopia JSON zawierają potwierdzone i pominięte serie. Plik FIT zawiera zapis aktywności bez listy ćwiczeń.
 

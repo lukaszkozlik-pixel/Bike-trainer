@@ -18,12 +18,12 @@ function mergeGymPlans(list){
 }
 const gymItemName=item=>item.key==="custom"?item.name:gymMoves[item.key][0];
 const gymDefault=key=>({key,sets:1,reps:parseInt(gymMoves[key][1]),kg:0});
-const gymTarget=item=>item.reps+(['side','hip'].includes(item.key)?" na stronę":" powt.")+(item.kg?" · "+String(item.kg).replace(".",",")+" kg":"");
+const gymTarget=item=>item.reps+(oneSideMoves.includes(item.key)?" na stronę":" powt.")+(item.kg?" · "+String(item.kg).replace(".",",")+" kg":"");
 function gymEditor(plan,onSave){
   const dlg=sheet("gymEditor",plan?"Edytuj zestaw":"Nowy zestaw");
   dlg.onclose=()=>dlg.remove();
   dlg.lastElementChild.innerHTML=`<label>Nazwa zestawu<input id="gymName" maxlength="60" placeholder="np. Nogi i plecy" required></label>
-    <div id="gymRows"></div><button id="gymAdd" class="secondary">+ Dodaj ćwiczenie</button>
+    <div id="gymRows"></div><button id="gymAdd" class="secondary">+ Dodaj ćwiczenie</button><button id="gymBrowse" class="secondary">+ Z biblioteki</button>
     <button id="gymSave" class="primary">Zapisz zestaw</button>`;
   $("gymName").value=plan?.name||"";
   const list=$("gymRows");
@@ -33,7 +33,7 @@ function gymEditor(plan,onSave){
       row.querySelector(".up").disabled=!i;row.querySelector(".down").disabled=i===list.children.length-1;
       row.querySelector(".del").disabled=list.children.length===1;
     });
-    $("gymAdd").disabled=list.children.length>=40;
+    $("gymBrowse").disabled=$("gymAdd").disabled=list.children.length>=40;
   }
   function add(item){
     const row=document.createElement("div");row.className="card";
@@ -41,7 +41,7 @@ function gymEditor(plan,onSave){
       <select aria-label="Ćwiczenie"></select><input class="custom" maxlength="60" placeholder="Nazwa własnego ćwiczenia" aria-label="Nazwa własnego ćwiczenia" required>
       <div class="gymNumbers"><label>Serie<input type="number" min="1" max="20" required></label><label>Powtórzenia<input type="number" min="1" max="999" required></label><label>Ciężar (kg)<input type="number" min="0" max="2000" step="0.01" required></label></div>`;
     const sel=row.querySelector("select"),name=row.querySelector(".custom"),[sets,reps,kg]=row.querySelectorAll("input[type=number]");
-    for(const [key,[label]] of Object.entries(gymMoves))sel.add(new Option(label,key));
+    for(const [key,[label]] of Object.entries(gymMoves))if(key===item.key||enabledExercise(key))sel.add(new Option(label,key));
     sel.add(new Option("Własne ćwiczenie…","custom"));
     sel.value=item.key;name.value=item.name||"";sets.value=item.sets;reps.value=item.reps;kg.value=item.kg;
     name.disabled=name.hidden=item.key!=="custom";
@@ -57,6 +57,7 @@ function gymEditor(plan,onSave){
     list.append(row);number();
   }
   (plan?.items||[gymDefault("stand")]).forEach(add);
+  $("gymBrowse").onclick=()=>openExercises(key=>{add(gymDefault(key));list.lastChild.scrollIntoView({block:"center"});});
   $("gymAdd").onclick=()=>{add(gymDefault("stand"));list.lastChild.scrollIntoView({block:"center"});};
   $("gymSave").onclick=()=>{
     for(const el of dlg.querySelectorAll("input"))if(!el.disabled&&!el.reportValidity())return;
