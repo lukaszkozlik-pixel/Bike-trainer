@@ -89,7 +89,7 @@ function activityFIT(a){
   try{downloadFIT(activityEnergy(a));}finally{Object.assign(state,keep);fitSport=[2,58];}
 }
 function activityCard(a){
-  const s=actStats(a),card=historyCard(a.kind==="run"?"run":"gym",a.title,a.id,`${a.kind==="run"?runDistance(a)+" • ":""}${formatTime(a.elapsed)} • śr. ${s.hr} bpm • ${kcalText(activityEnergy(a))}`);
+  const s=actStats(a),card=historyCard(a.kind==="run"?"run":"gym",a.title,a.id,`${a.kind==="run"?runDistance(a)+" • ":""}${historyTime(a.elapsed)} • śr. ${s.hr} bpm • ${kcalText(activityEnergy(a))}`);
   const details=document.createElement("div");details.hidden=true;details.innerHTML=actHTML(a)+strengthHistory(a.gym);card.append(details);
   card.querySelector(".hist-open").onclick=()=>details.hidden=!details.hidden;
   cardButton(card,"Pobierz FIT","primary",()=>activityFIT(a));

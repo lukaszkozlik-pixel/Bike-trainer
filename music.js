@@ -1,14 +1,21 @@
 /* Pliki pozostają w urządzeniu. Jedno źródło audio na całą sesję. */
 const music=document.createElement("section");
 music.id="music";
-music.innerHTML=`<div class="music-head"><strong>♫ Muzyka</strong><small id="trackCount">Lokalnie</small></div>
+music.innerHTML=`<div class="music-head"><div id="audioTabs"><button id="modeFiles" aria-pressed="true">Muzyka</button><button id="modeRadio" aria-pressed="false">Radio</button></div><small id="trackCount">Lokalnie</small></div>
 <div class="now"><div id="cover">♪</div><div><b id="trackName">Wybierz muzykę</b><small id="album">Z folderu lub z plików audio</small></div></div>
 <audio id="audio" controls preload="metadata"></audio>
-<div class="player-row"><button id="prevTrack" aria-label="Poprzedni utwór">⏮</button>
+<div id="localPanel"><div class="player-row"><button id="prevTrack" aria-label="Poprzedni utwór">⏮</button>
 <select id="playlist" aria-label="Lista utworów"><option>Brak utworów</option></select>
 <button id="nextTrack" aria-label="Następny utwór">⏭</button></div>
 <div class="player-row"><button class="primary" id="pickFolder">Wybierz folder</button><button class="secondary" id="pickFiles">Dodaj pliki</button></div>
 <input hidden id="folder" type="file" webkitdirectory multiple><input hidden id="songs" type="file" accept="audio/*" multiple>
+</div><div id="radioPanel" hidden>
+<div class="player-row"><select id="stationList" aria-label="Stacja radiowa"></select><button class="primary" id="tune">Słuchaj</button></div>
+<details><summary>Moje stacje</summary>
+<label>Nazwa<input id="stationName" maxlength="60" placeholder="Nazwa stacji"></label>
+<label>Adres strumienia audio HTTPS<input id="stationUrl" type="url" placeholder="https://…" maxlength="1500"></label>
+<div class="player-row"><button id="stationAdd" class="secondary">Dodaj</button><button id="stationDelete" class="secondary">Usuń wybraną</button></div>
+</details></div>
 <small role="status" id="audioInfo">Pliki pozostają na urządzeniu.</small>`;
 const actions=menuDlg.lastElementChild;
 actions.id="rideOptions";
@@ -16,7 +23,7 @@ const menuGrid=document.createElement("div");menuGrid.id="menuGrid";menuDlg.appe
 const player=$("audio"),list=$("playlist");
 let tracks=[],trackIndex=0,trackURL="";
 function loadSong(i,play=true){
-  if(!tracks.length)return;
+  if(!tracks.length||radioMode)return;
   trackIndex=(i+tracks.length)%tracks.length;
   const file=tracks[trackIndex];
   player.pause();
@@ -49,7 +56,87 @@ $("songs").onchange=e=>musicFiles(e.target,true);
 list.onchange=()=>loadSong(list.selectedIndex);
 $("prevTrack").onclick=()=>loadSong(trackIndex-1);
 $("nextTrack").onclick=()=>loadSong(trackIndex+1);
-player.onended=()=>loadSong(trackIndex+1);
-player.onerror=()=>$("audioInfo").textContent="Nie można odtworzyć pliku. Wybierz inny utwór.";
+player.onended=()=>{if(radioMode)$("audioInfo").textContent="Transmisja zakończona. Wybierz Słuchaj, aby spróbować ponownie.";else loadSong(trackIndex+1);};
+player.onerror=()=>$("audioInfo").textContent=radioMode?"Nie udało się połączyć ze stacją. Sprawdź adres lub wybierz inną.":"Nie można odtworzyć pliku. Wybierz inny utwór.";
 player.onplaying=()=>music.classList.add("playing");
 player.onpause=()=>music.classList.remove("playing");
+
+// Słuchanie jest uruchamiane wyłącznie na żądanie.
+const presets=[
+  ["Radio 357","https://stream.radio357.pl"],
+  ["SomaFM · Beat Blender","https://ice5.somafm.com/beatblender-128-mp3"],
+  ["SomaFM · Groove Salad","https://ice5.somafm.com/groovesalad-128-mp3"]
+];
+let radioMode=false,stations=presets.slice();
+const stationSelect=$("stationList"),audioHint=$("audioInfo");
+function streamUrl(value){
+  try{
+    const url=new URL(value);
+    return url.protocol==="https:"&&!url.username&&!url.password?url.href:"";
+  }catch{return "";}
+}
+try{
+  const saved=JSON.parse(preferences.getItem("radioStations")||"[]");
+  for(const [name,url] of saved)if(typeof name==="string"&&streamUrl(url))stations.push([name,url]);
+}catch{}
+function radioOptions(index=0){
+  stationSelect.replaceChildren(...stations.map(([name],i)=>new Option(name,String(i))));
+  stationSelect.selectedIndex=index;
+  $("stationDelete").disabled=index<presets.length;
+}
+function radioConnection(){
+  $("tune").disabled=!navigator.onLine;
+  if(!radioMode)return;
+  if(!navigator.onLine){player.pause();audioHint.textContent="Radio wymaga internetu. Możesz słuchać lokalnych plików.";}
+  else audioHint.textContent="Wybierz stację i naciśnij Słuchaj.";
+}
+function audioMode(radio){
+  if(radioMode===radio)return;
+  radioMode=radio;player.pause();player.removeAttribute("src");player.load();
+  if(trackURL){URL.revokeObjectURL(trackURL);trackURL="";}
+  $("modeFiles").setAttribute("aria-pressed",String(!radio));
+  $("modeRadio").setAttribute("aria-pressed",String(radio));
+  $("localPanel").hidden=radio;$("radioPanel").hidden=!radio;
+  $("trackCount").textContent=radio?"Online":"Lokalnie";
+  $("trackName").textContent=radio?"Radio internetowe":"Wybierz muzykę";
+  $("album").textContent=radio?"Na żywo":"Z folderu lub z plików audio";
+  audioHint.textContent="";
+  if(radio)radioConnection();else if(tracks.length)loadSong(trackIndex,false);
+}
+$("modeFiles").onclick=()=>audioMode(false);
+$("modeRadio").onclick=()=>audioMode(true);
+stationSelect.onchange=()=>$("stationDelete").disabled=stationSelect.selectedIndex<presets.length;
+$("tune").onclick=()=>{
+  if(!navigator.onLine)return radioConnection();
+  const [name,url]=stations[stationSelect.selectedIndex];
+  player.src=url;$("trackName").textContent=name;audioHint.textContent="Łączenie…";
+  player.play().then(()=>{if(radioMode)audioHint.textContent="Na żywo";}).catch(e=>{
+    if(radioMode&&e.name!=="AbortError")audioHint.textContent="Stacja niedostępna. Sprawdź połączenie lub wybierz inną.";
+  });
+};
+function saveStations(next,i){
+  try{preferences.setItem("radioStations",JSON.stringify(next.slice(presets.length)));}
+  catch{audioHint.textContent="Nie można zapisać stacji.";return false;}
+  stations=next;radioOptions(i);return true;
+}
+$("stationAdd").onclick=()=>{
+  const name=$("stationName").value.trim(),url=streamUrl($("stationUrl").value.trim());
+  if(!name||!url){audioHint.textContent="Wpisz nazwę i bezpośredni adres HTTPS strumienia MP3 lub AAC.";return;}
+  if(stations.some(s=>streamUrl(s[1])===url)){audioHint.textContent="Ta stacja jest już na liście.";return;}
+  if(saveStations([...stations,[name,url]],stations.length)){
+    $("stationName").value=$("stationUrl").value="";
+    audioHint.textContent="Zapisano stację. Naciśnij Słuchaj.";
+  }
+};
+$("stationDelete").onclick=()=>{
+  const i=stationSelect.selectedIndex;
+  if(i<presets.length||!confirm("Usunąć wybraną stację?"))return;
+  const url=stations[i][1];
+  if(saveStations(stations.filter((_,k)=>k!==i),0)){
+    if(player.src===url){player.pause();player.removeAttribute("src");player.load();$("trackName").textContent="Radio internetowe";}
+    audioHint.textContent="Usunięto stację.";
+  }
+};
+radioOptions();
+window.addEventListener("online",radioConnection);
+window.addEventListener("offline",radioConnection);

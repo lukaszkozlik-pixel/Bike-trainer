@@ -360,18 +360,19 @@ async function connectTrainer(known){
 }
 function readBikeData(event){
   const d=event.target.value;let i=0;try{const flags=d.getUint16(i,true);i+=2;
-    if(!(flags&0x01)){state.lastSpeed=d.getUint16(i,true)/100;i+=2;state.lastSpeedAt=performance.now();}
+    if(!(flags&0x01)){state.sensorSpeed=d.getUint16(i,true)/100;i+=2;state.lastSpeedAt=performance.now();}
     if(flags&0x02)i+=2; // Average Speed
-    if(flags&0x04){state.lastCadence=d.getUint16(i,true)/2;i+=2;}
+    if(flags&0x04){state.cadenceAt=performance.now();state.lastCadence=d.getUint16(i,true)/2;i+=2;}
     if(flags&0x08)i+=2; // Average Cadence
     if(flags&0x10)i+=3; // Total Distance
     if(flags&0x20)i+=2; // Resistance Level
-    if(flags&0x40){state.lastPower=d.getInt16(i,true);i+=2;}
+    if(flags&0x40){state.powerAt=performance.now();state.lastPower=d.getInt16(i,true);i+=2;}
     // Pozostałe pola ramki nie są potrzebne. Tętno pochodzi z osobnego czujnika.
+    consumeBikeFrame(performance.now(),!(flags&1));
     $("power").textContent=state.lastPower??"—";$("speed").textContent=state.lastSpeed!=null?state.lastSpeed.toFixed(1):"—";$("cadence").textContent=state.lastCadence!=null?Math.round(state.lastCadence):"—";
     if(state.waiting&&((flags&4)?state.lastCadence>0:(flags&64)&&state.lastPower>0))beginPedaling();
     updatePowerZoneUI();recordPerformanceSample("power");
-    if(state.running&&!(flags&1)&&state.lastSpeed!=null){const now=performance.now(),dt=state.lastPositionAt?(now-state.lastPositionAt)/1000:0;state.lastPositionAt=now;if(dt>0&&dt<3)state.positionM=Math.min(state.free?Infinity:state.totalM,state.positionM+(state.lastSpeed/3.6)*dt);updateLive();}
+
   }catch(e){console.warn("Nie udało się odczytać Indoor Bike Data",e);}
 }
 async function setSimulationGrade(grade){
@@ -411,7 +412,7 @@ const RESUME_MS=3600000;
 function startRoute(){if(state.roam&&!canResumeRoad())return;if(state.running||(!state.free&&!state.points.length))return;if(state.free){try{checkTrainer(state.trainer);}catch(e){alert(e.message);return;}state.lastCommand=null;state.lastControlError="";}if(state.rec.length&&Date.now()-state.rec[state.rec.length-1].ts>RESUME_MS){alert("Minęła ponad godzina od przerwania. Tego treningu nie można wznowić — zakończ go, aby pobrać podsumowanie.");return;}if(!state.free&&!hasElevations()){alert("Trasa nie ma kompletnych danych wysokości. Nie uruchamiam symulacji nachylenia.");return;}if(!state.controlGranted){alert("Najpierw połącz trenażer i uzyskaj zgodę na sterowanie.");return;}if(!state.free&&!state.controlMode){alert("Trenażer nie zgłosił obsługi komendy symulacji nachylenia FTMS. Nie uruchamiam sterowania w ciemno.");return;}const prepared=state.waiting;cancelWait();
   state.running=true;document.body.classList.remove("paused");lockRoutes(true);
   if(!prepared){state.followMap=true;updateFollowButton();if(!state.free)followPosition(state.positionM,true);}
-  state.startedAt=Date.now();state.lastPositionAt=performance.now();$("startBtn").disabled=true;$("pauseBtn").disabled=false;$("resetBtn").disabled=false;recordPerformanceSample("power");drawPerformanceChart();if(state.free)trainerTick();state.timer=setInterval(()=>{updateLive();recordSecond();if(!state.roam&&!state.free&&state.positionM>=state.totalM){pauseRoute();routeEnd();}else controlTick();},1000);state.hrTimer=setInterval(()=>recordPerformanceSample("hr"),2000);}
+  state.motionV=0;state.startedAt=Date.now();state.lastPositionAt=performance.now();$("startBtn").disabled=true;$("pauseBtn").disabled=false;$("resetBtn").disabled=false;recordPerformanceSample("power");drawPerformanceChart();if(state.free)trainerTick();state.timer=setInterval(()=>{updateLive();recordSecond();if(!state.roam&&!state.free&&state.positionM>=state.totalM){pauseRoute();routeEnd();}else controlTick();},1000);state.hrTimer=setInterval(()=>recordPerformanceSample("hr"),2000);}
 function pauseRoute(){if(!state.running)return;recordPerformanceSample("power");recordPerformanceSample("hr");state.elapsedBase=getElapsed();state.running=false;easeOff();if(state.free)renderTrainer();wakeLock?.release().catch(()=>{});state.startedAt=null;document.body.classList.add("paused");lockRoutes(false);clearInterval(state.timer);clearInterval(state.hrTimer);state.hrTimer=null;$("startBtn").disabled=false;$("pauseBtn").disabled=true;drawPerformanceChart();}
 function resetRoute(){if(state.roam)return;if(state.rec.length&&!confirm("Zacząć od początku? Obecny trening zostanie w historii."))return;pauseRoute();saveRide();state.positionM=0;state.elapsedBase=0;state.lastCommand=null;state.lastPositionAt=0;state.powerLog=[];state.hrLog=[];state.rec=[];state.title="";state.startM=0;state.extraM=0;state.free=false;state.routeTime=null;document.body.classList.remove("paused");$("finishBtn").disabled=true;state.lastHrChartAt=-Infinity;updateLive();drawPerformanceChart();$("startBtn").disabled=!state.points.length||!state.controlGranted;}
 

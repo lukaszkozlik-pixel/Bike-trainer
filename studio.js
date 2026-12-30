@@ -83,14 +83,27 @@ const wheel=x=>`<g transform="translate(${x} 104)"><g class="wheel"><circle r="4
 ${Array.from({length:10},(_,i)=>`<path d="M-42 0H42" transform="rotate(${i*18})" stroke="#9bbac46b" stroke-width="1"/>`).join("")}
 <circle r="44" stroke="#9ff4ce" stroke-width="4" stroke-dasharray="27 111"/><circle cx="36" r="3" fill="white"/></g></g>`;
 studio.innerHTML=`<small id="stageTitle"></small>
-<svg viewBox="0 0 300 160" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-label="Rower treningowy">
+<svg viewBox="0 -110 300 270" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-label="Rower treningowy">
 <ellipse cx="150" cy="150" rx="138" ry="5" fill="#060e18"/>
 ${wheel(66)}${wheel(234)}
+<g id="farLeg" stroke="#7192a6" stroke-width="15"><path/><path/></g>
 <path d="M66 104L149 112 202 49 125 55 66 104M149 112L114 25M234 104L197 32" stroke="#83e6ba" stroke-width="7"/>
 <path d="M99 23L130 24M197 32L220 27Q241 31 224 46L218 47" stroke="white" stroke-width="6"/>
 <path d="M66 101L149 100M66 109L149 124" stroke="#d7dee6" stroke-width="2"/>
 <circle cx="149" cy="112" r="13" fill="#162435" stroke="#d9e7ed" stroke-width="3"/>
-<g transform="translate(149 112)"><g id="crank"><path d="M-14 -14L14 14m-5 0h11m-40 -28h10" stroke="white" stroke-width="4"/></g></g></svg>
+<g transform="translate(149 112)"><g id="crank"><path d="M-14 -14L14 14m-5 0h11m-40 -28h10" stroke="white" stroke-width="4"/></g></g>
+<path d="M183 -50L196 -16 222 29" stroke="#ca845e" stroke-width="12"/>
+<path d="M119 6Q145 -38 182 -51" stroke="#0f243a" stroke-width="45"/>
+<path d="M134 -12Q160 -41 182 -51" stroke="#1fc5a3" stroke-width="42"/>
+<path d="M135 -14L142 -20" stroke="#f7fcff" stroke-width="42"/>
+<path d="M179 -49L197 -66" stroke="#eba877" stroke-width="18"/>
+<circle cx="203" cy="-69" r="18" fill="#efb282"/>
+<path d="M181 -73Q194 -104 225 -79L221 -75L183 -67Z" fill="#eefaff" stroke="#0e233a" stroke-width="4"/>
+<path d="M195 -82L211 -86M205 -69L222 -72" stroke="#142b42" stroke-width="6"/>
+<path d="M181 -49L183 -6 218 29" stroke="#efb282" stroke-width="13"/>
+<path d="M181 -49L182 -25" stroke="#078a7a" stroke-width="22"/>
+<path d="M216 26L222 30" stroke="#0e233a" stroke-width="12"/>
+<g id="nearLeg"><path stroke="#142c4a" stroke-width="22"/><path stroke="#efb282" stroke-width="14"/><path stroke="white" stroke-width="10"/></g></svg>
 <div id="targetBar"><button id="less" aria-label="Zmniejsz">−</button><strong id="target"></strong><button id="more" aria-label="Zwiększ">+</button></div>
 <small id="trainerNote" role="status"></small>`;
 $("rideStage").append(studio);
@@ -127,18 +140,31 @@ function nudge(dir){
 $("less").onclick=()=>nudge(-1);$("more").onclick=()=>nudge(1);
 let wheelAngle=0,crankAngle=0,frameTime=0;
 let animation=0;
+function studioLegs(){
+  for(const side of [1,-1]){
+    const a=(crankAngle+45)*Math.PI/180,px=149+side*19.8*Math.cos(a),py=112+side*19.8*Math.sin(a);
+    const hip=[119,-5],ankle=[px-9,10-py],knee=kneeAt(hip,ankle,68);
+    const [thigh,shin,foot]=$(side>0?"nearLeg":"farLeg").children;
+    thigh.setAttribute("d","M119 5L"+knee[0]+" "+(-knee[1]));
+    shin.setAttribute("d","M"+knee[0]+" "+(-knee[1])+"L"+ankle[0]+" "+(-ankle[1]));
+    foot?.setAttribute("d","M"+(px-12)+" "+(py-7)+"L"+(px+8)+" "+(py-3));
+  }
+}
+studioLegs();
 function startSpin(){
   if(!animation)animation=requestAnimationFrame(spin);
 }
 function spin(now){
   animation=0;
   if(!state.free||!document.body.classList.contains("ride-mode"))return;
-  const dt=Math.min(.1,(now-frameTime)/1000);frameTime=now;
+  if(now-frameTime<32){startSpin();return;}
+  const dt=Math.min(.15,(now-frameTime)/1000);frameTime=now;
   if((state.running||endDlg.open)&&performance.now()-state.lastSpeedAt<4000){
     wheelAngle=(wheelAngle+(state.lastSpeed||0)*dt*360/7.56)%360;
-    crankAngle=(crankAngle+(state.lastCadence||0)*dt*6)%360;
+    crankAngle=(crankAngle+riderCadence(now)*dt*6)%360;
     for(const wheel of studio.querySelectorAll(".wheel"))wheel.setAttribute("transform","rotate("+wheelAngle+")");
     $("crank").setAttribute("transform","rotate("+crankAngle+")");
+    studioLegs();
   }
   startSpin();
 }

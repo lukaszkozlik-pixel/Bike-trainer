@@ -1799,3 +1799,30 @@ body.ride-mode #reversePanel:not([hidden]){
 #gymLast:empty{display:none}
 #gymGuide h3{overflow-wrap:anywhere}
 #gymEntry .gymOptions{margin-bottom:5px}
+.bike-map-marker{width:156px;height:156px}
+.ghostBike{width:148px;height:148px;pointer-events:none;z-index:1}
+.ghostBike .bike-map-marker{width:100%;height:100%;opacity:.64;filter:drop-shadow(0 1px 2px #5c1aab)}
+.ghostBike b{position:absolute;top:3px;left:50%;transform:translateX(-50%);background:#582898ed;color:#fff;font:700 12px system-ui;padding:3px 9px;border-radius:20px;box-shadow:0 1px 3px #0005}
+#rideSettings label{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px}
+#rideSettings input[type=checkbox]{width:22px;height:22px;accent-color:var(--md-primary);flex:none}
+#rideSettings select,#rideSettings input[type=number]{background:var(--md-surface);color:var(--md-on);border-radius:10px;font:inherit;width:46%;min-height:40px;padding:4px}
+#rideSettings small{font-size:14px;line-height:1.45;display:block;margin:6px 0}
+#simBtn[hidden],#motionOptions[hidden]{display:none!important}
+#menuDlg #audioTabs{display:flex;gap:4px;padding:3px;border-radius:22px;background:#10252b}
+#menuDlg #audioTabs button{color:#d8e6e3;background:transparent;min-height:36px;font-size:14px;padding:6px 13px;border-radius:20px}
+#menuDlg #audioTabs button[aria-pressed=true]{background:#98e9c4;color:#08241e}
+#radioPanel :is(input,select){min-width:0;background:#142326;color:#f5fcff;border:1px solid #6f8c83;border-radius:12px;padding:8px;font-size:15px;min-height:42px}
+#stationList{flex:1}
+#radioPanel input{display:block;width:100%;margin:4px 0 10px}
+#radioPanel summary{cursor:pointer;padding:8px 0}
+#radioPanel label,#radioPanel summary{color:#d6eeea;font-size:14px}
+#historyDlg :is(.histMonth,.histWeek)>summary{display:flex;align-items:center;gap:8px;cursor:pointer;min-height:46px;color:var(--md-on);list-style:none}
+#historyDlg summary::-webkit-details-marker{display:none}
+#historyDlg :is(.histMonth,.histWeek)>summary:before{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);margin:0 4px}
+#historyDlg :is(.histMonth,.histWeek)[open]>summary:before{transform:rotate(45deg)}
+#historyDlg .histMonth>summary{font-size:19px;border-top:1px solid var(--md-outline);padding:10px 0;color:var(--md-primary)}
+#historyDlg summary span{margin-left:auto;font-size:13px;font-variant-numeric:tabular-nums;text-align:right}
+#historyDlg .histWeek>summary{font-size:15px;background:var(--md-sec-c);padding:4px 10px;border-radius:12px;margin:6px 0}
+#historyDlg .hist-open span{min-width:0;overflow-wrap:anywhere}
+#historyDlg .hist-open small{margin:4px 0}
+#historyDlg .hist-actions button{min-height:36px;padding:6px 14px;font-size:14px}

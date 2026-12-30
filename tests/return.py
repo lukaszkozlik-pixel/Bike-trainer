@@ -19,6 +19,7 @@ with sync_playwright() as pw:
     from io import BytesIO
     # 8% w górę, potem dokładnie tą samą drogą w dół.
     points=''.join(f'<trkpt lat="{50+i*.001}" lon="15"><ele>{200+i*9}</ele></trkpt>' for i in [0,1,2,3,4,3,2,1,0])
+    g.evaluate("()=>{if(!$('showSim').checked)$('showSim').click()}")
     g.set_input_files('#gpxInput',dict(name='Powrot.gpx',mimeType='application/gpx+xml',buffer=f'<gpx><trk><trkseg>{points}</trkseg></trk></gpx>'.encode()))
     g.wait_for_function('previewMap?.isStyleLoaded()')
     def check(name,up):

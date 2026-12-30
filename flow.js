@@ -120,6 +120,7 @@ function openRoute(){
   $("forwardBtn").onclick=()=>changeDirection(false);
   $("reverseBtn").onclick=()=>changeDirection(true);
   refresh();
+  $("simBtn").hidden=!$("showSim").checked;
   $("simBtn").onclick=()=>simulateRoute(picker.distance());
   $("goBtn").onclick=()=>{if($("startBtn").disabled){$("previewTime").textContent="Połącz Direto, zamknij ustawienia i naciśnij JEDŹ jeszcze raz.";settingsDlg.showModal();return;}if(!state.hrDevice?.gatt?.connected&&!confirm("Pulsometr nie jest połączony. Jechać bez tętna?")){settingsDlg.showModal();return;}state.startM=picker.distance();state.positionM=state.startM;routeDlg.close();goRide();updateLive();waitForPedals();};
 }

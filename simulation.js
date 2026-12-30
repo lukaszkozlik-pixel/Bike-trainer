@@ -19,7 +19,7 @@ function simulateRoute(start){
   </section>`;
   document.body.append(dlg);dlg.showModal();
   const seek=$("simSeek"),play=$("simPlay"),view=$("simView"),graph=$("simGraph");
-  let d=start,playing=true,follow=true,map,marker,timer,last=performance.now(),cameraPitch=null;
+  let previewV=0,d=start,playing=true,follow=true,map,marker,timer,last=performance.now(),cameraPitch=null;
   const km=m=>(m/1000).toFixed(3).replace(".",",")+" km";
   const bounds=new maplibregl.LngLatBounds();
   for(const p of points)bounds.extend(coordsOf(p));
@@ -30,7 +30,7 @@ function simulateRoute(start){
     $("simElev").textContent=Number.isFinite(e)?Math.round(e)+" m":"—";
     $("simSlope").textContent=g==null?"—":(g>=.05?"+":"")+g.toFixed(1).replace(".",",")+"%";
     $("simSlope").style.background=slopeColor(g);
-    $("simStatus").textContent=d>=total?"Meta":playing?"25 km/h · "+Math.floor(d/total*100)+"%":"Pauza · "+Math.floor(d/total*100)+"%";
+    $("simStatus").textContent=d>=total?"Meta":playing?(previewV*3.6).toFixed(1).replace(".",",")+" km/h · "+Math.floor(d/total*100)+"%":"Pauza · "+Math.floor(d/total*100)+"%";
     play.textContent=playing?"Pauza":d>=total?"Od początku":"Wznów";
     $("simBack").disabled=d<=0;$("simNext").disabled=d>=total;
     seek.value=d;seek.setAttribute("aria-valuetext",km(d));
@@ -56,7 +56,7 @@ function simulateRoute(start){
     follow=true;view.textContent="Cała trasa";map.stop();map.setZoom(zoom);
   }
   function move(m){
-    d=Math.min(total,Math.max(0,m));last=performance.now();
+    previewV=0;d=Math.min(total,Math.max(0,m));last=performance.now();
     focus();render(true);
   }
   // Rzut na odcinek, a nie na najbliższy węzeł GPX. Przy nakładających
@@ -86,6 +86,7 @@ function simulateRoute(start){
     map.doubleClickZoom.disable();
     marker=new maplibregl.Marker({element:bikeElement(),anchor:"center",pitchAlignment:"viewport",rotationAlignment:"viewport",subpixelPositioning:true})
       .setLngLat(coordsOf(pointAt(d))).addTo(map);
+    animateBike(map,marker,()=>playing&&!dragging&&dlg.open?[d,roadTilt(d)<=-3&&previewV>=6?0:Math.min(86,previewV*19),previewV*3.6]:null);
     map.addControl(new maplibregl.NavigationControl({showCompass:false}),"top-right");
     map.on("click",pick);
     for(const ev of ["dragstart","rotatestart"])map.on(ev,e=>{if(e.originalEvent)detach();});
@@ -132,6 +133,9 @@ function simulateRoute(start){
   timer=setInterval(()=>{
     const now=performance.now(),dt=Math.min(.35,(now-last)/1000);last=now;
     if(!playing||dragging||document.hidden||!dlg.open)return;
-    d=Math.min(total,d+dt*25/3.6);render();
+    const g=roadTilt(d),pedal=g>-3||previewV<6;
+    const result=advanceMotion(previewV,pedal?180:0,g,dt);
+    previewV=drive.enabled?result.speed:25/3.6;
+    d=Math.min(total,d+(drive.enabled?result.meters:previewV*dt));render();
   },100);
 }

@@ -36,12 +36,16 @@ $("startBtn").addEventListener("click",keepAwake);
 $("pauseBtn").addEventListener("click",()=>{saveRide();});
 
 /* --- Historia --- */
+function historyTime(value){
+  const sec=Math.max(0,Math.floor(value||0));
+  return sec<3600?formatTime(sec):Math.floor(sec/3600)+" godz. "+Math.floor(sec%3600/60)+" min";
+}
 function historyCard(kind,title,id,info){
   const card=document.createElement("div");card.className="hist "+kind;
   card.innerHTML=`<button type="button" class="hist-open"><i>${svgIcon(SPORT_ICONS[kind])}</i><span><b></b><small></small><em></em></span></button><div class="hist-actions"></div>`;
   card.querySelector("b").textContent=title;
   card.querySelector("small").textContent=new Date(id).toLocaleString("pl-PL",{weekday:"short",day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"});
-  card.querySelector("em").textContent=info;
+  card.querySelector("em").textContent=info.split(" • ").filter(x=>x!=="—"&&x!=="śr. — bpm").join(" • ");
   return card;
 }
 function cardButton(card,label,cls,action){const b=document.createElement("button");b.type="button";b.className=cls;b.textContent=label;b.onclick=action;card.querySelector(".hist-actions").append(b);}
@@ -50,15 +54,15 @@ async function renderHistory(){
   let rides,acts;try{rides=await rideTx("readonly",s=>s.getAll());acts=await actTx("readonly",s=>s.getAll());}catch(e){box.textContent="Nie można odczytać historii.";return;}
   const items=[];
   for(const r of rides){
-    const card=historyCard("bike",r.title||r.name.replace(/\.gpx$/i,"").replace(/_+/g," ")||"Trening",r.id,`${fmtKm(r.dist)} • ${formatTime(r.elapsed)} • ${kcalText(bikeCalories(r.rec))}${r.finished?"":" • niezakończony"}`);
+    const card=historyCard("bike",r.title||r.name.replace(/\.gpx$/i,"").replace(/_+/g," ")||"Trening",r.id,`${fmtKm(r.dist)} • ${historyTime(r.elapsed)} • ${kcalText(bikeCalories(r.rec))}${r.finished?"":" • niezakończony"}`);
     card.querySelector(".hist-open").onclick=()=>openRide(r);
     if(resumable(r)&&state.rec[0]?.ts!==r.id)cardButton(card,"▶ Wznów","primary",()=>resumeRide(r));
     cardButton(card,"Usuń","secondary",async()=>{if(!confirm("Usunąć ten trening?"))return;if(state.rec[0]?.ts===r.id){state.rec=[];$("finishBtn").disabled=true;document.body.classList.remove("paused");}await rideTx("readwrite",s=>s.delete(r.id));renderHistory();});
-    items.push([r.id,card]);
+    items.push([r.id,card,r.elapsed]);
   }
-  for(const a of acts)items.push([a.id,activityCard(a)]);
+  for(const a of acts)items.push([a.id,activityCard(a),a.elapsed]);
   box.textContent=items.length?"":"Brak treningów.";
-  for(const [,card] of items.sort((a,b)=>b[0]-a[0]))box.append(card);
+  groupHistory(box,items);
 }
 const SWAP=["roam","rec","points","distances","totalM","ftp","routeName","title","startM","extraM","free","routeTime","elapsedBase","powerLog","hrLog","lastPower"];
 async function openRide(r){
@@ -91,3 +95,40 @@ const mapButtons=document.createElement("div");mapButtons.id="mapButtons";
 mapButtons.append($("followMapBtn"),menuBtn);$("rideStage").append(mapButtons);
 const rideLayerBtn=layerButton();mapButtons.prepend(rideLayerBtn);
 mapButtons.prepend($("perspectiveBtn"));
+
+// Grupowanie według czasu lokalnego. Tydzień przecinający dwa miesiące
+// pokazujemy w dwóch częściach, żeby suma miesiąca była dokładna.
+function groupHistory(box,items){
+  const months=new Map();
+  const short=d=>d.toLocaleDateString("pl-PL",{day:"numeric",month:"short"});
+  for(const [id,card,duration] of items.sort((a,b)=>b[0]-a[0])){
+    const day=new Date(id),year=day.getFullYear(),m=day.getMonth(),key=year+"-"+m;
+    const start=Math.max(1,day.getDate()-(day.getDay()+6)%7);
+    if(!months.has(key)){
+      const label=day.toLocaleDateString("pl-PL",{month:"long",year:"numeric"});
+      months.set(key,{name:label[0].toUpperCase()+label.slice(1),weeks:new Map(),time:0,count:0});
+    }
+    const month=months.get(key),seconds=Number.isFinite(duration)?Math.max(0,duration):0;
+    month.time+=seconds;month.count++;
+    if(!month.weeks.has(start)){
+      const last=Math.min(new Date(year,m+1,0).getDate(),day.getDate()+6-(day.getDay()+6)%7);
+      const name=start===last?short(day):start+"–"+short(new Date(year,m,last));
+      month.weeks.set(start,{name,time:0,cards:[]});
+    }
+    const week=month.weeks.get(start);week.time+=seconds;week.cards.push(card);
+  }
+  function section(parent,cls,name,n,time,open){
+    const details=document.createElement("details"),summary=document.createElement("summary");
+    details.className=cls;details.open=open;
+    const title=document.createElement("strong"),stats=document.createElement("span");
+    title.textContent=name;stats.textContent=n+" "+(n===1?"trening":n%10>=2&&n%10<=4&&!(n%100>=12&&n%100<=14)?"treningi":"treningów")+" · "+historyTime(time);
+    summary.append(title,stats);details.append(summary);parent.append(details);return details;
+  }
+  for(const month of months.values()){
+    const sectionEl=section(box,"histMonth",month.name,month.count,month.time,!box.firstChild);
+    for(const week of month.weeks.values()){
+      const weekEl=section(sectionEl,"histWeek",week.name,week.cards.length,week.time,true);
+      weekEl.append(...week.cards);
+    }
+  }
+}

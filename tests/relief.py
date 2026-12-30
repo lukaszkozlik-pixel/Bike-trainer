@@ -25,6 +25,7 @@ with sync_playwright() as pw:
     }""")
     g.goto((root/'index.html').as_uri())
     g.wait_for_function('!!state.db')
+    g.evaluate("()=>{if(!$('showSim').checked)$('showSim').click()}")
     g.set_input_files('#gpxInput',str(root/'Demo.gpx'))
     g.wait_for_function('previewMap?.getLayer("local-hills") && previewMap.isStyleLoaded()')
     assert g.evaluate('tiles>0&&!previewMap.pack')

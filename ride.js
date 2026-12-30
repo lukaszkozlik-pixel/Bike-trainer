@@ -52,8 +52,18 @@ function updateHud(){
     const lead=pos>1?Math.round(ghostTimeAt(pos)-t):0;
     info.textContent=lead>=0?`▲ ${lead} s przed duchem`:`▼ ${-lead} s za duchem`;info.style.color=lead>=0?"#56d39b":"#ff6b78";
     let i=ghost.rec.findIndex((s,k)=>ghostT(s,k)>t);if(i<0)i=ghost.rec.length;
-    const p=pointAt(i?ghost.rec[i-1].dist:0);
-    if(p&&state.map){ghostMarker||=createDotMarker(state.map,p,"#8b5cf6",16);ghostMarker.setLngLat([p.lon,p.lat]);}
+    const distance=Math.min(state.totalM,i?ghost.rec[i-1].dist:0),p=pointAt(distance);
+    if(p&&state.map){
+      if(!ghostMarker){
+        const el=document.createElement("div");el.className="ghostBike";
+        const label=document.createElement("b");label.textContent="Duch";
+        const canvas=bikeElement();canvas.setAttribute("aria-label","Duch poprzedniego przejazdu");
+        el.append(canvas,label);
+        ghostMarker=new maplibregl.Marker({element:el,anchor:"center",pitchAlignment:"viewport",rotationAlignment:"viewport"})
+          .setLngLat(coordsOf(p)).addTo(state.map);
+      }
+      ghostMarker.setLngLat(coordsOf(p));turnBike(distance,state.map,ghostMarker);
+    }
   }
   const c=climbs.find(c=>c.to>pos+20),grade=(a,b)=>100*(elevationAt(b)-elevationAt(a))/((b-a)||1),pc=v=>v.toFixed(1).replace(".",",")+"%";
   $("hudClimb").textContent=!c?(state.roam?"Profil najbliższego odcinka":"Brak dalszych podjazdów"):pos>=c.from?`⛰ Do szczytu ${fmtKm(c.to-pos)} • śr. ${pc(grade(pos,c.to))}`:`Podjazd za ${fmtKm(c.from-pos)} (${fmtKm(c.to-c.from)}, śr. ${pc(grade(c.from,c.to))})`;

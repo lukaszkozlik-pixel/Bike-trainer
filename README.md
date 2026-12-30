@@ -1,4 +1,17 @@
-# ELITE TRAIN 2.03
+# ELITE TRAIN 2.1.0
+
+## Realizm jazdy
+
+W **Ustawienia → Jazda na trasie** domyślnie działa wyznaczanie prędkości z mocy i nachylenia. Przy pierwszym uruchomieniu sprawdź masę ciała w ustawieniach treningu. Bez zapisanej masy model przyjmuje 75 kg. Rower domyślnie waży 9 kg. Do wyboru są rower szosowy, gravel i górski, trzy nawierzchnie i stały wiatr wzdłuż drogi. Dodatnia wartość oznacza wiatr w twarz.
+
+Na trasach GPX i w jeździe swobodnej aplikacja uwzględnia bezwładność, grawitację, toczenie i opór aerodynamiczny. Po zatrzymaniu korb rower może jeszcze jechać, a na zjeździe przyspieszać. Do zatrzymania treningu służy pauza. Model wykorzystuje pełne nachylenie trasy niezależnie od ustawienia trudności na trenażerze. Zmienia prędkość, dystans i zapis treningu. Komendy obciążenia FTMS pozostają bez zmian. ERG, jazda bez trasy i praca bez odczytu mocy korzystają z prędkości urządzenia. Wyłączenie opcji **Prędkość z mocy i nachylenia** przywraca poprzedni sposób liczenia.
+
+Kolarz w perspektywie oraz w ERG kręci według kadencji. Koła obracają się według prędkości. W widoku 2D nadal jest strzałka. Półprzezroczysty fioletowy rower z etykietą **Duch** pokazuje pozycję z najlepszego pełnego przejazdu od początku tej samej trasy.
+
+## Historia
+
+Miesiące i tygodnie można zwijać. Nagłówki podają liczbę i łączny czas treningów. Tydzień zaczyna się w poniedziałek. Jeśli obejmuje dwa miesiące, w każdym są widoczne tylko dni należące do tego miesiąca.
+
 
 ## Mapa trasy
 
@@ -6,7 +19,7 @@ Dotknij miniatury w podglądzie, aby otworzyć mapę na całym ekranie. Przesuwa
 
 Przy włączonym terenie 3D wysokości są pobierane z Amazon S3 dla widocznych kafli. Serwer otrzymuje ich numery. Aplikacja korzysta najpierw z zapisanych wysokości, jeśli są dostępne. W trybie **Tylko lokalnie** i bez połączenia z internetem rzeźba terenu wymaga pakietu z wysokościami. Przy niedostępności serwera nadal możesz jechać według profilu GPX.
 
-W podglądzie przycisk **Symulacja** znajduje się pod **JEDŹ**.
+Przycisk **Symulacja** jest domyślnie ukryty. Włącz go w **Ustawienia → Jazda na trasie → Pokaż przycisk „Symulacja”**.
 
 ## Droga tam i z powrotem
 
@@ -16,7 +29,7 @@ Na wspólnym odcinku pas nachylenia pokazuje kolor dla bieżącego kierunku jazd
 
 Rozpakuj cały katalog. W Firefoksie otwórz lokalny plik `index.html` albo użyj zainstalowanej aplikacji. W menu **Rower** wybierz zapisaną trasę lub dodaj GPX, np. dołączony `Demo.gpx`. Wskaż kierunek, punkt startu i wybierz **Symulacja** pod **JEDŹ**.
 
-- Rower rusza automatycznie z prędkością 25 km/h. Możesz zatrzymać odtwarzanie i wznowić je w dowolnym miejscu.
+- Rower rusza automatycznie. Wirtualny kolarz korzysta z przykładowej mocy 180 W i na szybszych zjazdach przestaje pedałować. Przy wyłączonym modelu prędkość jest stała i wynosi 25 km/h. Możesz zatrzymać odtwarzanie i wznowić je w dowolnym miejscu.
 - U góry widać pozycję, nachylenie, wysokość i dystans do mety. Biała kreska na profilu pokazuje położenie roweru. W poziomie profil i sterowanie są po prawej.
 - Użyj **−50 m**, **+50 m** lub suwaka. Dotknij śladu, aby przejść do konkretnego miejsca. **Cała trasa** ułatwia wybranie dalszego fragmentu. **Do roweru** przywraca śledzenie.
 - Na mecie odtwarzanie zatrzymuje się. **Od początku** uruchamia powtórkę od kilometra zero. **Wróć** lub Esc zamyka symulację i przywraca podgląd z poprzednim punktem startowym.
@@ -44,6 +57,9 @@ Rower przechyla się w osi jazdy. W **Ustawienia → Mapy i teren** można wył�
 W **Ustawienia → Mapy i teren → Pliki mapy i wysokości** wybierz zapisaną trasę i zapisz mapę (.etmap) oraz opcjonalne wysokości (.etdem). Pliki zawierają współrzędne trasy i są oddzielne od kopii bazy JSON. Na drugim urządzeniu dodaj ten sam GPX, wybierz go w tym samym menu, wczytaj najpierw mapę, a potem wysokości dla tej samej szerokości pasa. Otwórz ponownie trasę w menu **Rower**. Obsługiwane są pakiety ELITE TRAIN dla konkretnej trasy.
 
 ## Muzyka i menu jazdy
+
+W odtwarzaczu wybierz **Radio**, stację i **Słuchaj**. Radio wymaga internetu. W **Moje stacje** dodasz własne bezpośrednie adresy HTTPS strumieni audio, np. MP3 lub AAC. Adres strony internetowej nadawcy nie wystarczy. Dostępność zależy od nadawcy i obsługi formatu w przeglądarce. Stacje są zapisywane lokalnie, poza kopią bazy. Przełączenie na **Muzyka** zatrzymuje radio i przywraca listę lokalnych utworów.
+
 
 Menu główne ma dwie kolumny w pionie i trzy w poziomie. Podczas jazdy przycisk **Menu** otwiera pełny ekran. Trening trwa do naciśnięcia pauzy. W pionie odtwarzacz jest nad opcjami, w poziomie po lewej.
 
@@ -175,6 +191,7 @@ Skrypt tworzy `maplibre/local.js` z dostarczonych modułów MapLibre GL JS 6.23.
     python3 tests/strength.py
     python3 tests/gym_plans.py
     python3 tests/relief.py
+    python3 tests/realism.py
     python3 tests/offline.py
     python3 tests/terrain.py
 

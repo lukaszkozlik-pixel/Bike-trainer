@@ -38,6 +38,7 @@ with sync_playwright() as pw:
     }""")
     g.goto(trainer_page())
     g.wait_for_function('state.controlGranted')
+    g.evaluate("()=>{if(!$('showSim').checked)$('showSim').click()}")
     g.set_input_files('#gpxInput',str(root/'Demo.gpx'))
     g.wait_for_selector('#preparePack')
     g.fill('#startRange','8')

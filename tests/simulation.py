@@ -16,6 +16,7 @@ with sync_playwright() as pw:
     g.wait_for_function('!!state.db')
     g.evaluate('''()=>{mapOptions.source='local';window.writes=0;state.control={writeValueWithResponse:()=>window.writes++}}''')
     points=''.join(f'<trkpt lat="{50+i*.006}" lon="15"><ele>{v}</ele></trkpt>' for i,v in enumerate([200,235,160,250]))
+    g.evaluate("()=>{if(!$('showSim').checked)$('showSim').click()}")
     g.set_input_files('#gpxInput',dict(name='Test.gpx',mimeType='application/gpx+xml',buffer=f'<gpx><trk><trkseg>{points}</trkseg></trk></gpx>'.encode()))
     g.click('#reverseBtn');g.fill('#startRange','1')
     g.click('#simBtn');g.wait_for_function('Number(simSeek.value)>state.distances[1]+1')
