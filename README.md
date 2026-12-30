@@ -1,4 +1,18 @@
-# ELITE TRAIN 2.3.0
+# ELITE TRAIN 2.4.0
+
+## Trening siłowy
+
+Na ekranie startowym widać bieżący tydzień, zapisane zestawy i 12 gotowych treningów. Filtry nad kartami pozwalają wybrać m.in. kolarstwo i ćwiczenia bez sprzętu. Po otwarciu karty sprawdź potrzebny sprzęt, liczbę obwodów i czas przerwy. Dotknij nazwy ćwiczenia, aby rozwinąć instrukcję. Przycisk **Trening dowolny** pozwala od razu rozpocząć pomiar czasu i tętna bez planu.
+
+W **Nowy zestaw → + Z biblioteki** zaznaczaj ćwiczenia przyciskami +. Wybór pozostaje aktywny podczas wyszukiwania. Dodaj wybrane pozycje jednym przyciskiem, potem dopasuj cele i kolejność. Możesz również wpisać własne ćwiczenie.
+
+W trakcie serii możesz zmienić powtórzenia i łączny ciężar przyciskami − i + lub wpisać wynik. Przycisk **Jak wykonać?** rozwija opis. Zegar przerwy pokazuje czas do kolejnego ruchu. Jeśli pomylisz się przy ostatniej serii, możesz ją cofnąć również w podsumowaniu i wznowić trening.
+
+## Mosty na trasie
+
+W szczegółach trasy wybierz **Profil mostów → Sprawdź mosty**. Aplikacja użyje oznaczeń z mapy offline przygotowanej od wersji 2.4.0. Jeśli ich nie ma, przy włączonych mapach online wyśle próbki współrzędnych do Overpass API. W przypadku starszej mapy można ją ponownie przygotować. W jeździe swobodnej korekta jest automatyczna na odcinkach z rozpoznanym mostem i oboma dojazdami.
+
+Aplikacja szacuje liniowy profil drogi między dojazdami. Na GPX z wysokościami koryguje odcinki płaskie lub wyraźnie zapadnięte. Przy tej samej wysokości obu dojazdów płaski pomost pozostaje płaski. Krótkie mosty, rzadkie punkty, równoległe drogi i niepełne dane mogą ograniczyć dopasowanie. Zmiana wpływa na profil, nachylenie i opór w tej jeździe, także po odwróceniu kierunku. Możesz ją cofnąć przed startem. Zapisany GPX i siatka terenu mapy 3D pozostają bez zmian.
 
 ## Ekran jazdy
 
@@ -106,12 +120,12 @@ Wyszukuj według nazwy, partii mięśni i sprzętu. Animację możesz zatrzymać
 
 **Nowy zestaw** otwiera edytor. Wybierz ćwiczenia z ilustracjami albo wpisz własne nazwy. Ustaw serie, powtórzenia i dodatkowy ciężar w kilogramach. Strzałki zmieniają kolejność. Zapisany plan znajdziesz w grupie **Moje zestawy**. Możesz go edytować i usuwać bez zmiany historii. Własne zestawy są częścią kopii JSON.
 
-Podczas treningu popraw liczbę powtórzeń i ciężar przed potwierdzeniem każdej serii. Ciężar oznacza sumę dodatkowego obciążenia. Dla obu wbudowanych ćwiczeń jednostronnych podaj liczbę na stronę. Aplikacja uwzględni obie strony. Objętość w podsumowaniu jest sumą iloczynów wykonanych powtórzeń i dodatkowych kilogramów. Nie obejmuje masy ciała. Przycisk **Cofnij serię** pozwala poprawić ostatni wpis. Przerwę można przedłużyć o 15 sekund. Przy kolejnym treningu zobaczysz poprzednie wyniki dla danego ćwiczenia.
+Podczas treningu popraw liczbę powtórzeń i ciężar przed potwierdzeniem każdej serii. Ciężar oznacza sumę dodatkowego obciążenia. Dla ćwiczeń oznaczonych „na stronę” podaj liczbę na stronę. Aplikacja uwzględni obie strony. Objętość w podsumowaniu jest sumą iloczynów wykonanych powtórzeń i dodatkowych kilogramów. Nie obejmuje masy ciała. Przycisk **Cofnij serię** pozwala poprawić ostatni wpis. Przerwę można przedłużyć o 15 sekund. Przy kolejnym treningu zobaczysz poprzednie wyniki dla danego ćwiczenia.
 
 
-W **Trening siłowy** wybierz trening dowolny albo zestaw „Na dobry początek”, „Nogi dla rowerzysty”, „Góra ciała”, „Całe ciało”, „Nogi bez obciążenia” lub „Barki i plecy”. Ustaw 1–4 obwody i przerwę między seriami. Przed startem rozwiń **Wszystkie ćwiczenia**. Rysunki pokazują początek i koniec ruchu. Powtórzenia to propozycje, które możesz dostosować.
+W szczegółach zestawu ustaw 1–4 obwody i przerwę między seriami. Przed startem przejrzyj **Ćwiczenia w zestawie**. Rysunki pokazują początek i koniec ruchu. Powtórzenia to propozycje, które możesz dostosować.
 
-Po starcie wykonuj ćwiczenia po kolei. Przy ruchach jednostronnych potwierdź serię dopiero po obu stronach. **Seria wykonana** włącza odliczanie przerwy, a **Pomiń serię** przechodzi do następnego ruchu. Pauza zatrzymuje również czas odpoczynku. Po ostatniej serii zegar się zatrzymuje. Wybierz **Zakończ i zapisz**. Lokalna historia i kopia JSON zawierają potwierdzone i pominięte serie. Plik FIT zawiera zapis aktywności bez listy ćwiczeń.
+Po starcie wykonuj ćwiczenia po kolei. Przy ruchach jednostronnych potwierdź serię dopiero po obu stronach. **Seria wykonana** włącza odliczanie przerwy, a **Pomiń serię** przechodzi do następnego ruchu. Pauza zatrzymuje również czas odpoczynku. Po ostatniej serii zegar się zatrzymuje. Wybierz **Zapisz trening**. Lokalna historia i kopia JSON zawierają potwierdzone i pominięte serie. Plik FIT zawiera zapis aktywności bez listy ćwiczeń.
 
 Przykłady techniki można też zobaczyć w [poradniku NHS](https://www.nhs.uk/live-well/exercise/strength-exercises/).
 
@@ -221,6 +235,8 @@ Skrypt tworzy `maplibre/local.js` z dostarczonych modułów MapLibre GL JS 6.23.
     python3 tests/features.py
     python3 tests/strength.py
     python3 tests/gym_plans.py
+    python3 tests/coach.py
+    python3 tests/atlas.py
     python3 tests/relief.py
     python3 tests/realism.py
     python3 tests/offline.py

@@ -20,8 +20,9 @@ with sync_playwright() as pw:
     g.click('[data-go=gym]')
     assert g.is_hidden('#gymList')
     for i in [3,2,1,0]:
-        g.select_option('#gymPlan',str(i))
-        assert g.locator('#gymList svg').count()==[3,4,2,5][i]
+        if i!=3:g.click('#allPlans')
+        g.click(f'[data-plan="{i}"]')
+        assert g.locator('#gymList details > svg').count()==[3,4,2,5][i]
     snap('gym')
     g.click('#actToggle');g.wait_for_function('act.rec.length')
     snap('set')

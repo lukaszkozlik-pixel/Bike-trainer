@@ -117,19 +117,26 @@ function openRoute(){
     $("climbList")?.remove();$("previewTime").textContent="Sprawdzam historię…";
     previewHistory();
   }
-  function changeDirection(reverse){
-    if(reversed===reverse)return;
+  let activePoints=original;
+  function changeDirection(reverse,force=false){
+    if(reversed===reverse&&!force)return;
     reversed=reverse;
-    const points=reverse?original.slice().reverse():original;
+    const points=reverse?activePoints.slice().reverse():activePoints;
     if(routePacks.has(original))routePacks.set(points,routePacks.get(original));
     selectRoute({points,
-      name:reverse?title.textContent+" • od końca":name,elevationSource:source});
+      name:reverse?title.textContent+" • od końca":name,elevationSource:source+(activePoints===original?"":" · mosty (szacunek)")});
     if(previewMap){
       const m=previewMap,apply=()=>m.getSource("route")?.setData(routeData(state.points,[]));
       if(m.getSource("route"))apply();else m.once("load",apply);
     }
     refresh();
   }
+  bridgePanel(original,source,points=>{
+    const idx=$("startRange").value;activePoints=points;
+    changeDirection(reversed,true);
+    $("previewSource").textContent=state.elevationSource;
+    $("startRange").value=idx;$("startRange").dispatchEvent(new Event("input"));
+  });
   $("forwardBtn").onclick=()=>changeDirection(false);
   $("reverseBtn").onclick=()=>changeDirection(true);
   refresh();

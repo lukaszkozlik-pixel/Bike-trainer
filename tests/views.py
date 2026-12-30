@@ -27,12 +27,12 @@ with sync_playwright() as pw:
     start()
     g.click('[data-go=gym]');g.click('#gymCatalog')
     assert g.locator('#exerciseChoice option').count()>=14
-    g.select_option('#muscle','Barki');g.select_option('#equipment','Butelki')
+    g.click('#catalogRefine summary');g.select_option('#muscle','Barki');g.select_option('#equipment','Butelki')
     assert g.input_value('#exerciseChoice')=='front'
-    g.click('.exercisePause');assert g.evaluate('document.querySelector("#exerciseBody > svg").animationsPaused()')
+    g.click('[data-move=front]');g.click('.exercisePause');assert g.evaluate('document.querySelector("#exerciseBody > svg").animationsPaused()')
     snap('gym')
     g.click('#exerciseLibrary header button');g.wait_for_selector('#exerciseLibrary',state='detached')
-    g.click('#gymNew');g.click('#gymBrowse');g.select_option('#exerciseChoice','extend');g.click('#exerciseBody .primary')
+    g.click('#gymNew');g.click('#gymBrowse');g.click('[data-move=extend]');g.click('#exerciseBody .primary')
     assert g.evaluate('gymRows.lastChild.item().key==="extend"')
     print("OK biblioteka i edytor")
     start()

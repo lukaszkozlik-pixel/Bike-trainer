@@ -39,10 +39,12 @@ function actTick(){
   if(act.rec.length%10===0)saveAct();
   drawAct();
 }
-function drawAct(){if(act.kind==="gym")drawStrength();$("actHrState").textContent=state.hrDevice?.gatt?.connected?"♥ Pulsometr połączony":"Pulsometr rozłączony — połączysz go w Ustawieniach.";$("actLive").innerHTML=actHTML(act);$("actToggle").textContent=act.running?"⏸ Pauza":act.rec.length?"▶ Wznów":"▶ Start";$("actEnd").hidden=!act.rec.length;actDlg.querySelector("header button").hidden=act.rec.length>0;}
+function drawAct(){if(act.kind==="gym")drawStrength();$("actHrState").textContent=state.hrDevice?.gatt?.connected?"♥ Pulsometr połączony":"Pulsometr rozłączony — połączysz go w Ustawieniach.";$("actLive").innerHTML=actHTML(act);$("actToggle").textContent=act.running?"⏸ Pauza":act.rec.length?"▶ Wznów":"▶ Start";$("actEnd").hidden=!act.rec.length;actDlg.querySelector("header button").hidden=act.rec.length>0||act.running;
+  if(act.kind==="gym")syncCoach();}
 function openActivity(kind){
   if(state.running)return;
   act={id:Date.now(),kg:Number(preferences.getItem("eliteTrainKg"))||null,kind,title:kind==="run"?"Bieg":"Trening siłowy",elapsed:0,dist:0,up:0,down:0,steps:0,rec:[],running:false};steps=0;lastFix=null;
+  actDlg.classList.toggle("strengthMode",kind==="gym");delete actDlg.dataset.phase;
   actDlg.querySelector("h2").textContent=act.title;
   actDlg.lastElementChild.innerHTML=`${kind==="run"?'<div class="card"><label><input id="noGPS" type="checkbox"> Bieg bez GPS</label><label id="manualKmBox" hidden>Dystans z bieżni w km (opcjonalnie)<input type="text" inputmode="decimal" id="manualKm" placeholder="np. 5,25"><small>Wpisz łączny dystans przed zakończeniem biegu.</small></label></div>':""}<div id="actLive"></div><p id="actHrState"></p><button id="actToggle" type="button" class="primary"></button><button id="actEnd" type="button" class="secondary">⏹ Zakończ i zapisz</button><p>Nie wygaszaj ekranu: po zablokowaniu telefonu GPS i czujniki mogą przestać działać.</p>`;
   if(kind==="run"){
@@ -81,8 +83,8 @@ function openActivity(kind){
   drawAct();actDlg.showModal();actTimer??=setInterval(actTick,1000);
 }
 function stopActivity(){clearInterval(actTimer);actTimer=null;if(watch!=null)navigator.geolocation.clearWatch(watch);watch=null;removeEventListener("devicemotion",onMotion);lock?.release();act=null;}
-actDlg.addEventListener("cancel",e=>{if(act?.rec.length)e.preventDefault();});
-actDlg.addEventListener("close",()=>{if(act&&!act.rec.length)stopActivity();else if(act)actDlg.showModal();});
+actDlg.addEventListener("cancel",e=>{if(act?.running||act?.rec.length)e.preventDefault();});
+actDlg.addEventListener("close",()=>{if(act&&!act.running&&!act.rec.length)stopActivity();else if(act)actDlg.showModal();});
 function activityFIT(a){
   const keep={rec:state.rec,elapsedBase:state.elapsedBase,title:state.title};
   Object.assign(state,{rec:a.rec,elapsedBase:a.elapsed,title:a.title});fitSport=a.kind==="run"?[1,0]:[10,20];

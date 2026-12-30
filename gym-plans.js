@@ -23,7 +23,7 @@ function gymEditor(plan,onSave){
   const dlg=sheet("gymEditor",plan?"Edytuj zestaw":"Nowy zestaw");
   dlg.onclose=()=>dlg.remove();
   dlg.lastElementChild.innerHTML=`<label>Nazwa zestawu<input id="gymName" maxlength="60" placeholder="np. Nogi i plecy" required></label>
-    <div id="gymRows"></div><button id="gymAdd" class="secondary">+ Dodaj ćwiczenie</button><button id="gymBrowse" class="secondary">+ Z biblioteki</button>
+    <div id="gymRows"></div><button id="gymBrowse" class="secondary">+ Z biblioteki</button><button id="gymAdd" class="secondary">+ Własne ćwiczenie</button>
     <button id="gymSave" class="primary">Zapisz zestaw</button>`;
   $("gymName").value=plan?.name||"";
   const list=$("gymRows");
@@ -31,7 +31,7 @@ function gymEditor(plan,onSave){
     Array.from(list.children).forEach((row,i)=>{
       row.querySelector("b").textContent="Ćwiczenie "+(i+1);
       row.querySelector(".up").disabled=!i;row.querySelector(".down").disabled=i===list.children.length-1;
-      row.querySelector(".del").disabled=list.children.length===1;
+
     });
     $("gymBrowse").disabled=$("gymAdd").disabled=list.children.length>=40;
   }
@@ -41,9 +41,15 @@ function gymEditor(plan,onSave){
       <select aria-label="Ćwiczenie"></select><input class="custom" maxlength="60" placeholder="Nazwa własnego ćwiczenia" aria-label="Nazwa własnego ćwiczenia" required>
       <div class="gymNumbers"><label>Serie<input type="number" min="1" max="20" required></label><label>Powtórzenia<input type="number" min="1" max="999" required></label><label>Ciężar (kg)<input type="number" min="0" max="2000" step="0.01" required></label></div>`;
     const sel=row.querySelector("select"),name=row.querySelector(".custom"),[sets,reps,kg]=row.querySelectorAll("input[type=number]");
-    for(const [key,[label]] of Object.entries(gymMoves))if(key===item.key||enabledExercise(key))sel.add(new Option(label,key));
+    for(const [key,[label]] of Object.entries(gymMoves))if(key===item.key||(!atlasData[key]&&enabledExercise(key)))sel.add(new Option(label,key));
     sel.add(new Option("Własne ćwiczenie…","custom"));
     sel.value=item.key;name.value=item.name||"";sets.value=item.sets;reps.value=item.reps;kg.value=item.kg;
+    const browse=document.createElement("button");browse.className="secondary swapMove";browse.textContent="Wybierz z biblioteki";
+    sel.after(browse);
+    browse.onclick=()=>openExercises(key=>{
+      if(![...sel.options].some(o=>o.value===key))sel.add(new Option(gymMoves[key][0],key));
+      sel.value=key;sel.onchange();
+    });
     name.disabled=name.hidden=item.key!=="custom";
     sel.onchange=()=>{
       name.disabled=name.hidden=sel.value!=="custom";
@@ -56,10 +62,11 @@ function gymEditor(plan,onSave){
     row.item=()=>({key:sel.value,name:name.hidden?"":name.value.trim(),sets:+sets.value,reps:+reps.value,kg:+kg.value});
     list.append(row);number();
   }
-  (plan?.items||[gymDefault("stand")]).forEach(add);
-  $("gymBrowse").onclick=()=>openExercises(key=>{add(gymDefault(key));list.lastChild.scrollIntoView({block:"center"});});
-  $("gymAdd").onclick=()=>{add(gymDefault("stand"));list.lastChild.scrollIntoView({block:"center"});};
+  (plan?.items||[]).forEach(add);
+  $("gymBrowse").onclick=()=>openExercises(key=>{add(gymDefault(key));list.lastChild.scrollIntoView({block:"center"});},40-list.children.length);
+  $("gymAdd").onclick=()=>{add({key:"custom",name:"",sets:1,reps:8,kg:0});list.lastChild.scrollIntoView({block:"center"});};
   $("gymSave").onclick=()=>{
+    if(!list.children.length){alert("Dodaj co najmniej jedno ćwiczenie.");return;}
     for(const el of dlg.querySelectorAll("input"))if(!el.disabled&&!el.reportValidity())return;
     const p={id:plan?.id||"gym-"+Date.now(),name:$("gymName").value.trim(),items:Array.from(list.children,row=>row.item())};
     if(!gymValid(p)){alert("Sprawdź nazwę zestawu i ćwiczeń oraz wpisane wartości.");return;}

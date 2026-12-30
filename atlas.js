@@ -109,15 +109,52 @@ function muscleFigure(group){
   const back=["Plecy","Pośladki","Łydki","Triceps"].includes(group);
   return '<svg viewBox="0 0 100 142" aria-label="'+group+'" role="img"><g fill="#7893a3"><circle cx="50" cy="12" r="10"/><path d="M44 21H56L58 26L70 29L62 62L66 82H34L38 62L30 29L42 26Z"/><path stroke="#7893a3" stroke-width="12" stroke-linecap="round" fill="none" d="M32 35L22 75M68 35L78 75M42 77L39 132H35M58 77L61 132H65"/></g>'+(back?'':'<path stroke="#102736" stroke-width="2" d="M45 11h3M52 11h3"/>')+(zones[group]||[]).map(([x,y])=>'<ellipse fill="#ffb360" cx="'+x+'" cy="'+y+'" rx="6" ry="'+(y>85?11:6)+'"/>').join("")+'</svg>';
 }
-function openExercises(add){
+function openExercises(add,limit=0){
   const dlg=sheet("exerciseLibrary","Biblioteka ćwiczeń");dlg.onclose=()=>dlg.remove();
-  dlg.lastElementChild.innerHTML=`<div class="gymTools"><button class="secondary" id="browsePacks">Pakiety</button><button class="secondary" id="onlyStars" aria-pressed="false">☆ Ulubione</button></div>
+  dlg.lastElementChild.innerHTML=`<section id="catalogFilters"><div class="gymTools"><button class="secondary" id="browsePacks">Pakiety</button><button class="secondary" id="onlyStars" aria-pressed="false">☆ Ulubione</button></div>
     <label>Szukaj<input type="search" id="exerciseSearch" placeholder="Nazwa ćwiczenia"></label>
-    <div class="gymOptions"><label>Partia<select id="muscle"></select></label><label>Sprzęt<select id="equipment"></select></label></div>
+    <details id="catalogRefine"><summary>Filtry · partia, sprzęt, pakiet</summary><div class="gymOptions"><label>Partia<select id="muscle"></select></label><label>Sprzęt<select id="equipment"></select></label></div>
     <label>Pakiet<select id="whichPack"></select></label>
-    <label><span id="exerciseCount"></span><select id="exerciseChoice"></select></label><article id="exerciseBody"></article>`;
+    <button id="resetCatalog" class="secondary">Wyczyść filtry</button></details>
+    <p id="exerciseCount"></p><select hidden id="exerciseChoice"></select><div id="catalogRows"></div><button id="catalogMore" class="secondary">Pokaż więcej</button></section>
+    <button id="catalogBack" class="secondary" hidden>← Wróć do listy</button><article id="exerciseBody" hidden></article><button class="primary" id="catalogApply" hidden></button>`;
   const choice=$("exerciseChoice"),article=$("exerciseBody"),only=$("onlyStars");
-  let keys=[],starred=false;
+  let keys=[],starred=false,offset=0,scroll=0;
+  const rows=$("catalogRows"),apply=$("catalogApply"),selected=new Set();
+  function showSelection(){
+    apply.hidden=!selected.size||!article.hidden;apply.textContent="Dodaj do zestawu ("+selected.size+")";
+    for(const btn of rows.querySelectorAll(".pickMove")){
+      const picked=selected.has(btn.dataset.id);
+      btn.textContent=picked?"✓":"+";btn.disabled=!picked&&selected.size>=limit;
+      btn.setAttribute("aria-pressed",String(picked));
+    }
+  }
+  apply.onclick=()=>{dlg.close();for(const key of selected)add(key);};
+  function showList(){
+    article.replaceChildren();article.hidden=true;$("catalogBack").hidden=true;$("catalogFilters").hidden=false;
+    showSelection();dlg.scrollTop=scroll;
+  }
+  $("catalogBack").onclick=showList;
+  dlg.addEventListener("cancel",e=>{if(!article.hidden){e.preventDefault();showList();}});
+  function page(){
+    const options=[...choice.options].slice(offset,offset+30);
+    for(const o of options){
+      const key=o.value,line=document.createElement("div"),btn=document.createElement("button");
+      line.className="moveRow";btn.className="catalogRow";btn.dataset.move=key;
+      btn.innerHTML=gymThumb(key)+'<div><b>'+gymText(o.text)+'</b><small>'+gymText(exerciseGroups[key].join(" · "))+'</small></div><i>'+(gymStars.has(key)?"★":"›")+'</i>';
+      btn.onclick=()=>{choice.value=key;display();};line.append(btn);
+      if(limit){
+        const plus=document.createElement("button");plus.className="pickMove";plus.dataset.id=key;
+        plus.ariaLabel="Wybierz "+o.text;plus.onclick=()=>{if(selected.has(key))selected.delete(key);else if(selected.size<limit)selected.add(key);showSelection();};
+        line.append(plus);
+      }
+      rows.append(line);
+    }
+    offset+=options.length;$("catalogMore").hidden=offset>=choice.length;
+    showSelection();hydrateAtlas(rows);
+  }
+  $("catalogMore").onclick=page;
+  $("resetCatalog").onclick=()=>{for(const id of fields)$(id).value="";$("exerciseSearch").value="";starred=false;filter();};
   const stats=new Map();
   actTx("readonly",s=>s.getAll()).then(data=>{
     for(const a of data)if(a.kind==="gym"&&Array.isArray(a.gym?.log))for(const r of a.gym.log){
@@ -135,6 +172,8 @@ function openExercises(add){
   function display(){
     const key=choice.value;
     if(!key){article.textContent=starred?"Brak ulubionych dla tych filtrów.":"Brak ćwiczeń. Zmień filtry.";return;}
+    if(article.hidden)scroll=dlg.scrollTop;
+    $("catalogFilters").hidden=true;$("catalogBack").hidden=false;article.hidden=false;apply.hidden=true;dlg.scrollTop=0;
     const [group,equipment]=exerciseGroups[key],data=atlasData[key],pack=packOf(key);
     article.innerHTML='<div class="exerciseHead">'+muscleFigure(group)+'<div><strong></strong><small></small></div><button class="secondary" id="starMove" aria-label="Ulubione"></button></div>'+moveDrawing(key,true)+'<p class="instructions"></p><small class="gymStats"></small>';
     article.querySelector("strong").textContent=gymMoves[key][0];
@@ -144,11 +183,16 @@ function openExercises(add){
     function paint(){star.textContent=gymStars.has(key)?"★":"☆";star.setAttribute("aria-pressed",String(gymStars.has(key)));}
     star.onclick=()=>{
       if(gymStars.has(key))gymStars.delete(key);else gymStars.add(key);
-      preferences.setItem("eliteTrainGymStars",JSON.stringify([...gymStars]));paint();if(starred)filter();
+      preferences.setItem("eliteTrainGymStars",JSON.stringify([...gymStars]));paint();for(const row of rows.querySelectorAll(".catalogRow"))if(row.dataset.move===key)row.querySelector("i").textContent=gymStars.has(key)?"★":"›";
+      if(starred&&!gymStars.has(key)){showList();filter();}
     };paint();performanceText();hydrateAtlas(article);
     if(add){
       const btn=document.createElement("button");btn.className="primary";btn.textContent="+ Dodaj do zestawu";
-      btn.onclick=()=>{dlg.close();add(key);};article.append(btn);
+      if(limit&&selected.size){
+        btn.textContent=selected.has(key)?"Usuń z wyboru":"Dołącz do wyboru";btn.disabled=!selected.has(key)&&selected.size>=limit;
+        btn.onclick=()=>{if(selected.has(key))selected.delete(key);else selected.add(key);showList();};
+      }else btn.onclick=()=>{dlg.close();add(key);};
+      article.querySelector(".instructions").before(btn);
     }
     const alternatives=keys.filter(k=>k!==key&&exerciseGroups[k][0]===group).sort((a,b)=>Number(exerciseGroups[b][1]===equipment)-Number(exerciseGroups[a][1]===equipment)).slice(0,3);
     if(alternatives.length){
@@ -157,7 +201,7 @@ function openExercises(add){
         const button=document.createElement("button");button.className="secondary";button.textContent=gymMoves[alt][0];
         button.onclick=()=>{
           $("exerciseSearch").value=$("whichPack").value=$("equipment").value="";
-          starred=false;filter(alt);choice.scrollIntoView({block:"start"});
+          starred=false;filter(alt);display();
         };article.append(button);
       }
     }
@@ -190,7 +234,8 @@ function openExercises(add){
     }
     choice.replaceChildren(...options);if(options.some(o=>o.value===old))choice.value=old;
     $("exerciseCount").textContent="Ćwiczenia · "+options.length;
-    choice.disabled=!choice.length;display();
+    choice.disabled=!choice.length;offset=0;rows.replaceChildren();page();
+    if(!options.length)rows.textContent=starred?"Brak ulubionych dla tych filtrów.":"Brak wyników. Zmień filtry.";
   }
   function refresh(){
     keys=Object.keys(gymMoves).filter(enabledExercise);
