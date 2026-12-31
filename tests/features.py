@@ -19,7 +19,7 @@ with sync_playwright() as pw,tempfile.TemporaryDirectory() as d:
     def snap(name):
         if os.getenv('SNAP'):g.screenshot(path=str(root.parent/(name+'16.png')))
     snap('home')
-    g.click('[data-go=settings]');g.check('#keepMusic');g.click('#settingsDlg header button')
+    g.click('[data-go=settings]');g.click('#musicGroup > summary');g.check('#keepMusic');g.click('#settingsDlg header button')
     g.click('#home .musicLink')
     audio=Path(d)/'song.wav'
     with wave.open(str(audio),'wb') as out:

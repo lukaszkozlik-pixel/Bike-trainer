@@ -19,7 +19,7 @@ with sync_playwright() as pw:
     assert page.evaluate("DEMO && !!document.createElement('canvas').getContext('webgl2')")
     print("OK   lokalny test i symulator urządzeń")
     page.click("[data-go=settings]")
-    page.click("[data-mode=light]")
+    page.click("#lookGroup > summary");page.click("[data-mode=light]")
     page.uncheck("#tileSwitch")
     page.click("#settingsDlg header button")
     page.set_input_files("#gpxInput",str(root/"Demo.gpx"))

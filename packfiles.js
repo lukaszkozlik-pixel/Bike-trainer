@@ -3,38 +3,56 @@
 (()=>{
   const box=document.createElement("details");
   box.id="packFiles";
-  box.innerHTML=`<summary>Pliki mapy i wysokości</summary>
-    <p>Wybierz zapisany GPX. Mapę (.etmap) i opcjonalne wysokości (.etdem) możesz przenieść z innej instalacji ELITE TRAIN. Pliki zawierają współrzędne trasy.</p>
-    <select aria-label="Zapisana trasa GPX" id="fileRoute"></select>
-    <div><button disabled id="saveMap" class="secondary">Zapisz mapę</button><button disabled id="saveDem" class="secondary">Zapisz wysokości</button>
-    <button disabled id="readMap" class="secondary">Wczytaj mapę</button><button disabled id="readDem" class="secondary">Wczytaj wysokości</button></div>
-    <input type="file" id="mapFile" accept=".etmap" hidden><input type="file" id="demFile" accept=".etdem" hidden>
-    <p role="status" id="fileStatus"></p>`;
+  box.innerHTML=`<summary>Przenoszenie map offline</summary>
+    <p>Tu przeniesiesz mapę wybranej trasy między urządzeniami. Nową mapę pobierzesz w menu Rower → szczegóły trasy → Przygotuj do jazdy offline.</p>
+    <label for="fileRoute">Trasa GPX zapisana w aplikacji</label>
+    <select id="fileRoute"></select>
+    <p role="status" id="fileStatus"></p>
+    <section id="fileActions" hidden>
+      <b>Wczytaj z pliku</b>
+      <p id="fileHelp"></p>
+      <button disabled id="readMap" class="secondary">Wczytaj mapę (.etmap)</button>
+      <button disabled hidden id="readDem" class="secondary">Wczytaj wysokości (.etdem)</button>
+      <section id="fileExport" hidden>
+        <b>Zapisz na urządzeniu</b>
+        <p>Przenieś plik GPX i zapisane tu pliki na drugie urządzenie. Zawierają współrzędne trasy.</p>
+        <button disabled id="saveMap" class="secondary">Zapisz mapę (.etmap)</button>
+        <button disabled hidden id="saveDem" class="secondary">Zapisz wysokości (.etdem)</button>
+      </section>
+    </section>
+    <input type="file" id="mapFile" accept=".etmap" hidden><input type="file" id="demFile" accept=".etdem" hidden>`;
   terrainCard.append(box);
   const sel=$("fileRoute"),msg=$("fileStatus"),buttons=box.querySelectorAll("button");
   let routes=[],busy=false;
+  const selected=()=>routes[sel.selectedIndex-1];
   async function run(fn){
     if(busy)return;
     busy=true;sel.disabled=true;buttons.forEach(b=>b.disabled=true);
     msg.textContent="Sprawdzam pliki…";
     try{
-      const text=await fn(),r=routes[sel.selectedIndex];
-      if(!r){msg.textContent="Najpierw dodaj trasę w menu Rower.";return;}
+      const text=await fn(),r=selected();
+      $("fileActions").hidden=!r;
+      if(!r){msg.textContent=routes.length?"Wybierz trasę, aby sprawdzić dostępne pliki.":"Najpierw dodaj trasę GPX w menu Rower.";return;}
       const p=await packTx("readonly",s=>s.get(r.id));
-      $("saveMap").disabled=!p;$("saveDem").disabled=!p?.terrain;
-      $("readMap").disabled=false;$("readDem").disabled=!p;
-      msg.textContent=text||(p?packSize(p.bytes)+" · ±"+p.width+" m"+(p.terrain?" · teren 3D":""):"Wczytaj najpierw plik mapy.");
+      $("fileExport").hidden=$("saveMap").disabled=!p;
+      $("saveDem").hidden=$("saveDem").disabled=!p?.terrain;
+      $("readMap").disabled=false;
+      $("readDem").hidden=$("readDem").disabled=!p;
+      $("readMap").textContent=p?"Zastąp mapę (.etmap)":"Wczytaj mapę (.etmap)";
+      $("fileHelp").textContent=p?"Mapa jest gotowa. Opcjonalnie dodaj teren 3D z pliku wysokości dla tego samego GPX i tej samej szerokości mapy.":"Najpierw wybierz plik .etmap dla tej trasy. Potem możesz dodać wysokości .etdem do widoku 3D.";
+      msg.textContent=text||(p?"Mapa offline · "+packSize(p.bytes)+" · ±"+p.width+" m"+(p.terrain?" · teren 3D":" · bez wysokości"):"Brak mapy offline dla tej trasy.");
     }catch(e){msg.textContent=e.message||"Nie udało się otworzyć pliku.";}
-    finally{sel.disabled=false;busy=false;}
+    finally{sel.disabled=!routes.length;busy=false;}
   }
   box.ontoggle=()=>{if(box.open)run(async()=>{
-    routes=await dbRequest("readonly",s=>s.getAll());
-    sel.replaceChildren(...routes.map(r=>new Option(r.name)));
+    $("fileActions").hidden=true;
+    routes=await dbRequest("readonly",s=>s.getAll())||[];
+    sel.replaceChildren(new Option(routes.length?"Wybierz trasę…":"Brak tras",""),...routes.map(r=>new Option(r.name,String(r.id))));
   });};
   sel.onchange=()=>run(()=>{});
   function save(dem){
     run(async()=>{
-      const r=routes[sel.selectedIndex],p=await packTx("readonly",s=>s.get(r.id));
+      const r=selected(),p=await packTx("readonly",s=>s.get(r.id));
       if(!p||dem&&!p.terrain)throw Error("Brak danych do zapisania.");
       const ext=dem?"etdem":"etmap",tiles=dem?Object.keys(p.dem):[];
       const head={format:ext,version:1,key:p.key,width:p.width,tiles:tiles.map(k=>[k,p.dem[k].byteLength])};
@@ -55,7 +73,7 @@
     return {type:"Feature",properties:{type},geometry:{type:"Polygon",coordinates:[a]}};
   }
   async function read(file,dem){
-    const r=routes[sel.selectedIndex],id=r.id,key=routeKey(r.points);
+    const r=selected(),id=r.id,key=routeKey(r.points);
     check(file.size>0&&file.size<=256*1024*1024);
     const buf=await file.arrayBuffer(),offset=new Uint8Array(buf).indexOf(10)+1;
     check(offset>0);

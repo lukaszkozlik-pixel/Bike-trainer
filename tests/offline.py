@@ -99,16 +99,16 @@ with sync_playwright() as pw:
     assert not errors,errors
     print("OK offline bez połączeń, podsumowanie, usunięcie tylko mapy")
     g.click('#routeDlg header button')
-    g.click('[data-go=settings]');g.click('#packFiles summary')
+    g.click('[data-go=settings]');g.click('#packFiles summary');g.select_option('#fileRoute',index=1)
     g.wait_for_function('!$("readMap").disabled')
-    assert g.evaluate('!!$("saveMap").disabled')
+    assert g.is_hidden('#saveMap') and g.is_hidden('#readDem') and g.is_visible('#readMap')
     g.click('#settingsDlg header button')
     g.context.set_offline(False)
     g.click('[data-go=routes]');g.click('.route')
     g.check('#packTerrain');g.click('#preparePack')
     g.wait_for_function("packState.textContent.includes('✓ Offline')")
     g.click('#routeDlg header button')
-    g.click('[data-go=settings]');g.click('#packFiles summary');g.click('#packFiles summary')
+    g.click('[data-go=settings]');g.click('#packFiles summary');g.select_option('#fileRoute',index=1)
     files={}
     for ext in ['Map','Dem']:
         with g.expect_download() as dl:g.click('#save'+ext)
@@ -116,9 +116,10 @@ with sync_playwright() as pw:
     g.context.set_offline(True)
     g.evaluate('async()=>{await packTx("readwrite",s=>s.clear())}')
     g.reload();g.wait_for_function('state.controlGranted')
-    web.clear();g.click('[data-go=settings]');g.click('#packFiles summary')
+    web.clear();g.click('[data-go=settings]');g.click('#packFiles summary');g.select_option('#fileRoute',index=1)
     g.wait_for_function('!$("readMap").disabled')
     for ext in ['Map','Dem']:
+        assert g.is_visible('#read'+ext)
         g.set_input_files('#'+ext.lower()+'File',files[ext])
         g.wait_for_function('!$("fileRoute").disabled && $("fileStatus").textContent.startsWith("Zapisano")')
     g.set_input_files('#demFile',dict(name='blad.etdem',mimeType='application/octet-stream',buffer=files["Dem"].read_bytes()[:-1]))

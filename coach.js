@@ -93,7 +93,7 @@ function coachHome(){
   $("gymTime").textContent="";
   coachPhase("home");
   $("quickGym").append($("gymCatalog"),$("gymNew"));
-  $("gymCatalog").textContent="Biblioteka ćwiczeń";
+  $("gymCatalog").textContent="Biblioteka ćwiczeń siłowych";
   const saved=$("gymSaved"),grid=$("planGrid"),filter=$("focusPlans");
   saved.replaceChildren();grid.replaceChildren();filter.replaceChildren();
   const custom=gymLibrary();

@@ -2083,3 +2083,67 @@ body.simEnabled .simNotice{display:block!important;text-align:center;font-size:1
  #simPanel #simHide{width:100%;padding:0}
  #simPanel:has(#simTrack[hidden]) #simPlay{min-width:100px}
 }
+
+/* Ustawienia 2.6.1 */
+#home h1{display:flex;align-items:center;gap:.22em;text-align:left;flex-wrap:wrap;font-size:clamp(19px,6.2vw,30px);max-width:560px;margin:0 auto 15px}
+#home h1 .musicLink{position:static;transform:none;margin-left:auto}
+#home h1 .simNotice{width:100%;margin-top:4px}
+#home .settingsLink,.sheet header .settingsLink{flex:none;display:grid;place-items:center;width:40px;height:40px;min-height:40px;border-radius:50%;margin:0;padding:0}
+.sheet header .settingsLink{margin-left:4px}
+.settingsLink svg{width:23px;height:23px}
+.sheet header h2{min-width:0;overflow-wrap:anywhere;font-size:clamp(17px,5vw,24px)}
+.sheet header>button:first-child{flex:none}
+@media(orientation:landscape){
+ #home h1{max-width:900px;margin-bottom:6px;font-size:clamp(20px,5dvh,28px)}
+}
+@media(orientation:portrait){
+ #home .tiles button[data-go=roam]{grid-row:auto;grid-column:auto;display:block;min-height:clamp(90px,19dvh,180px)}
+ #home .tiles button[data-go=roam] i{margin:0 auto 6px}
+}
+#settingsDlg [hidden]{display:none!important}
+#settingsDlg>div{padding-bottom:12px}
+#sensorPanel{background:transparent;padding:0;margin:6px 0 16px}
+#sensorPanel h3{font-size:15px;margin:0 0 8px}
+#deviceStatus{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;white-space:normal}
+#deviceStatus .sensor{grid-column:span 2;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;line-height:1.2;min-width:0;padding:11px 3px;border:1px solid transparent;border-radius:17px;background:var(--md-c);color:var(--md-on);text-align:center;overflow-wrap:anywhere;font-size:13px;width:100%;margin:0}
+#deviceStatus button.sensor{grid-column:span 3;font-size:15px;border-color:color-mix(in srgb,var(--md-outline) 55%,transparent)}
+#deviceStatus .sensor svg{width:20px;height:20px}
+#deviceStatus button.sensor svg{width:26px;height:26px}
+#deviceStatus .sensor strong{font-size:16px}
+#deviceStatus .sensor small{font-weight:450;font-size:12px}
+#deviceStatus .sensor:is([data-status=ok],[data-status=wait]) :is(small,strong){color:inherit}
+#deviceStatus .sensor[data-status=ok]{background:#bbf3d9;color:#08472f;border-color:#76ca9d}
+#deviceStatus .sensor[data-status=wait]{background:#ffedc5;color:#714407;border-color:#edc77f}
+:root[data-theme=dark] #deviceStatus .sensor[data-status=ok]{background:#12463a;color:#acffda;border-color:#337764}
+:root[data-theme=dark] #deviceStatus .sensor[data-status=wait]{background:#483718;color:#ffdd91;border-color:#856229}
+#deviceStatus button:not(:disabled):active{transform:scale(.97)}
+#reconnectBtn{margin-top:9px}
+#deviceHint:empty{display:none}
+#settingsDlg .settingsGroup{background:var(--md-c);color:var(--md-on);border-radius:16px;margin:7px 0;padding:0 15px;text-align:left}
+#settingsDlg .settingsGroup[open]{padding-bottom:16px}
+#settingsDlg .settingsGroup>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;cursor:pointer;min-height:51px;gap:12px;padding:10px 0;font-weight:650;font-size:16px}
+#settingsDlg .settingsGroup>summary::-webkit-details-marker{display:none}
+#settingsDlg .settingsGroup>summary:after{content:"";width:8px;height:8px;flex:none;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 5px 4px 0}
+#settingsDlg .settingsGroup[open]>summary:after{transform:rotate(225deg);margin:5px 5px 0 0}
+#settingsDlg .settingsGroup[open]>summary{color:var(--md-primary);border-bottom:1px solid color-mix(in srgb,currentColor 20%,transparent);margin-bottom:10px}
+#settingsDlg .settingsGroup>.card{background:none;padding:0;margin:0}
+#settingsDlg .settingsGroup :is(p,small){font-size:14px;line-height:1.45}
+#settingsDlg .settingsGroup .seg{flex-wrap:wrap}
+#settingsDlg .settingsGroup .seg button{padding:6px;min-width:72px}
+#settingsDlg #fontCard h3{font-size:15px;margin-top:16px}
+#lookGroup label{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px}
+#nightClock{width:22px;height:22px;accent-color:var(--md-primary)}
+#nightHours input{color:inherit;background:var(--md-surface);border:1px solid var(--md-outline);border-radius:10px;padding:8px}
+#rideSettings #smoothing{width:100%;max-width:none;accent-color:var(--md-primary)}
+#packFiles button,#packFiles select,#managePacks{width:100%;margin-top:7px;min-height:44px}
+#fileRoute{padding:8px;background:var(--md-surface);font-size:15px}
+#fileExport{margin-top:18px}
+#packFiles p{margin:6px 0 10px}
+#packFiles #fileStatus{margin:12px 0;color:var(--md-primary);font-weight:600}
+#profileGroup .ftp-settings{grid-template-columns:1fr minmax(0,1.3fr);gap:8px;padding:0}
+#profileGroup #saveFtpBtn{grid-column:1/-1;width:100%;font-size:14px;min-height:40px}
+#profileGroup .weight-row{display:grid;grid-template-columns:1fr minmax(0,1.3fr);gap:8px;padding:0;font-size:14px}
+#profileGroup .weight-row input{width:100%;min-width:0}
+#profileGroup :is(#weightStatus,#hrMaxStatus,#ftpStatus){margin:4px 0 12px;font-size:13px;color:var(--md-on-var)}
+#smoothingValue{white-space:nowrap}
+#lookGroup .swatches{flex-wrap:wrap}

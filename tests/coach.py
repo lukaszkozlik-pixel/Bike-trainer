@@ -14,7 +14,7 @@ with sync_playwright() as pw:
     g.goto(trainer_page());g.wait_for_function('state.controlGranted')
     def snap(name):
         if os.getenv('SNAP'):g.screenshot(path='/tmp/coach'+name+'.png')
-    g.click('[data-go=settings]');g.click('[data-mode=dark]');g.click('#settingsDlg header button')
+    g.click('[data-go=settings]');g.click('#lookGroup > summary');g.click('[data-mode=dark]');g.click('#settingsDlg header button')
     g.click('[data-go=gym]');g.wait_for_selector('.weekDays')
     assert g.locator('.routineTile').count()==12
     snap('home')

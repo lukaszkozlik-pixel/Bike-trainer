@@ -97,10 +97,11 @@ function updateHeartRateUI(){
   const status=$("hrStatus");
   if(status){
     status.textContent=connected?`Połączony: ${state.hrDevice.name||"pulsometr BLE"}`:"Pulsometr rozłączony";
+    status.classList.remove("searching");
     status.classList.toggle("connected",connected);
     status.classList.toggle("disconnected",!connected);
   }
-  $("connectHrBtn").textContent=connected?"Połącz ponownie":"Połącz pulsometr";
+
 }
 async function connectHeartRate(known){
   if(state.simulating)return;
@@ -111,9 +112,10 @@ async function connectHeartRate(known){
     // Urządzenie musi udostępniać standardowy Bluetooth LE Heart Rate Service.
     const device=known?.gatt?known:await navigator.bluetooth.requestDevice({filters:[{services:[HEART_RATE.service]}],optionalServices:["battery_service"]});
     if(state.hrDevice?.gatt?.connected){try{state.hrDevice.gatt.disconnect();}catch(_){}}
-    state.hrDevice=device;
+    state.hrDevice=device;state.hrSampleAt=null;
     device.addEventListener("gattserverdisconnected",()=>{
-      state.hrCharacteristic=null;state.hrBpm=null;state.hrUpdatedAt=null;state.hrServer=null;updateHeartRateUI();
+      if(device!==state.hrDevice)return;
+      state.hrSampleAt=null;state.hrCharacteristic=null;state.hrBpm=null;state.hrUpdatedAt=null;state.hrServer=null;updateHeartRateUI();
     });
     state.hrServer=await device.gatt.connect();
     const service=await state.hrServer.getPrimaryService(HEART_RATE.service);
@@ -138,7 +140,7 @@ function readHeartRate(event){
   if(d.byteLength<2)return;
   const flags=d.getUint8(0);
   state.hrBpm=(flags&0x01)?d.getUint16(1,true):d.getUint8(1);
-  state.hrUpdatedAt=getElapsed();
+  state.hrUpdatedAt=getElapsed();state.hrSampleAt=performance.now();
   updateHeartRateUI();
 }
 const POWER_ZONES = [
@@ -311,7 +313,7 @@ async function loadSavedRoute(id){
 }
 async function deleteSavedRoute(){const id=$("savedRoutes").value;if(!id)return;const all=await dbRequest("readonly",s=>s.getAll())||[],target=all.find(r=>r.id===id);if(!target)return;const key=routeKey(target.points);for(const r of all)if(routeKey(r.points)===key){await dbRequest("readwrite",s=>s.delete(r.id));await packTx("readwrite",s=>s.delete(r.id)).catch(console.warn);}await refreshSavedRoutes();}
 
-function onDisconnected(){cancelWait();state.controlGranted=false;if(state.running&&!state.simulating){pauseRoute();saveRide();}state.controlGranted=false;state.ranges={};state.supportedInclinationRange=null;state.ftmsFeatures=null;state.controlMode=null;$("connectionState").textContent="Połączenie przerwane";$("connectBtn").textContent="Połącz ponownie";if(!state.simulating){$("startBtn").disabled=true;$("pauseBtn").disabled=true;}}
+function onDisconnected(event){if(event?.target&&event.target!==state.device)return;cancelWait();state.controlGranted=false;if(state.running&&!state.simulating){pauseRoute();saveRide();}state.controlGranted=false;state.ranges={};state.supportedInclinationRange=null;state.ftmsFeatures=null;state.controlMode=null;$("connectionState").textContent="Połączenie przerwane";if(!state.simulating){$("startBtn").disabled=true;$("pauseBtn").disabled=true;}}
 function waitControlResponse(opcode,timeout=3500){return new Promise((resolve,reject)=>{if(state.cpWaiter)state.cpWaiter.reject(new Error("Przerwano poprzednią komendę FTMS."));const timer=setTimeout(()=>{if(state.cpWaiter?.opcode===opcode){state.cpWaiter=null;reject(new Error("Trenażer nie potwierdził polecenia FTMS."));}},timeout);state.cpWaiter={opcode,resolve:r=>{clearTimeout(timer);state.cpWaiter=null;resolve(r);},reject:e=>{clearTimeout(timer);state.cpWaiter=null;reject(e);}};});}
 function onControlResponse(event){const v=event.target.value;if(v.byteLength<3||v.getUint8(0)!==0x80)return;const req=v.getUint8(1),status=v.getUint8(2);if(!state.cpWaiter||state.cpWaiter.opcode!==req)return;if(status===0x01)state.cpWaiter.resolve(status);else state.cpWaiter.reject(new Error(`FTMS: trenażer odrzucił polecenie (status ${status}).`));}
 async function sendControl(opcode,payload=[]){
@@ -330,7 +332,7 @@ async function requestControl(){if(!state.control)return false;await sendControl
 async function connectTrainer(known){
   if(state.simulating)return;
   if(!navigator.bluetooth){alert("Web Bluetooth niedostępny. Otwórz aplikację w Chrome na Androidzie przez HTTPS.");return;}
-  try{const device=known?.gatt?known:await navigator.bluetooth.requestDevice({filters:[{services:[FTMS.service]}],optionalServices:[FTMS.service]});state.device=device;device.addEventListener("gattserverdisconnected",onDisconnected);state.server=await device.gatt.connect();state.ftms=await state.server.getPrimaryService(FTMS.service);
+  try{const device=known?.gatt?known:await navigator.bluetooth.requestDevice({filters:[{services:[FTMS.service]}],optionalServices:[FTMS.service]});state.device=device;state.sensorAt=null;state.powerAt=state.cadenceAt=-Infinity;state.controlGranted=false;device.addEventListener("gattserverdisconnected",onDisconnected);state.server=await device.gatt.connect();state.ftms=await state.server.getPrimaryService(FTMS.service);
     try{state.control=await state.ftms.getCharacteristic(FTMS.fitnessMachineControlPoint);await state.control.startNotifications();state.control.addEventListener("characteristicvaluechanged",onControlResponse);}catch(e){console.warn("FTMS Control Point niedostępny",e);state.control=null;}
     try{state.indoorBike=await state.ftms.getCharacteristic(FTMS.indoorBikeData);await state.indoorBike.startNotifications();state.indoorBike.addEventListener("characteristicvaluechanged",readBikeData);}catch(e){console.warn("Indoor Bike Data niedostępne",e);}
     state.ranges={};state.supportedInclinationRange=null;state.ftmsFeatures=null;state.controlMode=null;
@@ -356,7 +358,7 @@ async function connectTrainer(known){
       }catch(e){console.warn("Brak zakresu Supported Inclination Range",e);}
       if(!state.supportedInclinationRange)state.controlMode=null;
     }
-    $("connectionState").textContent="Połączono: "+(device.name||"Elite");$("connectBtn").textContent="Połączono";
+    $("connectionState").textContent="Połączono: "+(device.name||"Elite");
     const granted=await requestControl();
     const modeLabel=state.controlMode==="bike-simulation"?"symulacja rowerowa FTMS":state.controlMode==="inclination"?"nachylenie FTMS":"brak rozpoznanej komendy nachylenia";
     $("connectionState").textContent+=granted?" • sterowanie przyznane":" • brak sterowania FTMS";
@@ -368,7 +370,7 @@ async function connectTrainer(known){
 function readBikeData(event){
   if(state.simulating)return;
   const d=event.target.value;let i=0;try{const flags=d.getUint16(i,true);i+=2;
-    if(!(flags&0x01)){state.sensorSpeed=d.getUint16(i,true)/100;i+=2;state.lastSpeedAt=performance.now();}
+    if(!(flags&0x01)){state.sensorSpeed=d.getUint16(i,true)/100;i+=2;state.sensorAt=state.lastSpeedAt=performance.now();}
     if(flags&0x02)i+=2; // Average Speed
     if(flags&0x04){state.cadenceAt=performance.now();state.lastCadence=d.getUint16(i,true)/2;i+=2;}
     if(flags&0x08)i+=2; // Average Cadence

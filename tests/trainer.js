@@ -36,7 +36,7 @@
 
     const cad = riding ? cadenceWant(t) : 0;
     SIM.hr += ((riding ? 92 + SIM.power * 0.34 : 90) - SIM.hr) * Math.min(1, dt / 10);
-    if (riding) { state.hrBpm = Math.round(SIM.hr); state.hrUpdatedAt = getElapsed(); }
+    if (riding) { state.hrBpm = Math.round(SIM.hr); state.hrUpdatedAt = getElapsed(); state.hrSampleAt=performance.now(); }
 
     // Indoor Bike Data: prędkość (0,01 km/h), kadencja (0,5 rpm), moc (W, int16).
     const dv = new DataView(new ArrayBuffer(8));
@@ -70,7 +70,7 @@
       $("ftpStatus").textContent = "FTP 220 W (tryb demo) — możesz zmienić.";
       updatePowerZoneUI();
     }
-    $("connectBtn").textContent = "Połączono (demo)";
+
     $("startBtn").disabled = !state.free && (!state.points.length || !state.controlMode) || !state.controlGranted;
     renderDeviceStatus();
   }
@@ -79,7 +79,7 @@
     state.hrDevice = { name: "Pulsometr (DEMO)", gatt: { connected: true } };
     state.hrCharacteristic = { demo: true };
     state.hrBpm = Math.round(SIM.hr);
-    state.hrUpdatedAt = getElapsed();
+    state.hrUpdatedAt = getElapsed(); state.hrSampleAt=performance.now();
     updateHeartRateUI();
   }
 

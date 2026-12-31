@@ -30,7 +30,7 @@ with sync_playwright() as pw,tempfile.TemporaryDirectory() as d:
     g.route("https://**",lambda r:r.abort())
     g.goto(trainer_page())
     g.wait_for_function("state.controlGranted")
-    assert g.locator(".tiles button").count()==7
+    assert g.locator(".tiles button").count()==6
     g.screenshot(path=str(Path(d)/'home.png'))
     g.click("[data-go=erg]");g.click("#ergStart");g.click('#simulatePedals');g.wait_for_function('state.running')
     g.wait_for_function("state.lastCommand===100 && state.positionM>0")

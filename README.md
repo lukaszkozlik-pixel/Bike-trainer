@@ -1,4 +1,10 @@
-# ELITE TRAIN 2.6.0
+# ELITE TRAIN 2.6.1
+
+## Ustawienia i sprzęt
+
+Otwórz ustawienia zębatką obok odtwarzacza. Dotknij trenażera albo pulsometru, żeby połączyć urządzenie. Zielony kafelek trenażera oznacza dostępne sterowanie. Kafelki pulsometru, mocy, kadencji i prędkości zmieniają kolor na zielony po odebraniu danych. Bursztynowy wskazuje połączenie bez sterowania lub brak świeżego pomiaru przez 5 sekund. Kafelek prędkości pokazuje odczyt z urządzenia. Prędkość wirtualna podczas jazdy może się różnić.
+
+Rozwiń **Profil i strefy**, aby ustawić FTP, masę ciała i tętno maksymalne. Motyw, kolor akcentu, rozmiar czcionki i godziny trybu nocnego znajdziesz w sekcji **Wygląd i czcionka**. Wszystkie grupy zwijają się po zamknięciu ustawień.
 
 ## Symulacja jazdy
 
@@ -58,7 +64,7 @@ W sekcji **Pola danych** zmienisz zawartość pól pięciu nowych układów. Bra
 
 ## Ustawienia trasy
 
-Przed jazdą ustaw **Trudność trasy** w szczegółach GPX (50–150%, skok 5%). Nowa jazda zaczyna od 100%, wznowienie zachowuje suwak. Wygładzanie trasy pozostaje w ustawieniach.
+Przed jazdą ustaw **Trudność trasy** w szczegółach GPX (50–150%, skok 5%). Nowa jazda zaczyna od 100%, wznowienie zachowuje suwak. Wygładzanie trasy znajdziesz w **Ustawienia → Jazda na trasie**.
 
 **Automatyczna nawierzchnia** wpływa na opory toczenia w modelu prędkości. Domyślnie jest włączona. Można ją wyłączyć w podglądzie lub w ustawieniach jazdy. Aplikacja dopasowuje drogę według położenia i kierunku. Równoległe drogi i skrzyżowania mogą powodować pomyłki. Przy braku oznaczenia obowiązuje nawierzchnia ręczna. Nowe mapy offline przechowują dostępne oznaczenia dróg. Starsze pakiety można przygotować ponownie.
 
@@ -105,7 +111,7 @@ Rower przechyla się w osi jazdy. W **Ustawienia → Mapy i teren** można wył�
 
 ### Przenoszenie przygotowanego pakietu
 
-W **Ustawienia → Mapy i teren → Pliki mapy i wysokości** wybierz zapisaną trasę i zapisz mapę (.etmap) oraz opcjonalne wysokości (.etdem). Pliki zawierają współrzędne trasy i są oddzielne od kopii bazy JSON. Na drugim urządzeniu dodaj ten sam GPX, wybierz go w tym samym menu, wczytaj najpierw mapę, a potem wysokości dla tej samej szerokości pasa. Otwórz ponownie trasę w menu **Rower**. Obsługiwane są pakiety ELITE TRAIN dla konkretnej trasy.
+W **Ustawienia → Przenoszenie map offline** wybierz zapisaną trasę i zapisz mapę (.etmap) oraz opcjonalne wysokości (.etdem). Pliki zawierają współrzędne trasy i są oddzielne od kopii bazy JSON. Na drugim urządzeniu dodaj ten sam GPX, wybierz go w tym samym menu, wczytaj najpierw mapę, a potem wysokości dla tej samej szerokości pasa. Otwórz ponownie trasę w menu **Rower**. Obsługiwane są pakiety ELITE TRAIN dla konkretnej trasy.
 
 ## Muzyka i menu jazdy
 
@@ -124,9 +130,9 @@ Po wybraniu trasy, jazdy swobodnej lub ERG możesz ustawić widok i włączyć m
 
 ## Zestawy siłowe
 
-**Biblioteka ćwiczeń** zawiera domyślnie 78 polskich kart. Są to 14 dotychczasowych animacji i 64 nowe karty opracowane na podstawie Wger. Pakiety Domowy, Hantle, Siłownia, Kolarstwo i Mobilność zawierają łącznie 79 ilustracji oraz 20 krótkich filmów. Część ćwiczeń ma tylko film lub tylko ilustrację. Filmy odtwarzasz przyciskiem na nagraniu. Sylwetka wskazuje orientacyjnie główną partię. Poziomy polskich pakietów to przybliżone oznaczenia redakcyjne.
+**Biblioteka ćwiczeń siłowych** zawiera domyślnie 78 polskich kart. Są to 14 dotychczasowych animacji i 64 nowe karty opracowane na podstawie Wger. Pakiety Domowy, Hantle, Siłownia, Kolarstwo i Mobilność zawierają łącznie 79 ilustracji oraz 20 krótkich filmów. Część ćwiczeń ma tylko film lub tylko ilustrację. Filmy odtwarzasz przyciskiem na nagraniu. Sylwetka wskazuje orientacyjnie główną partię. Poziomy polskich pakietów to przybliżone oznaczenia redakcyjne.
 
-W **Ustawienia → Biblioteka ćwiczeń → Zarządzaj pakietami** lub w bibliotece pod przyciskiem **Pakiety** możesz dodatkowo włączyć Free Exercise DB. To 897 anglojęzycznych kart tekstowych z polskimi filtrami, bez zdjęć. W pełnym katalogu jest 975 wpisów. Różne bazy mogą zawierać warianty tych samych ruchów. Źródła i warunki korzystania z materiałów są przy kartach i w LICENCJE-CWICZENIA.md.
+W **Ustawienia → Biblioteka ćwiczeń siłowych → Zarządzaj pakietami** lub w bibliotece pod przyciskiem **Pakiety** możesz dodatkowo włączyć Free Exercise DB. To 897 anglojęzycznych kart tekstowych z polskimi filtrami, bez zdjęć. W pełnym katalogu jest 975 wpisów. Różne bazy mogą zawierać warianty tych samych ruchów. Źródła i warunki korzystania z materiałów są przy kartach i w LICENCJE-CWICZENIA.md.
 
 Po rozpakowaniu ZIP zachowaj folder atlas obok index.html. W trybie plikowym wszystko jest dostępne lokalnie. Na serwerze HTTPS lub localhost pobierz ilustracje i filmy osobno dla wybranych pakietów. Opcja Odśwież pobiera pliki z bieżącej wersji aplikacji. Usuń kasuje pobrane kopie danego rodzaju. Samo odznaczenie pakietu ukrywa jego karty na liście wyboru, zachowując plany i historię. Po wyczyszczeniu danych przeglądarki trzeba pobrać multimedia ponownie. Kopia bazy zawiera wybór pakietów i ulubione, bez multimediów.
 
@@ -172,7 +178,7 @@ W **Rower / ERG → Plany ERG** wybierz **+ Nowy plan** lub **Importuj plik**. I
 
 Pod wykresem mocy widać cały plan. Szerokość odcinka oznacza czas, wysokość wskazuje zadaną moc, a kolor odpowiada strefie wyliczonej z FTP. Biały znacznik pokazuje aktualną pozycję. Pauza zatrzymuje przesuwanie znacznika. Zmiana FTP przed kolejnym uruchomieniem przelicza cele procentowe.
 
-Przed zmianą przeglądarki lub wyczyszczeniem danych wykonaj kopię przez **Ustawienia → Eksportuj bazę (JSON)**. Kopia zawiera też plany ERG.
+Przed zmianą przeglądarki lub wyczyszczeniem danych wykonaj kopię przez **Ustawienia → Kopia zapasowa → Eksportuj bazę (JSON)**. Kopia zawiera też plany ERG.
 
 ## Spalone kalorie
 
@@ -240,6 +246,7 @@ Skrypt tworzy `maplibre/local.js` z dostarczonych modułów MapLibre GL JS 6.23.
     python3 -m pip install playwright pillow
     python3 -m playwright install chromium firefox
     python3 tests/return.py
+    python3 tests/settings.py
     python3 tests/simulation.py
     python3 tests/sim_roads.py
     python3 tests/firefox.py

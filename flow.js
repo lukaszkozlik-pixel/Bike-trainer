@@ -1,7 +1,7 @@
 /* ELITE TRAIN — przepływ: ekran główny → trasy → podgląd → jazda */
 const home=document.createElement("section");home.id="home";
 home.innerHTML=`<h1>ELITE <em>TRAIN</em></h1><button id="resumeTile" class="wide" hidden>▶ Wróć do treningu</button>
-<div class="tiles"><button data-go="routes"><i></i>Rower</button><button data-go="history"><i>📋</i>Historia treningów</button><button data-go="settings"><i>⚙️</i>Ustawienia</button></div><p id="homeStatus" role="status"></p>`;
+<div class="tiles"><button data-go="routes"><i></i>Rower</button><button data-go="history"><i>📋</i>Historia treningów</button></div><p id="homeStatus" role="status"></p>`;
 document.body.append(home);
 const routesDlg=sheet("routesDlg","Rower — trasy"),routeDlg=sheet("routeDlg","Trasa");
 document.querySelectorAll(".sheet:not(#menuDlg) header button").forEach(b=>{b.textContent="←";b.setAttribute("aria-label","Wstecz");b.parentElement.prepend(b);});
@@ -167,7 +167,7 @@ home.onclick=async e=>{
   if(e.target.id==="resumeTile")goRide();
   else if(go==="routes")showRoutes();
   else if(go==="history"){renderHistory();historyDlg.showModal();}
-  else if(go==="settings")settingsDlg.showModal();
+
 };
 // Po wczytaniu i zapisaniu GPX od razu podgląd trasy.
 function afterRouteSaved(){if(!home.hidden){$("homeStatus").textContent="";openRoute();}}

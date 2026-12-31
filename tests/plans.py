@@ -50,6 +50,7 @@ with sync_playwright() as pw:
     assert 'kcal' in g.inner_text("#energyTotal")
     assert g.evaluate('bikeCalories([{t:1,power:null}])===null && Math.round(bikeCalories(Array.from({length:3600},(_,i)=>({t:i+1,power:200}))))===720')
     g.click("#closeSumBtn");g.click("[data-go=settings]")
+    g.click("#backupGroup > summary")
     with g.expect_download() as dl:g.click('#exportBtn')
     data=json.loads(dl.value.path().read_text())
     assert len(data['plans'])==2

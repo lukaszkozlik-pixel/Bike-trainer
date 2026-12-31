@@ -13,7 +13,7 @@ function applyTheme(){
 settingsDlg.lastElementChild.insertAdjacentHTML("beforeend",`<div class="card" id="themeCard"><h3>Wygląd</h3><div class="seg">${[["system","System"],["light","Jasny"],["dark","Ciemny"]].map(([k,n])=>`<button type="button" data-mode="${k}">${n}</button>`).join("")}</div><div class="swatches">${Object.entries(HUES).map(([k,[n,h]])=>`<button type="button" data-accent="${k}" aria-label="${n}" title="${n}" style="background:hsl(${h} 55% 55%)"></button>`).join("")}</div></div>`);
 $("themeCard").onclick=e=>{const b=e.target.closest("button");if(!b)return;
   if(b.dataset.mode){themeMode=b.dataset.mode;preferences.setItem("eliteTrainTheme",themeMode);}
-  else{accent=b.dataset.accent;preferences.setItem("eliteTrainAccent",accent);}
+  else if(b.dataset.accent){accent=b.dataset.accent;preferences.setItem("eliteTrainAccent",accent);}
   applyTheme();};
 
 /* --- Generowane tło: góry i droga w kolorze motywu --- */

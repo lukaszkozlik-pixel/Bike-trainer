@@ -32,6 +32,14 @@ function addMusicButton(parent,before){
   btn.className="secondary musicLink";btn.type="button";btn.textContent="♫";
   if(parent.classList.contains("sum-actions"))btn.textContent="♫ Odtwarzacz";
   btn.setAttribute("aria-label","Otwórz odtwarzacz");btn.onclick=openMusic;parent.insertBefore(btn,before);
+  if(parent.closest("#settingsDlg,.sum-actions"))return;
+  const gear=document.createElement("button");
+  gear.className="secondary settingsLink";gear.type="button";gear.title="Ustawienia";
+  gear.setAttribute("aria-label","Ustawienia");
+  if(parent.closest("#home"))gear.dataset.go="settings";
+  gear.innerHTML=svgIcon("M10 2h4l.6 2.5 2 .9 2.2-1.3 2.1 3.5-1.8 1.8.2 2.3 2.4 1.1-.9 4-2.7.1-1.4 1.7.5 2.5-3.8 1.1L12 20l-1.4 2.2-3.8-1.1.5-2.5-1.4-1.7-2.7-.1-.9-4 2.4-1.1.2-2.3-1.8-1.8 2.1-3.5 2.2 1.3 2-.9L10 2ZM15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0");
+  gear.onclick=()=>settingsDlg.showModal();
+  btn.after(gear);
 }
 addMusicButton(home.querySelector("h1"),null);
 for(const d of document.querySelectorAll("dialog.sheet:not(#menuDlg):not(#endDlg)")){

@@ -1,14 +1,14 @@
 /* Ustawienia kafelków. Ustawienia i powrót do trwającej sesji są zawsze dostępne. */
 {
   const labels={routes:"Rower",erg:"Rower / ERG",roam:"Swobodna jazda",run:"Bieganie",gym:"Trening siłowy",history:"Historia treningów"};
-  const card=document.createElement("section");card.id="tileSettings";card.className="card";
-  card.innerHTML='<details><summary>Kafelki menu głównego</summary><p>Wybierz, co pokazywać. Ustawienia i powrót do treningu pozostają dostępne.</p><div></div><button class="secondary">Pokaż wszystkie</button></details>';
+  const card=document.createElement("details");card.id="tileSettings";card.className="settingsGroup";
+  card.innerHTML='<summary>Kafelki menu głównego</summary><p>Wybierz, co pokazywać. Zębatka i powrót do treningu pozostają dostępne.</p><div></div><button class="secondary">Pokaż wszystkie</button>';
   $("viewCard").after(card);
   const hidden=readSelection("eliteTrainHiddenTiles",[]),tiles=home.querySelector(".tiles");
   function paint(){
     let n=0;
     for(const t of tiles.querySelectorAll("button[data-go]")){
-      t.hidden=t.dataset.go!=="settings"&&hidden.has(t.dataset.go);if(!t.hidden)n++;
+      t.hidden=hidden.has(t.dataset.go);if(!t.hidden)n++;
     }
     tiles.classList.toggle("compactTiles",n<tiles.children.length);tiles.classList.toggle("fewTiles",n<=3);
   }
@@ -59,4 +59,41 @@ function repairGpxSpikes(route){
   }
   if(changed)route.elevationSource=(route.elevationSource||"GPX")+" · punkty po korekcie: "+changed;
   return changed;
+}
+
+// Zachowujemy istniejące elementy i ich zdarzenia. Każda kategoria
+// może rozwijać się niezależnie, a sprzęt jest zawsze na początku.
+{
+  const box=settingsDlg.lastElementChild;
+  const profile=$("weightInput").closest(".card"),music=$("keepMusic").closest(".card"),backup=$("exportBtn").closest(".card");
+  const smoothingLabel=$("smoothingValue").closest("label");
+  smoothingLabel.htmlFor="smoothing";
+  $("showSim").closest("label").nextElementSibling.after(smoothingLabel,$("smoothing"));
+  $("smoothing").insertAdjacentHTML("afterend","<small>Trenażer uwzględnia nachylenie drogi o tyle metrów przed rowerem.</small>");
+  const night=$("nightClock").closest("label"),hours=$("nightHours");
+  const sections=[
+    ["profileGroup","Profil i strefy",profile],
+    ["rideGroup","Jazda na trasie",rideSettings],
+    ["viewGroup","Ekran jazdy",viewCard],
+    ["mapGroup","Mapy i teren",terrainCard],
+    ["lookGroup","Wygląd i czcionka",$("themeCard"),$("fontCard")],
+    ["musicGroup","Muzyka",music],
+    ["libraryGroup","Biblioteka ćwiczeń siłowych",packCard],
+    ["backupGroup","Kopia zapasowa",backup]
+  ];
+  for(const [id,title,...cards] of sections){
+    const group=document.createElement("details");
+    group.id=id;group.className="settingsGroup";
+    group.innerHTML="<summary>"+title+"</summary>";
+    cards[0].querySelector("h3").remove();
+    group.append(...cards);box.append(group);
+  }
+  $("lookGroup").append(night,hours,hours.nextElementSibling);
+  $("lookGroup").after($("tileSettings"));
+  $("packFiles").className="settingsGroup";
+  $("mapGroup").after($("packFiles"));
+  settingsDlg.addEventListener("close",()=>{
+    for(const group of box.querySelectorAll("details[open]"))group.open=false;
+    settingsDlg.scrollTop=0;box.scrollTop=0;
+  });
 }

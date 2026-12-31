@@ -16,7 +16,7 @@ for(const [key,[pack,name,muscle,gear,info]] of Object.entries(atlasData)){
 oneSideMoves.push("w81","w655");
 const packCard=document.createElement("section");
 packCard.className="card";packCard.id="packCard";
-packCard.innerHTML='<h3>Biblioteka ćwiczeń</h3><p>Pakiety, ilustracje i filmy do treningu siłowego.</p><button class="secondary" id="managePacks">Zarządzaj pakietami</button>';
+packCard.innerHTML='<h3>Biblioteka ćwiczeń siłowych</h3><p>Pakiety, ilustracje i filmy do treningu siłowego.</p><button class="secondary" id="managePacks">Zarządzaj pakietami</button>';
 $("viewCard").after(packCard);
 $("managePacks").onclick=()=>openPacks();
 const atlasMB=n=>(n/1048576).toFixed(2).replace(".",",")+" MB";
@@ -110,7 +110,7 @@ function muscleFigure(group){
   return '<svg viewBox="0 0 100 142" aria-label="'+group+'" role="img"><g fill="#7893a3"><circle cx="50" cy="12" r="10"/><path d="M44 21H56L58 26L70 29L62 62L66 82H34L38 62L30 29L42 26Z"/><path stroke="#7893a3" stroke-width="12" stroke-linecap="round" fill="none" d="M32 35L22 75M68 35L78 75M42 77L39 132H35M58 77L61 132H65"/></g>'+(back?'':'<path stroke="#102736" stroke-width="2" d="M45 11h3M52 11h3"/>')+(zones[group]||[]).map(([x,y])=>'<ellipse fill="#ffb360" cx="'+x+'" cy="'+y+'" rx="6" ry="'+(y>85?11:6)+'"/>').join("")+'</svg>';
 }
 function openExercises(add,limit=0){
-  const dlg=sheet("exerciseLibrary","Biblioteka ćwiczeń");dlg.onclose=()=>dlg.remove();
+  const dlg=sheet("exerciseLibrary","Biblioteka ćwiczeń siłowych");dlg.onclose=()=>dlg.remove();
   dlg.lastElementChild.innerHTML=`<section id="catalogFilters"><div class="gymTools"><button class="secondary" id="browsePacks">Pakiety</button><button class="secondary" id="onlyStars" aria-pressed="false">☆ Ulubione</button></div>
     <label>Szukaj<input type="search" id="exerciseSearch" placeholder="Nazwa ćwiczenia"></label>
     <details id="catalogRefine"><summary>Filtry · partia, sprzęt, pakiet</summary><div class="gymOptions"><label>Partia<select id="muscle"></select></label><label>Sprzęt<select id="equipment"></select></label></div>

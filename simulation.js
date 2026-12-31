@@ -60,7 +60,7 @@ function leaveSimulation(){
   if(simDefaultFTP&&!preferences.getItem("eliteTrainFTP"))state.ftp=null;
   Object.assign(state,{simulating:false,simSecond:null,lastPower:null,lastCadence:null,hrBpm:null,hrUpdatedAt:null,
     lastSpeed:null,sensorSpeed:0,hrLog:[],powerLog:[],rec:[],elapsedBase:0,lastHrChartAt:-Infinity,
-    lastSpeedAt:-Infinity,powerAt:-Infinity,cadenceAt:-Infinity,positionM:0,startM:0,motionV:0,done:null});
+    lastSpeedAt:-Infinity,sensorAt:null,hrSampleAt:null,powerAt:-Infinity,cadenceAt:-Infinity,positionM:0,startM:0,motionV:0,done:null});
   for(const id of ["power","cadence","speed"])$(id).textContent="—";
   $("startBtn").disabled=!state.controlGranted||!state.controlMode;
   $("finishBtn").disabled=true;document.body.classList.remove("paused");

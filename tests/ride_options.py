@@ -15,7 +15,7 @@ with sync_playwright() as pw:
     def snap(name):
         if os.getenv('SNAP'):g.screenshot(path='/tmp/options'+name+'.png')
     g.click('[data-go=settings]');g.click('#tileSettings summary');g.uncheck('[data-tile=run]')
-    g.click('#aeroOptions summary');g.select_option('#riderPosture','legacy')
+    g.click('#rideGroup > summary');g.click('#aeroOptions summary');g.select_option('#riderPosture','legacy')
     assert g.evaluate('drive.area===.32')
     g.select_option('#riderPosture','normal');g.fill('#dragAdjust','135')
     assert g.evaluate('drive.area>.53 && equilibriumSpeed(0,-5,84,drive.area)<equilibriumSpeed(0,-5,84,.32)')
@@ -24,7 +24,7 @@ with sync_playwright() as pw:
     assert g.is_hidden('[data-go=run]') and g.is_visible('[data-go=settings]')
     assert g.evaluate('drive.area>.54 && riderHeight.value==="185"')
     g.click('[data-go=settings]');g.click('#tileSettings summary');g.click('#tileSettings button')
-    g.click('#aeroOptions summary');g.click('#resetAero')
+    g.click('#rideGroup > summary');g.click('#aeroOptions summary');g.click('#resetAero')
     print('Prędkości',g.evaluate('[.32,.4,.5].map(a=>[equilibriumSpeed(150,0,84,a),equilibriumSpeed(0,-5,84,a)])'))
     g.click('#settingsDlg header button')
     assert g.is_visible('[data-go=run]')

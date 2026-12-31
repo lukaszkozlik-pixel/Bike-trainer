@@ -23,7 +23,7 @@ gymPrograms.push(
  ["Plecy i biceps","Hantle i ławka",["w81","w272","w82","w92"],2]);
 function setupStrength(){
   $("actLive").insertAdjacentHTML("beforebegin",`<section id="gymGuide">
-    <div id="gymConfig"><button class="secondary" id="gymCatalog">Biblioteka ćwiczeń</button><label>Zestaw ćwiczeń<select id="gymPlan"><option value="">Trening dowolny</option>${gymPrograms.map(([name],i)=>'<option value="'+i+'">'+name+'</option>').join("")}</select></label>
+    <div id="gymConfig"><button class="secondary" id="gymCatalog">Biblioteka ćwiczeń siłowych</button><label>Zestaw ćwiczeń<select id="gymPlan"><option value="">Trening dowolny</option>${gymPrograms.map(([name],i)=>'<option value="'+i+'">'+name+'</option>').join("")}</select></label>
     <div id="gymOptions" hidden><div class="gymOptions"><label>Obwody<select id="gymRounds"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
     <label>Przerwa<select id="gymBreak"><option value="0">Bez przerwy</option>${[30,45,60,90].map(t=>'<option value="'+t+'">'+t+' s</option>').join("")}</select></label></div>
     <p id="gymGear"></p><small>Używaj stabilnego podparcia. Wykonuj ruch w komfortowym zakresie. Jeśli pojawi się ból, przerwij ćwiczenie.</small></div></div>

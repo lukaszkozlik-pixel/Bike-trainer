@@ -5,7 +5,7 @@ const SPORT_ICONS={
   bike:"M2 16a4 4 0 1 0 8 0a4 4 0 1 0-8 0M14 16a4 4 0 1 0 8 0a4 4 0 1 0-8 0M6 16l4-7h7l-5 7H6M9 6h3M10 9l2 7M17 9l1 7M17 9l-1-3h3",
   run:"M14 4a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0-3.2 0M7 9l4-2 3 1 2 4 3 1M13 8l-3 6 4 3-1 5M10 14l-2 3-5 1",
   gym:"M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"};
-const ICONS={routes:SPORT_ICONS.bike,history:"M4 12a8 8 0 1 0 2.5-5.8L4 8m0-4v4h4m4 0v5l3 2",settings:"M4 7h9m4 0h3M4 17h3m4 0h9M15 4v6M9 14v6"};
+const ICONS={routes:SPORT_ICONS.bike,history:"M4 12a8 8 0 1 0 2.5-5.8L4 8m0-4v4h4m4 0v5l3 2"};
 for(const [key,d] of Object.entries(ICONS))home.querySelector(`[data-go="${key}"] i`).innerHTML=svgIcon(d);
 
 async function exportAll(){

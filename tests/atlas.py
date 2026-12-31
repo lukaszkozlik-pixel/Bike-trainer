@@ -42,13 +42,13 @@ with sync_playwright() as pw:
     g.click('#gymBrowse');g.click('#onlyStars');assert g.input_value('#exerciseChoice')=='w73'
     g.click('[data-move=w73]');g.click('#exerciseBody .primary');g.click('#gymSave')
     plan=g.input_value('#gymPlan')
-    g.reload();g.click('[data-go=settings]');g.click('#managePacks');g.uncheck('[data-pack=gym]')
+    g.reload();g.click('[data-go=settings]');g.click('#libraryGroup > summary');g.click('#managePacks');g.uncheck('[data-pack=gym]')
     g.reload();g.click('[data-go=gym]');g.click(f'[data-plan="{plan}"]')
     g.wait_for_function('document.querySelector("#gymList summary img").naturalWidth>0')
     g.click('#actToggle');g.wait_for_function('document.querySelector("#gymExample img").naturalWidth>0');g.click('#gymDone');g.wait_for_function('act.gym.finished')
     print('OK 975 kart, ulubione i zachowanie planu po wyłączeniu pakietu')
     g.goto(f'http://127.0.0.1:{srv.server_port}/index.html')
-    g.click('[data-go=settings]');g.click('#managePacks')
+    g.click('[data-go=settings]');g.click('#libraryGroup > summary');g.click('#managePacks')
     row=g.locator('#exercisePacks article').filter(has=g.locator('[data-pack=gym]')).locator('.assetRow')
     for el in [row.first,row.last]:
         el.locator('button').first.click()
