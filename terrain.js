@@ -188,7 +188,7 @@ function syncRelief(map){
     addHeights(null,src,layers,map.streamRelief==="terrain");
     map.onlineDEM=true;
     for(const [name,source] of Object.entries(src))map.addSource(name,source);
-    map.addLayer(layers[0],map.getLayer("local-edges")?"local-edges":"grade-base");
+    map.addLayer(layers[0],map.getLayer("local-edges")?"local-edges":map.getLayer("grade-base")?"grade-base":"casing");
     applyTerrain(map);
   }else if(!online&&map.onlineDEM){
     map.onlineDEM=false;

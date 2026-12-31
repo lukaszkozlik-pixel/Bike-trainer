@@ -38,7 +38,7 @@ with sync_playwright() as pw:
        Math.abs(a.meters+b.meters-c.meters)<.001;
     }""")
     g.set_input_files('#gpxInput',str(root/'Demo.gpx'));g.wait_for_selector('#goBtn')
-    assert g.is_hidden('#simBtn')
+    assert not g.locator('#simBtn').count() and g.is_hidden('#routeDlg .simNotice')
     g.click('#routeDlg header button')
     g.click('[data-go=settings]');g.check('#showSim');g.select_option('#mapSource','local');g.click('#settingsDlg header button')
     g.reload();g.click('#home .musicLink');g.click('#modeRadio')
@@ -60,7 +60,7 @@ with sync_playwright() as pw:
     assert g.locator('.hist').count()==4
     if os.getenv('SNAP'):g.screenshot(path='/tmp/hist210.png')
     g.click('#historyDlg header button')
-    g.click('[data-go=routes]');g.click('.route');g.wait_for_selector('#simBtn')
+    g.click('[data-go=routes]');g.click('.route');g.wait_for_selector('#routeDlg .simNotice');g.evaluate('showSim.click()')
     g.evaluate("()=>{state.device={gatt:{connected:true}};state.controlGranted=true;state.controlMode='inclination';$('startBtn').disabled=false}")
     g.click('#goBtn');g.wait_for_function('state.map?.isStyleLoaded()')
     g.evaluate("""()=>{

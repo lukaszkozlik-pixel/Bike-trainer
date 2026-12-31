@@ -87,19 +87,66 @@ function exits(graph,p){
   const pick=options.slice().sort((a,b)=>score(a)-score(b))[0];
   return {options,back,pick};
 }
+// Jedna decyzja dla bliskich skrzyżowań. Każda opcja pamięta kolejne
+// dozwolone krawędzie, również gdy trzeba przejechać krótki łącznik.
+const junctionSpan=55;
+const exitKey=e=>[e.id,...(e.trail||[])].join("/");
+function groupedExits(graph,start,cross){
+  if(cross.back||cross.options.length<2)return cross;
+  const result=[];let visits=0;
+  function collect(p,edge,meters,path,automatic,moves){
+    const node=graph.nodes.get(edge.id),nextDist=node?meters+haversine(p,node):Infinity;
+    const steps=path.concat(edge);
+    if(node&&nextDist<=junctionSpan&&steps.length<24&&moves.length<4&&visits++<64&&
+       haversine(node,graph.center)<=roadRadius-80&&node.id!==start.id&&!path.some(x=>x.id===node.id)){
+      const next={lat:node.lat,lon:node.lon,id:node.id,prev:p.id,way:edge.way,heading:edge.angle,name:edge.name};
+      const nextCross=exits(graph,next);
+      if(!nextCross.back&&nextCross.pick){
+        const branch=nextCross.options.length>1;
+        for(const candidate of nextCross.options){
+          collect(next,candidate,nextDist,steps,automatic&&candidate===nextCross.pick,branch?moves.concat({candidate,nextDist}):moves);
+        }
+        return;
+      }
+    }
+    const first=steps[0];
+    const option={...first,automatic};
+    if(moves.length){
+      option.trail=steps.slice(1).map(e=>e.id);
+      const {candidate:last,nextDist:at}=moves[moves.length-1];
+      option.exitName=last.name||first.name||compass(last.angle);
+      option.exitTurn=last.turn;
+      option.via=[first.turn,...moves.slice(0,-1).map(m=>m.candidate.turn)];option.after=Math.round(at);
+    }
+    result.push(option);
+  }
+  for(const edge of cross.options)collect(start,edge,0,[],edge===cross.pick,[]);
+  if(!result.some(o=>o.trail))return cross;
+  result.sort((a,b)=>(a.exitTurn??a.turn)-(b.exitTurn??b.turn));
+  return {...cross,options:result,pick:result.find(o=>o.automatic),grouped:true};
+}
+
 // Budujemy odcinek tylko w obszarze, dla którego pobrano wszystkie rozgałęzienia.
 function roadLeg(graph,first,chosen){
   const points=[first],junctions=[];
-  let length=0,p=first;
-  while(length<850&&points.length<600){
+  let length=0,p=first,trail=[];
+  while((length<850&&points.length<600)||trail.length){
     if(haversine(p,graph.center)>roadRadius-80)break;
     let edge=chosen;
     if(!edge){
-      const cross=exits(graph,p);
-      edge=cross.pick;
-      if(!edge)break;
-      if(cross.back||cross.options.length>1)junctions.push({...cross,index:points.length-1,chosen:edge.id});
+      const single=exits(graph,p);
+      if(trail.length){
+        const id=trail.shift();edge=single.options.find(e=>e.id===id);
+        if(!edge)trail=[];
+      }
+      if(!edge){
+        const cross=groupedExits(graph,p,single);
+        edge=cross.pick;
+        if(!edge)break;
+        if(cross.back||cross.options.length>1)junctions.push({...cross,index:points.length-1,chosen:edge.id,choiceKey:exitKey(edge)});
+      }
     }
+    if(edge.trail)trail=edge.trail.slice();
     chosen=null;
     const n=graph.nodes.get(edge.id);
     if(!n)throw Error("Nie znaleziono wybranej drogi.");

@@ -3,7 +3,8 @@
 const rideSettings=document.createElement("section");
 rideSettings.id="rideSettings";rideSettings.className="card";
 rideSettings.innerHTML=`<h3>Jazda na trasie</h3>
-<label>Pokaż przycisk „Symulacja”<input type="checkbox" id="showSim"></label>
+<label>Symulacja jazdy<input type="checkbox" id="showSim"></label>
+<small>„Jedź” uruchomi podgląd GPX lub swobodnej jazdy z przykładową mocą i tętnem, bez zapisu treningu. Zmiana dotyczy kolejnej jazdy.</small>
 <label>Prędkość z mocy i nachylenia<input type="checkbox" id="useMotion"></label>
 <small>Na trasie bezwładność i zjazdy wpływają na prędkość, dystans i zapis treningu. Bez danych o mocy oraz w ERG używamy prędkości trenażera.</small>
 <div id="motionOptions">
@@ -12,15 +13,33 @@ rideSettings.innerHTML=`<h3>Jazda na trasie</h3>
 <label>Nawierzchnia<select id="surfaceKind"><option value="road">Asfalt</option><option value="rough">Nierówny asfalt</option><option value="dirt">Szuter</option></select></label>
 <label>Automatyczna nawierzchnia<input type="checkbox" id="autoSurface"></label>
 <small>Używamy dróg z mapy offline lub danych OpenStreetMap. W trybie online fragmenty śladu są przesyłane do Overpass API. Gdy brak danych, obowiązuje wybór ręczny.</small>
+<details id="aeroOptions"><summary>Zaawansowane · opór powietrza</summary>
+<label>Wzrost (cm)<input type="number" id="riderHeight" min="100" max="230" step="1"></label>
+<label>Pozycja<select id="riderPosture"><option value="low">Niska</option><option value="normal">Zwykła</option><option value="high">Wyprostowana</option><option value="legacy">Jak w 2.4.0</option></select></label>
+<label for="dragAdjust">Opór powietrza <output id="dragPct"></output></label>
+<input id="dragAdjust" type="range" min="60" max="200" step="5">
+<small>Większy opór zmniejsza prędkość, szczególnie na zjazdach. Zmienia obliczenia jazdy, bez zmiany komend trenażera.</small>
+<div id="aeroEstimate" aria-live="polite"></div>
+<small>Szacunek dla stałej prędkości na asfalcie bez wiatru. Na trasie wynik zależy też od rozpędu i nawierzchni.</small>
+<button class="secondary" id="resetAero">Przywróć ustawienia oporu</button></details>
 <small>Używamy masy ciała z ustawień treningu. Domyślnie 75 kg.</small></div>`;
 $("terrainCard").before(rideSettings);
 const drive={};
 function configureMotion(){
   $("motionOptions").hidden=!$("useMotion").checked;
-  if($("simBtn"))$("simBtn").hidden=!$("showSim").checked;
+  document.body.classList.toggle("simEnabled",$("showSim").checked);
   const weight=Number(preferences.getItem("eliteTrainKg"));
   drive.mass=(weight>=30&&weight<=200?weight:75)+Number($("bikeMass").value);
-  drive.area={road:.32,gravel:.39,mtb:.5}[$("bikeKind").value];
+  const kind=$("bikeKind").value,posture=$("riderPosture").value;
+  const height=+$("riderHeight").value||178,adjust=+$("dragAdjust").value;
+  const base={road:.32,gravel:.39,mtb:.5}[kind];
+  // Szacunek względnej powierzchni. Pozycja, odzież i budowa wymagają kalibracji.
+  const scale=Math.pow(height/178,.725)*Math.pow((drive.mass-Number($("bikeMass").value))/75,.425);
+  drive.area=(posture==="legacy"?base:(base+.08)*scale*({low:.8,normal:1,high:1.28}[posture]||1))*adjust/100;
+  $("riderHeight").disabled=posture==="legacy";
+  $("dragPct").textContent=adjust+"%";
+  const kmh=(p,g)=>equilibriumSpeed(p,g,drive.mass,drive.area).toFixed(1).replace(".",",");
+  $("aeroEstimate").innerHTML="<small>CdA ≈ "+drive.area.toFixed(3).replace(".",",")+" m² · "+drive.mass.toFixed(1).replace(".",",")+" kg z rowerem</small><div>Płasko · 150 W <b>"+kmh(150,0)+" km/h</b></div><div>Zjazd −5% · 0 W <b>"+kmh(0,-5)+" km/h</b></div>";
   drive.crr={road:.004,rough:.007,dirt:.013}[$("surfaceKind").value];
   drive.auto=$("autoSurface").checked;
   drive.surface=$("surfaceKind").value;
@@ -28,7 +47,16 @@ function configureMotion(){
   drive.enabled=$("useMotion").checked;
   if(document.body.classList.contains("ride-mode"))prepareSurface();
 }
-const motionDefaults={showSim:false,useMotion:true,bikeKind:"road",bikeMass:9,surfaceKind:"road",autoSurface:true};
+function equilibriumSpeed(power,grade,mass,area){
+  let a=0,b=100;
+  for(let i=0;i<32;i++){
+    const v=(a+b)/2;
+    const diff=.97*power/Math.max(1.4,v)-mass*9.80665*(grade/100+.004)/Math.hypot(1,grade/100)-.5*1.225*area*v*v;
+    if(diff>0)a=v;else b=v;
+  }
+  return (a+b)*1.8;
+}
+const motionDefaults={riderHeight:178,riderPosture:"normal",dragAdjust:100,showSim:false,useMotion:true,bikeKind:"road",bikeMass:9,surfaceKind:"road",autoSurface:true};
 for(const [id,fallback] of Object.entries(motionDefaults)){
   const input=$(id),key="eliteTrain_"+id,stored=preferences.getItem(key)??String(fallback);
   if(input.type==="checkbox")input.checked=stored==="true";
@@ -42,6 +70,10 @@ for(const [id,fallback] of Object.entries(motionDefaults)){
     configureMotion();
   };
 }
+$("dragAdjust").oninput=$("dragAdjust").onchange;
+$("resetAero").onclick=()=>{
+  for(const id of ["riderHeight","riderPosture","dragAdjust"]){$(id).value=motionDefaults[id];$(id).onchange();}
+};
 configureMotion();$("weightInput").addEventListener("change",configureMotion);
 function advanceMotion(speed,watts,grade,seconds,params=drive){
   const {mass,area,crr}=params;

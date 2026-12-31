@@ -1,0 +1,62 @@
+/* Ustawienia kafelków. Ustawienia i powrót do trwającej sesji są zawsze dostępne. */
+{
+  const labels={routes:"Rower",erg:"Rower / ERG",roam:"Swobodna jazda",run:"Bieganie",gym:"Trening siłowy",history:"Historia treningów"};
+  const card=document.createElement("section");card.id="tileSettings";card.className="card";
+  card.innerHTML='<details><summary>Kafelki menu głównego</summary><p>Wybierz, co pokazywać. Ustawienia i powrót do treningu pozostają dostępne.</p><div></div><button class="secondary">Pokaż wszystkie</button></details>';
+  $("viewCard").after(card);
+  const hidden=readSelection("eliteTrainHiddenTiles",[]),tiles=home.querySelector(".tiles");
+  function paint(){
+    let n=0;
+    for(const t of tiles.querySelectorAll("button[data-go]")){
+      t.hidden=t.dataset.go!=="settings"&&hidden.has(t.dataset.go);if(!t.hidden)n++;
+    }
+    tiles.classList.toggle("compactTiles",n<tiles.children.length);tiles.classList.toggle("fewTiles",n<=3);
+  }
+  for(const [key,name] of Object.entries(labels)){
+    const label=document.createElement("label"),box=document.createElement("input");
+    box.type="checkbox";box.dataset.tile=key;box.checked=!hidden.has(key);
+    box.onchange=()=>{
+      if(box.checked)hidden.delete(key);else hidden.add(key);
+      preferences.setItem("eliteTrainHiddenTiles",JSON.stringify([...hidden]));paint();
+    };
+    label.append(name,box);card.querySelector("div").append(label);
+  }
+  card.querySelector("button").onclick=()=>{
+    hidden.clear();for(const box of card.querySelectorAll("input"))box.checked=true;
+    preferences.setItem("eliteTrainHiddenTiles","[]");paint();
+  };
+  paint();
+}
+const pauseResume=document.createElement("button");
+pauseResume.id="pauseResume";pauseResume.type="button";pauseResume.innerHTML="PAUZA <small>▶ Wznów</small>";
+pauseResume.onclick=()=>{
+  if(state.running||state.waiting||viewing)return;
+  if(!state.simulating&&!state.controlGranted){settingsDlg.showModal();return;}
+  $("startBtn").click();
+};
+$("rideStage").append(pauseResume);
+
+// Szukamy przeciwnych, gwałtownych skoków z powrotem do wiarygodnej linii.
+// Nie ścinamy szczytów, których zbocza da się pokonać na zwykłej drodze.
+function repairGpxSpikes(route){
+  const {points:p,distances:d}=route;
+  if(!d||p.length<3||!hasElevations(route))return 0;
+  let changed=0;
+  for(let a=0;a<p.length-2;a++){
+    const jump=p[a+1].ele-p[a].ele;
+    if(Math.abs(jump)<Math.max(7,.35*(d[a+1]-d[a])))continue;
+    for(let b=a+2;b<p.length&&b<=a+18&&d[b]-d[a]<=150;b++){
+      const delta=p[b].ele-p[b-1].ele,len=d[b]-d[a];
+      if(jump*delta>=0||Math.abs(delta)<Math.max(7,.35*(d[b]-d[b-1])))continue;
+      if(Math.abs(p[b].ele-p[a].ele)>Math.max(3,.19*len))continue;
+      const at=k=>p[a].ele+(p[b].ele-p[a].ele)*(d[k]-d[a])/(len||1);
+      let valid=true;
+      for(let k=a+1;k<b;k++)if((p[k].ele-at(k))*Math.sign(jump)<5){valid=false;break;}
+      if(!valid)continue;
+      for(let k=a+1;k<b;k++){p[k].ele=at(k);changed++;}
+      a=b-1;break;
+    }
+  }
+  if(changed)route.elevationSource=(route.elevationSource||"GPX")+" · punkty po korekcie: "+changed;
+  return changed;
+}

@@ -9,7 +9,7 @@ const CORE_ASSETS = [
   "./version.js",
   "./rides.js",
   "./image.js",
-  "./flow.js","./simulation.js","./surface.js","./motion.js","./views.js","./exercises.js","./atlas-data.js","./atlas.js","./coach.js","./bridges.js","./offline.js","./terrain.js","./packfiles.js",
+  "./flow.js","./simulation.js","./surface.js","./motion.js","./views.js","./exercises.js","./atlas-data.js","./atlas.js","./coach.js","./bridges.js","./ride-options.js","./offline.js","./terrain.js","./packfiles.js",
   "./ride.js",
   "./settings.js",
   "./theme.js",

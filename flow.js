@@ -13,6 +13,7 @@ function goHome(){
   cancelWait();
   leaveMusic();
   if(state.running){pauseRoute();saveRide();}
+  if(state.simulating)leaveSimulation();
   if(document.body.classList.contains("ride-mode"))toggleRideMode();
   home.hidden=false;$("resumeTile").hidden=!activeRide();$("homeStatus").textContent="";setTimeout(refreshResume,400);
 }
@@ -77,7 +78,7 @@ function openRoute(){
     </label>
     <p class="route-meta">${original.length} punktów • wysokości: <span id="previewSource"></span></p>
     <p id="previewTime"></p>
-    <div class="go"><div class="routeActions"><button id="goBtn" class="primary">JEDŹ ▶</button><button type="button" class="secondary" id="simBtn">Symulacja</button></div><button id="trackDownload" class="secondary">Pobierz GPX</button><button id="delRoute" class="secondary">Usuń trasę</button></div>`;
+    <div class="go"><div class="routeActions"><span class="simNotice">Symulacja włączona · bez zapisu</span><button id="goBtn" class="primary">JEDŹ ▶</button></div><button id="trackDownload" class="secondary">Pobierz GPX</button><button id="delRoute" class="secondary">Usuń trasę</button></div>`;
   previewBox.querySelector(".route-meta").before(routeControls);
   $("difficulty").value="100";$("difficultyValue").textContent="100%";
   $("routeAuto").checked=drive.auto;
@@ -140,9 +141,13 @@ function openRoute(){
   $("forwardBtn").onclick=()=>changeDirection(false);
   $("reverseBtn").onclick=()=>changeDirection(true);
   refresh();
-  $("simBtn").hidden=!$("showSim").checked;
-  $("simBtn").onclick=()=>simulateRoute(picker.distance());
-  $("goBtn").onclick=()=>{if($("startBtn").disabled){$("previewTime").textContent="Połącz Direto, zamknij ustawienia i naciśnij JEDŹ jeszcze raz.";settingsDlg.showModal();return;}if(!state.hrDevice?.gatt?.connected&&!confirm("Pulsometr nie jest połączony. Jechać bez tętna?")){settingsDlg.showModal();return;}state.startM=picker.distance();state.positionM=state.startM;routeDlg.close();goRide();updateLive();waitForPedals();};
+  $("goBtn").onclick=()=>{if($("showSim").checked){const start=picker.distance(),idx=$("startRange").value;
+    routeDlg.close();
+    simulateRoute(start,()=>{
+      selectRoute({points:activePoints,name,elevationSource:source});openRoute();
+      if(reversed)$("reverseBtn").click();
+      $("startRange").value=idx;$("startRange").dispatchEvent(new Event("input"));
+    });return;}if($("startBtn").disabled){$("previewTime").textContent="Połącz Direto, zamknij ustawienia i naciśnij JEDŹ jeszcze raz.";settingsDlg.showModal();return;}if(!state.hrDevice?.gatt?.connected&&!confirm("Pulsometr nie jest połączony. Jechać bez tętna?")){settingsDlg.showModal();return;}state.startM=picker.distance();state.positionM=state.startM;routeDlg.close();goRide();updateLive();waitForPedals();};
 }
 async function previewHistory(){
   const time=$("previewTime");
@@ -178,7 +183,7 @@ async function resumeRide(r){
   if(!resumable(r)){alert("Nie można wznowić: minęła ponad godzina od przerwania.");return;}
   $("difficulty").value=Number(r.difficulty)||100;$("difficultyValue").textContent=$("difficulty").value+"%";
   await bindPack(r.packId,r.points);releaseRideMap();clearRoad();if(r.roam)state.roam=roamSession(r.roam.junctions);
-  Object.assign(state,{trainer:r.trainer||null,lastControlError:"",points:r.points,routeName:r.name,title:r.title||"",startM:r.startM||0,extraM:r.extraM||0,free:!!r.free,routeTime:r.routeTime??null,elapsedBase:r.elapsed,done:null,lastCommand:null,lastPositionAt:0,lastHrChartAt:-Infinity,rec:r.rec,
+  Object.assign(state,{trainer:r.trainer||null,lastControlError:"",points:r.points,lapStarted:r.lapStarted??(r.extraM?(r.rec.findLast(s=>(s.lap||0)<r.extraM)?.t??0):0),routeName:r.name,title:r.title||"",startM:r.startM||0,extraM:r.extraM||0,free:!!r.free,routeTime:r.routeTime??null,elapsedBase:r.elapsed,done:null,lastCommand:null,lastPositionAt:0,lastHrChartAt:-Infinity,rec:r.rec,
     powerLog:[],hrLog:[]});
   for(const s of r.rec){const sec=Math.floor(s.t??0);if(Number.isFinite(s.power))state.powerLog[sec]={sum:s.power,n:1};state.hrLog.push({t:sec,hr:s.hr});}
   buildDistances();state.positionM=Math.min(state.free?Infinity:state.totalM,state.startM+r.dist-state.extraM);

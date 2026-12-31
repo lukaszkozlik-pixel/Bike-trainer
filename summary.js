@@ -1,7 +1,7 @@
 /* ELITE TRAIN — zakończenie treningu, podsumowanie i eksport FIT */
 function recordSecond(){
-  const fresh=state.device?.gatt?.connected&&performance.now()-state.lastSpeedAt<5000;
-  const hr=state.hrDevice?.gatt?.connected&&getElapsed()-(state.hrUpdatedAt??-Infinity)<=5?state.hrBpm:null;
+  const fresh=(state.simulating||state.device?.gatt?.connected)&&performance.now()-state.lastSpeedAt<5000;
+  const hr=(state.simulating||state.hrDevice?.gatt?.connected)&&getElapsed()-(state.hrUpdatedAt??-Infinity)<=5?state.hrBpm:null;
   const p=state.free?null:pointAt(state.positionM);
   state.rec.push({ts:Date.now(),t:getElapsed(),dist:(state.extraM||0)+state.positionM-(state.startM||0),lap:state.extraM||0,speed:fresh?state.lastSpeed:null,power:fresh?state.lastPower:null,cad:fresh?state.lastCadence:null,hr,lat:p?.lat,lon:p?.lon,ele:p?.ele});
   $("finishBtn").disabled=false;mFinish.disabled=false;
@@ -102,6 +102,7 @@ function showSummary(showTrack=false){
   $("titleInput").value=rideTitle();$("titleInput").oninput=e=>state.title=e.target.value;$("titleInput").onchange=e=>setTitle(e.target.value);
   box.hidden=false;box.scrollTop=0;document.body.style.overflow="hidden";
   $("fitBtn").onclick=downloadFIT;$("pngBtn").onclick=downloadPNG;$("closeSumBtn").onclick=closeSummary;
+  if(state.simulating){$("titleInput").readOnly=true;$("titleInput").value="Symulacja · bez zapisu";$("fitBtn").remove();$("pngBtn").remove();}
   drawPerformanceChart($("sumChart"));
   if(!state.points.length){
     $("summaryMap").remove();$("sumProfile").previousElementSibling.remove();$("sumProfile").remove();return;
@@ -126,6 +127,6 @@ function finishRide(){
   if(state.running){if(!confirm("Zakończyć trening?"))return;pauseRoute();}
   if(document.body.classList.contains("ride-mode"))toggleRideMode();
   const roaming=!!state.roam,track=roaming?finishRoad():null;
-  $("startBtn").disabled=true;document.body.classList.remove("paused");leaveMusic();state.done=state.rec[0].ts;saveRide(true);showSummary(!!track);if(roaming)archiveRoad(track);if(typeof offerHrMax==="function")setTimeout(()=>offerHrMax(state.rec),500);
+  $("startBtn").disabled=true;document.body.classList.remove("paused");leaveMusic();state.done=state.rec[0].ts;saveRide(true);showSummary(!!track);if(state.simulating)return;if(roaming)archiveRoad(track);if(typeof offerHrMax==="function")setTimeout(()=>offerHrMax(state.rec),500);
 }
 $("finishBtn").addEventListener("click",finishRide);

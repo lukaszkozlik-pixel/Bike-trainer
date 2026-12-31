@@ -25,13 +25,6 @@ async function drawMapImage(x,W,H){
   if(allowRaster({pack:local,roadMode:state.roam}))for(let i=Math.floor(ox/256);i*256<ox+W;i++)for(let j=Math.floor(oy/256);j*256<oy+H;j++)jobs.push(tile(`https://tile.openstreetmap.org/${z}/${i}/${j}.png`).then(im=>im&&x.drawImage(im,i*256-ox,j*256-oy)));
   await Promise.all(jobs);
   const line=(a,b,color,width)=>{const A=merc(a,z),B=merc(b,z);x.strokeStyle=color;x.lineWidth=width;x.lineCap="round";x.beginPath();x.moveTo(A[0]-ox,A[1]-oy);x.lineTo(B[0]-ox,B[1]-oy);x.stroke();};
-  if(mapOptions.bands)for(const f of gradeBands(P).slice().reverse()){
-    x.strokeStyle=f.properties.color;x.lineWidth=24;x.lineJoin="round";x.beginPath();
-    for(const [lon,lat] of f.geometry.coordinates){
-      const [u,v]=merc({lon,lat},z);x.lineTo(u-ox,v-oy);
-    }
-    x.stroke();
-  }
   for(let i=1;i<P.length;i++)line(P[i-1],P[i],"#26344a",10);
   for(let i=1;i<state.rec.length;i++)if(state.rec[i].lat!=null&&state.rec[i-1].lat!=null&&state.rec[i].lap===state.rec[i-1].lap)line(state.rec[i-1],state.rec[i],currentPowerZone(state.rec[i].power)?.color||"#7f8ea3",8);
   x.restore();

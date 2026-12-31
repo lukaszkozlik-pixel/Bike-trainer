@@ -14,7 +14,17 @@ function updateZoneStrip(){
   const zone=currentPowerZone(state.lastPower);
   hudTop.querySelector(".hud-power").style.background=zone?zone.color:"";
   $("hudZone").textContent=zone?`${zone.name} · ${zone.label}`:state.ftp?"—":"ustaw FTP";
-  [...$("hudZones").children].forEach((c,i)=>c.classList.toggle("on",POWER_ZONES[i]===zone));
+  for(const [i,c] of [...$("hudZones").children].entries()){
+    const z=POWER_ZONES[i],active=z===zone;
+    c.classList.toggle("on",active);
+    if(active){
+      const high=Number.isFinite(z.max)?z.max:2;
+      const pct=Math.min(100,Math.max(0,100*(state.lastPower/state.ftp-z.min)/(high-z.min)));
+      c.style.setProperty("--within",pct+"%");
+      $("hudZones").ariaLabel=z.name+" · "+Math.round(state.lastPower)+" W · "+Math.round(pct)+"% skali strefy";
+    }
+  }
+  if(!zone)$("hudZones").ariaLabel="Strefy mocy · brak danych lub FTP";
 }
 function updateHudTop(){
   const left=Math.max(0,state.totalM-state.positionM),ridden=state.positionM-state.startM,time=getElapsed();

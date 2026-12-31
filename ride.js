@@ -16,12 +16,35 @@ function findClimbs(){
   }
   push(lo,hi);return out;
 }
+// Oddzielamy dystans i czas okrążenia od sum dla całego treningu.
+function rideLaps(ride){
+  const laps=[];let lap,previous=0;
+  for(const [i,s] of (ride.rec||[]).entries()){
+    const offset=s.lap||0,t=s.t??i+1;
+    if(!lap||offset!==lap.offset){
+      lap={offset,startM:offset?0:ride.startM||0,base:offset?previous:0,rec:[]};laps.push(lap);
+    }
+    previous=t;
+    if(s.lat===null&&ride.free)continue;
+    lap.rec.push({dist:s.dist-offset,t:t-lap.base});
+  }
+  return laps;
+}
+let ghostRequest=0;
 async function loadGhost(){
-  const pts=state.points,key=routeKey(pts),total=state.totalM;ghost=null;ghostMarker?.remove();ghostMarker=null;
+  const request=++ghostRequest,pts=state.points,key=routeKey(pts),total=state.totalM;ghost=null;ghostMarker?.remove();ghostMarker=null;
   try{
     const all=await rideTx("readonly",s=>s.getAll());
-    if(pts!==state.points)return;
-    ghost=all.filter(r=>!r.startM&&r.id!==state.rec[0]?.ts&&r.dist>=total*.98&&routeKey(r.points)===key).sort((a,b)=>(a.routeTime??a.elapsed)-(b.routeTime??b.elapsed))[0]||null;
+    if(request!==ghostRequest||pts!==state.points||state.free||state.roam)return;
+    const rides=all.filter(r=>r.id!==state.rec[0]?.ts&&r.points?.length&&routeKey(r.points)===key);
+    if(state.extraM)rides.push({rec:state.rec,startM:0,current:true});
+    for(const ride of rides)for(const lap of rideLaps(ride)){
+      if(lap.startM||ride.current&&lap.offset>=state.extraM)continue;
+      const end=lap.rec.findIndex(s=>s.dist>=total-.1);
+      if(end<0||lap.rec[end].t<=0)continue;
+      const elapsed=lap.rec[end].t;
+      if(!ghost||elapsed<ghost.elapsed)ghost={rec:lap.rec.slice(0,end+1),elapsed};
+    }
     updateHud();
   }catch(e){console.warn("Duch niedostępny",e);}
 }
@@ -47,12 +70,15 @@ function updateHud(){
   const pos=state.positionM,t=getElapsed(),info=$("hudGhost");
   $("hudTime").textContent=formatTime(t);
   if(state.roam){info.textContent="Swobodna jazda";info.style.color="#8de3c0";}
-  else if(!ghost||state.startM||state.extraM||state.free){info.textContent=state.extraM||state.free?"Duch: meta osiągnięta":state.startM?"Duch: tylko od początku trasy":"Duch: brak pełnego przejazdu";ghostMarker?.remove();ghostMarker=null;info.style.color="#c2d0db";}
+  else if(!ghost||state.startM||state.free){info.textContent=state.free?"Duch: meta osiągnięta":state.startM?"Duch: tylko od początku trasy":"Duch: brak pełnego przejazdu";ghostMarker?.remove();ghostMarker=null;info.style.color="#c2d0db";}
   else{
-    const lead=pos>1?Math.round(ghostTimeAt(pos)-t):0;
+    const lapTime=Math.max(0,t-(state.extraM?state.lapStarted||0:0));
+    const lead=Math.round(ghostTimeAt(pos)-lapTime);
     info.textContent=lead>=0?`▲ ${lead} s przed duchem`:`▼ ${-lead} s za duchem`;info.style.color=lead>=0?"#56d39b":"#ff6b78";
-    let i=ghost.rec.findIndex((s,k)=>ghostT(s,k)>t);if(i<0)i=ghost.rec.length;
-    const distance=Math.min(state.totalM,i?ghost.rec[i-1].dist:0),p=pointAt(distance);
+    let i=ghost.rec.findIndex((s,k)=>ghostT(s,k)>lapTime);if(i<0)i=ghost.rec.length;
+    const a=i?ghost.rec[i-1]:{dist:0,t:0},b=ghost.rec[i]||a;
+    const f=Math.min(1,Math.max(0,(lapTime-(a.t??i))/(((b.t??i+1)-(a.t??i))||1)));
+    const distance=Math.min(state.totalM,a.dist+(b.dist-a.dist)*f),p=pointAt(distance);
     if(p&&state.map){
       if(!ghostMarker){
         const el=document.createElement("div");el.className="ghostBike";

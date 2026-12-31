@@ -111,6 +111,7 @@ function initMap(){
   const map=state.map=createMap("map",{points:state.points,center:coordsOf(pointAt(state.positionM)),zoom:16,pitch:perspective?RIDE_PITCH:0});
   $("perspectiveBtn").hidden=!map;rideLayerBtn.hidden=!map||!allowRaster(map);
   if(!map)return;
+  if(state.simulating&&!state.roam)map.on("click",pickSimPoint);
   state.positionMarker=new maplibregl.Marker({element:bikeElement(),anchor:"center",
     pitchAlignment:"viewport",rotationAlignment:"viewport",subpixelPositioning:true})
     .setLngLat(coordsOf(pointAt(state.positionM))).addTo(map);

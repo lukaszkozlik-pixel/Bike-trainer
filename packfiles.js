@@ -6,8 +6,8 @@
   box.innerHTML=`<summary>Pliki mapy i wysokości</summary>
     <p>Wybierz zapisany GPX. Mapę (.etmap) i opcjonalne wysokości (.etdem) możesz przenieść z innej instalacji ELITE TRAIN. Pliki zawierają współrzędne trasy.</p>
     <select aria-label="Zapisana trasa GPX" id="fileRoute"></select>
-    <div><button id="saveMap" class="secondary">Zapisz mapę</button><button id="saveDem" class="secondary">Zapisz wysokości</button>
-    <button id="readMap" class="secondary">Wczytaj mapę</button><button id="readDem" class="secondary">Wczytaj wysokości</button></div>
+    <div><button disabled id="saveMap" class="secondary">Zapisz mapę</button><button disabled id="saveDem" class="secondary">Zapisz wysokości</button>
+    <button disabled id="readMap" class="secondary">Wczytaj mapę</button><button disabled id="readDem" class="secondary">Wczytaj wysokości</button></div>
     <input type="file" id="mapFile" accept=".etmap" hidden><input type="file" id="demFile" accept=".etdem" hidden>
     <p role="status" id="fileStatus"></p>`;
   terrainCard.append(box);

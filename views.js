@@ -156,7 +156,7 @@ function updateDashboard(force=false){
   $("liveSurface").textContent=onRoad&&drive.enabled?surfaceCaption(d):"";
   if(mode==="classic")return;
   const time=getElapsed(),dist=Math.max(0,state.extraM+d-state.startM),num=v=>Number.isFinite(v)?v.toFixed(1).replace(".",","):"—";
-  const data={watts:state.lastPower,heart:state.hrDevice?.gatt?.connected?state.hrBpm:null,cad:state.lastCadence==null?null:Math.round(state.lastCadence),time:formatTime(time),
+  const data={watts:state.lastPower,heart:state.simulating||state.hrDevice?.gatt?.connected?state.hrBpm:null,cad:state.lastCadence==null?null:Math.round(state.lastCadence),time:formatTime(time),
     speed:num(state.lastSpeed),dist:num(dist/1000),grade:onRoad?num(gradeAt(d)):"—",height:onRoad&&hasElevations()?Math.round(elevationAt(d)):"—",
     left:onRoad&&!state.roam?num((state.totalM-d)/1000):"—",avg:time?num(dist*3.6/time):"—",zone:currentPowerZone(state.lastPower)?.name,target:state.trainer?.mode==="power"||state.trainer?.steps?state.trainer.value:null};
   for(const tile of $("metricGrid").children){

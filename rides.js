@@ -9,11 +9,11 @@ const ridesDB=new Promise((ok,no)=>{const q=indexedDB.open(DEMO?"elite-train-dem
 async function rideTx(mode,fn){const db=await ridesDB;return new Promise((ok,no)=>{const t=db.transaction("rides",mode),q=fn(t.objectStore("rides"));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>no(t.error);});}
 let viewing=null,saveWarned=false;
 async function saveRide(finished=false){
-  if(viewing||!state.rec.length)return;
+  if(state.simulating||viewing||!state.rec.length)return;
   // Zrób migawkę przed pierwszym await. W międzyczasie może nastąpić reset trasy.
   const rec=state.rec.slice(),id=rec[0].ts;
   const ride={id,difficulty:+$("difficulty").value,packId:routePacks.get(state.points)?.id,roam:roadSnapshot(),trainer:state.trainer,name:state.routeName,title:state.title,ftp:state.ftp,elapsed:getElapsed(),
-    startM:state.startM||0,extraM:state.extraM||0,free:!!state.free,routeTime:state.routeTime,
+    lapStarted:state.lapStarted||0,startM:state.startM||0,extraM:state.extraM||0,free:!!state.free,routeTime:state.routeTime,
     finished:finished||state.done===id,dist:rec.at(-1).dist,rec,points:state.points};
   try{
     // Odczyt i zapis w jednej transakcji, żeby autozapis nie cofnął zakończenia jazdy.
@@ -84,7 +84,7 @@ const mStart=item("▶ Start / wznów","primary",()=>$("startBtn").click());
 const mPause=item("⏸ Pauza","secondary",()=>$("pauseBtn").click());
 const mFinish=item("⏹ Zakończ trening","secondary",()=>$("finishBtn").click());
 item("⚙️ Ustawienia","secondary",()=>settingsDlg.showModal());
-item("⏏ Menu główne (pauza)","secondary",()=>goHome());
+const homeAction=item("⏏ Menu główne (pauza)","secondary",()=>goHome());
 menuBtn.onclick=()=>{menuDlg.classList.remove("musicOnly");menuDlg.querySelector("h2").textContent="Menu";mStart.textContent=state.waiting?"▶ Zacznij teraz":"▶ Start / wznów";mStart.disabled=$("startBtn").disabled;mPause.disabled=$("pauseBtn").disabled;mFinish.disabled=$("finishBtn").disabled;menuDlg.showModal();menuDlg.scrollTop=0;};
 
 // Start włącza pełny ekran (tylko gdy jazda faktycznie ruszyła).

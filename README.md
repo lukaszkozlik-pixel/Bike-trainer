@@ -1,4 +1,33 @@
-# ELITE TRAIN 2.4.0
+# ELITE TRAIN 2.6.0
+
+## Symulacja jazdy
+
+Rozpakuj cały katalog. W Firefoksie otwórz lokalny plik `index.html` albo użyj zainstalowanej aplikacji. Włącz **Ustawienia → Jazda na trasie → Symulacja jazdy**. Na ekranie głównym i przy starcie zobaczysz informację o symulacji. Wybierz trasę GPX lub swobodną jazdę i naciśnij **JEDŹ**. Rower ruszy od razu. Swobodna jazda nadal wymaga internetu.
+
+- Zwykły ekran jazdy pokazuje przykładową moc, tętno i kadencję. Cykl powtarza się co 5 minut. Moc przechodzi przez siedem stref względem ustawionego FTP. Jeśli nie podano FTP, aplikacja na czas podglądu przyjmuje 200 W. Przy wyłączonym modelu prędkość w symulacji wynosi 25 km/h.
+- Naciśnij **SIM**, aby wstrzymać lub wznowić podgląd. Na trasie GPX możesz przesuwać rower o 50 m w obie strony i suwakiem. Przycisk **Cała trasa** ułatwia wybranie dalszego fragmentu. Dotknij śladu na mapie, aby przeskoczyć do wybranego miejsca. Zmiana pozycji nie przewija zegara parametrów.
+- **Wróć do trasy** przywraca podgląd z poprzednim punktem startowym i kierunkiem. Opcja zakończenia w menu treningu pokazuje przykładowe podsumowanie bez eksportu. Symulacja nie zapisuje wyników ani pliku GPX z jazdy swobodnej i nie steruje trenażerem.
+- Przed właściwym treningiem wyłącz symulację w ustawieniach. Zmiana obowiązuje od kolejnego startu. ERG i wznowienie prawdziwego treningu działają niezależnie od przełącznika.
+
+## Jak dopasować prędkość
+
+W ustawieniach otwórz „Jazda na trasie” i włącz „Prędkość z mocy i nachylenia”. Wybierz typ i masę roweru, sprawdź też masę ciała w ustawieniach treningu. Rozwiń „Zaawansowane · opór powietrza”. Wpisz wzrost, ustaw pozycję i zacznij od 100%. Jeśli nadal jedziesz za szybko, zwiększaj opór co 5 punktów procentowych. Porównuj dłuższe odcinki asfaltu przy podobnej mocy i nachyleniu. Suwak zmienia współczynnik oporu, więc wzrost o 10% nie oznacza spadku prędkości o 10%.
+
+Podgląd pokazuje prędkość ustaloną dla 150 W na płaskim i zjazdu −5% bez pedałowania. Na szosie przy masie 75 kg + 9 kg i wzroście 178 cm w pozycji zwykłej wychodzi około 28,3 i 44,7 km/h. Model szacuje aerodynamikę na podstawie sylwetki i roweru. Pozycja „Jak w 2.4.0” z suwakiem 100% przywraca dawny współczynnik dla wybranego roweru.
+
+W jeździe GPX i swobodnej aplikacja przelicza moc na ruch, uwzględniając rozpęd, nachylenie, masę, toczenie i opór powietrza rosnący z kwadratem prędkości. Wiatr jest zerowy. Regulacja wpływa na prędkość wirtualną i zapisany dystans. Osobno aplikacja wysyła trenażerowi nachylenie skorygowane o trudność trasy. W ERG, bez danych o mocy lub przy wyłączonej dynamice obowiązuje prędkość z trenażera.
+
+## Pozostałe zmiany
+
+- Po ponownym starcie trasy duch może korzystać także z właśnie ukończonego okrążenia. Łączny czas treningu biegnie dalej.
+- Korony podjazdów pokazują trzy pierwsze miejsca. Pierwszy wynik otrzymuje złoto.
+- Filtr GPX koryguje krótkie skoki wysokości i nagłe dołki. Plik źródłowy pozostaje bez zmian.
+- Dotknij pauzy nad mapą, żeby wznowić jazdę. Pod mocą siedem pól pokazuje strefy, a znacznik położenie w strefie względem FTP. Skala otwartej strefy Z7 kończy się graficznie na 200% FTP.
+- Na mapie podsumowania i w eksportowanym obrazie zostają kolory mocy. Nachylenie wciąż widać podczas jazdy.
+- Swobodna jazda grupuje bliskie skrzyżowania do 55 m wzdłuż drogi. Dodatkowy dystans przy nazwie ulicy wskazuje, jak daleko za pierwszym skrzyżowaniem wypada kolejny skręt.
+- W ustawieniach rozwiń „Kafelki menu głównego”. Ustawienia i powrót do trwającej sesji są zawsze dostępne.
+
+Test zmian w środowisku z Playwright i Firefoksem uruchamia polecenie `python3 tests/ride_options.py`.
 
 ## Trening siłowy
 
@@ -54,22 +83,9 @@ Dotknij miniatury w podglądzie, aby otworzyć mapę na całym ekranie. Przesuwa
 
 Przy włączonym terenie 3D wysokości są pobierane z Amazon S3 dla widocznych kafli. Serwer otrzymuje ich numery. Aplikacja korzysta najpierw z zapisanych wysokości, jeśli są dostępne. W trybie **Tylko lokalnie** i bez połączenia z internetem rzeźba terenu wymaga pakietu z wysokościami. Przy niedostępności serwera nadal możesz jechać według profilu GPX.
 
-Przycisk **Symulacja** jest domyślnie ukryty. Włącz go w **Ustawienia → Jazda na trasie → Pokaż przycisk „Symulacja”**.
-
 ## Droga tam i z powrotem
 
-Na wspólnym odcinku pas nachylenia pokazuje kolor dla bieżącego kierunku jazdy. Po nawrocie zmienia się na kolor drogi powrotnej. Zmiana punktu startowego w podglądzie oraz przewijanie symulacji w obie strony również aktualizują kolory. Statyczny podgląd całej trasy w podsumowaniu i pliku PNG pokazuje pierwszy przejazd.
-
-## Symulacja trasy
-
-Rozpakuj cały katalog. W Firefoksie otwórz lokalny plik `index.html` albo użyj zainstalowanej aplikacji. W menu **Rower** wybierz zapisaną trasę lub dodaj GPX, np. dołączony `Demo.gpx`. Wskaż kierunek, punkt startu i wybierz **Symulacja** pod **JEDŹ**.
-
-- Rower rusza automatycznie. Wirtualny kolarz korzysta z przykładowej mocy 180 W i na szybszych zjazdach przestaje pedałować. Przy wyłączonym modelu prędkość jest stała i wynosi 25 km/h. Możesz zatrzymać odtwarzanie i wznowić je w dowolnym miejscu.
-- U góry widać pozycję, nachylenie, wysokość i dystans do mety. Biała kreska na profilu pokazuje położenie roweru. W poziomie profil i sterowanie są po prawej.
-- Użyj **−50 m**, **+50 m** lub suwaka. Dotknij śladu, aby przejść do konkretnego miejsca. **Cała trasa** ułatwia wybranie dalszego fragmentu. **Do roweru** przywraca śledzenie.
-- Na mecie odtwarzanie zatrzymuje się. **Od początku** uruchamia powtórkę od kilometra zero. **Wróć** lub Esc zamyka symulację i przywraca podgląd z poprzednim punktem startowym.
-- Symulacja nie wymaga Bluetooth, nie steruje oporem i nie rejestruje treningu. Działa też bez sieci na GPX z wysokościami. Tło offline wymaga przygotowania pakietu trasy.
-
+Na wspólnym odcinku pas nachylenia pokazuje kolor dla bieżącego kierunku jazdy. Po nawrocie zmienia się na kolor drogi powrotnej. Zmiana punktu startowego w podglądzie oraz przewijanie symulacji w obie strony również aktualizują kolory.
 
 ## Czytanie trasy
 
@@ -225,6 +241,7 @@ Skrypt tworzy `maplibre/local.js` z dostarczonych modułów MapLibre GL JS 6.23.
     python3 -m playwright install chromium firefox
     python3 tests/return.py
     python3 tests/simulation.py
+    python3 tests/sim_roads.py
     python3 tests/firefox.py
     python3 tests/smoke.py
     python3 tests/online.py

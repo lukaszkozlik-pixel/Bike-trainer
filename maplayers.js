@@ -38,11 +38,11 @@ function applyBaseLayer(map){
 }
 const coordsOf=p=>[p.lon,p.lat];
 const lineFeature=(coordinates,properties={})=>({type:"Feature",properties,geometry:{type:"LineString",coordinates}});
-function routeData(points,rec){
+function routeData(points,rec,bands=true){
   const features=[];
   if(points.length>1){
     features.push(lineFeature(points.map(coordsOf),{kind:"route"}));
-    for(const segment of gradeBands(points))features.push(segment);
+    if(bands)for(const segment of gradeBands(points))features.push(segment);
   }
   // Jeden obiekt na ciągły fragment w tej samej strefie, z przerwami między okrążeniami.
   let segment=null;
@@ -60,7 +60,7 @@ function routeData(points,rec){
 function createMap(container,{points=[],rec=[],center=[18.77,49.92],zoom=11,pitch=0,interactive=true}={}){
   const el=$(container);
   el.textContent="";
-  const ride=container==="map"||container==="simMap";
+  const ride=container==="map";
   const relief=ride||container==="largeMap";
   const savedPack=routePacks.get(points),pack=wantsLocal(savedPack)?savedPack:null;
   const roadMode=container==="genMap"||container==="map"&&!!state.roam;
@@ -75,10 +75,10 @@ function createMap(container,{points=[],rec=[],center=[18.77,49.92],zoom=11,pitc
   if(!pack&&savedPack?.terrain)packId=addHeights(savedPack,sources,layers,relief);
   const route=ride?"#118457":container==="previewMap"?"#e5484d":"#44556b";
   if(points.length){
-    sources.route={type:"geojson",data:routeData(points,rec)};
+    sources.route={type:"geojson",data:routeData(points,rec,container!=="summaryMap")};
     const layout={"line-cap":"round","line-join":"round"};
     const band=slopePaint(ride);
-    for(const [id,color,width] of [["grade-base","#182d3a",band.map((v,i)=>i>=4&&i%2===0?v+2:v)],["grade-band",["get","color"],band]]){
+    if(container!=="summaryMap")for(const [id,color,width] of [["grade-base","#182d3a",band.map((v,i)=>i>=4&&i%2===0?v+2:v)],["grade-band",["get","color"],band]]){
       layers.push({id,type:"line",source:"route",layout:{"line-join":"round","line-cap":"butt","line-sort-key":id==="grade-band"?["-",0,["get","pass"]]:0,visibility:mapOptions.bands?"visible":"none"},
         filter:["==",["get","kind"],"slope"],paint:{"line-color":color,"line-width":width}});
     }

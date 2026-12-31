@@ -64,7 +64,7 @@ $("genGo").onclick=async()=>{
       $("headingBox").hidden=false;$("genGo").textContent="JEDŹ ▶";status.textContent="Wybierz kierunek jazdy.";
       $("genGo").scrollIntoView({block:"nearest"});return;
     }
-    if(!state.controlGranted||!state.controlMode){status.textContent="Połącz trenażer z obsługą nachylenia.";settingsDlg.showModal();return;}
+    if(!$("showSim").checked&&(!state.controlGranted||!state.controlMode)){status.textContent="Połącz trenażer z obsługą nachylenia.";settingsDlg.showModal();return;}
     if(!await mayLeave()||req.signal.aborted)return;
     status.textContent="Pobieram profil wysokości…";
     const {graph,point,options}=roadSetup,cache=new Map();
@@ -72,7 +72,7 @@ $("genGo").onclick=async()=>{
     if(req.signal.aborted||!navigator.onLine)return;
     const name="Swobodna jazda "+new Date().toLocaleString("pl-PL",{dateStyle:"short",timeStyle:"short"});
     selectRoute({name,points:leg.points,elevationSource:"Open-Meteo",roam:roamSession(leg.junctions,graph,cache)});
-    $("savedRoutes").value="";genDlg.close();goRide();waitForPedals();updateLive();
+    $("savedRoutes").value="";genDlg.close();if($("showSim").checked)simulateRoute(0);else{goRide();waitForPedals();updateLive();}
   }catch(e){if(!req.signal.aborted)status.textContent=e.message;}
   finally{if(!req.signal.aborted)$("genGo").disabled=false;}
 };
@@ -104,7 +104,7 @@ async function growRoad(s,junction=null,edge=null){
   const index=junction?.index??state.points.length-1,anchor=state.points[index];
   if(junction){
     s.turn?.abort();
-    junction.chosen=edge.id;
+    junction.chosen=edge.id;junction.choiceKey=exitKey(edge);
     s.junctions=s.junctions.filter(j=>j.index<=index);
     state.points=state.points.slice(0,index+1);buildDistances();
     turns.current=undefined;drawMap();roadTick();
@@ -115,7 +115,7 @@ async function growRoad(s,junction=null,edge=null){
       graph=await getRoads(anchor,job.signal);
     if(job.signal.aborted)return;
     const last=s.junctions.find(j=>j.index===index);
-    const selected=edge||last?.options.find(e=>e.id===last.chosen);
+    const selected=edge||last?.options.find(e=>last.choiceKey?exitKey(e)===last.choiceKey:e.id===last.chosen);
     const leg=await roadHeights(roadLeg(graph,anchor,selected),s.cache);
     if(job.signal.aborted||s!==state.roam||viewing)return;
     s.graph=graph;
@@ -137,24 +137,29 @@ function roadTick(){
   if(state.running&&left<=0){s.waiting=true;pauseRoute();saveRide();}
   const offline=!navigator.onLine;
   const problem=offline?"Brak internetu · jazda wstrzymana":s.error&&left<110?s.error+" Wznów w menu.":left<=0?(s.job?"Pobieram dalszą drogę…":"Wznów w menu, aby pobrać dalszą drogę."):!state.running&&s.waiting?"Droga gotowa · wznów jazdę w menu":"";
-  const visible=distance<=100&&!offline;
+  const visible=distance<=Math.min(220,Math.max(j?.grouped?145:100,(state.lastSpeed||0)*10/3.6))&&!offline;
   turns.hidden=!visible&&!problem;
   if(turns.hidden){turns.current=undefined;return;}
-  $("roadMessage").textContent=problem||(j.back?"Ślepa uliczka · zawracamy za ":"Skrzyżowanie za ")+Math.ceil(distance)+" m";
+  $("roadMessage").textContent=problem||(j.back?"Ślepa uliczka · zawracamy za ":j.grouped?"Bliskie skrzyżowania za ":"Skrzyżowanie za ")+Math.ceil(distance)+" m";
   const key=visible&&!j.back?j:null;
   if(turns.current===key)return;
   turns.current=key;$("roadChoices").replaceChildren();
   if(!key)return;
+  $("roadChoices").classList.toggle("many",j.options.length>4);
   for(const e of j.options){
     const b=document.createElement("button"),label=document.createElement("span"),sub=document.createElement("small");
-    const straight=Math.abs(e.turn)<28;
-    label.innerHTML=svgIcon(straight?"M12 21V3M5 10l7-7 7 7":e.turn<0?"M19 21v-7q0-5-5-5H4m6-6L4 9l6 6":"M5 21v-7q0-5 5-5h10M14 3l6 6-6 6");
-    label.append(straight?"Prosto":e.turn<0?"W lewo":"W prawo");
-    sub.textContent=e.name||compass(e.angle);b.append(label,sub);
-    b.setAttribute("aria-pressed",String(e.id===j.chosen));
+    const angle=e.exitTurn??e.turn,straight=Math.abs(angle)<28;
+    label.innerHTML=svgIcon(straight?"M12 21V3M5 10l7-7 7 7":angle<0?"M19 21v-7q0-5-5-5H4m6-6L4 9l6 6":"M5 21v-7q0-5 5-5h10M14 3l6 6-6 6");
+    label.append(straight?"Prosto":angle<0?"W lewo":"W prawo");
+    const via=e.via?.some(a=>Math.abs(a)>=28)?e.via.map(a=>Math.abs(a)<28?"↑":a<0?"↰":"↱").join(" ")+" ":"";
+    if(via)label.prepend(via);
+    sub.textContent=(e.exitName||e.name||compass(e.angle))+(e.after?" · +"+e.after+" m":"");
+    b.append(label,sub);b.title=sub.textContent;
+    const selected=j.choiceKey?exitKey(e)===j.choiceKey:e.id===j.chosen;
+    b.setAttribute("aria-pressed",String(selected));
     b.onclick=()=>{
       if(s!==state.roam||state.positionM>state.distances[j.index]||!navigator.onLine||j!==s.junctions[0])return;
-      if(j.chosen!==e.id||s.error)growRoad(s,j,e);
+      if(!selected||s.error)growRoad(s,j,e);
     };
     $("roadChoices").append(b);
   }

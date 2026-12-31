@@ -164,7 +164,7 @@ function offlinePanel(id,original,redraw){
     use.checked=wantsLocal(pack);
     btn.disabled=!busy&&(!id||!navigator.onLine);
     width.disabled=terrain.disabled=busy;
-    $("simBtn").disabled=$("goBtn").disabled=$("delRoute").disabled=busy;
+    $("goBtn").disabled=$("delRoute").disabled=busy;
     const text=pack?"✓ Offline · "+packSize(pack.bytes)+" · ±"+pack.width+" m"+(pack.terrain?" · teren 3D":""):"";
     status.textContent=[text,msg||(!id?"Brak lokalnego zapisu GPX.":!navigator.onLine?"Pobieranie wymaga internetu.":"")].filter(Boolean).join(" · ");
   }

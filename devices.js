@@ -6,7 +6,7 @@ function rememberDevice(kind,device){
 }
 let hrBattery=null,reconnecting=false;
 async function reconnectDevices(){
-  if(DEMO||reconnecting||!navigator.bluetooth?.getDevices)return;
+  if(state.simulating||DEMO||reconnecting||!navigator.bluetooth?.getDevices)return;
   reconnecting=true;
   try{
     const known=await navigator.bluetooth.getDevices(),saved=savedDevices();
