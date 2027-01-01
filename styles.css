@@ -2239,3 +2239,33 @@ body.ride-mode #rideStage[data-layout]:not([data-layout=classic]) #dashboard{bac
 #shortDiscard{background:var(--md-c-high);color:var(--md-on)}
 #shortBack{background:transparent;color:var(--md-primary)}
 @media(max-height:400px){#shortWorkout{padding:14px 20px}#shortWorkout button{min-height:40px;margin-top:5px}#shortWorkout p{margin:5px 0 8px}}
+
+/* Kamery i potwierdzenia */
+dialog.rideChoice{box-sizing:border-box;width:min(92vw,400px);max-height:92dvh;overflow:auto;background:var(--md-surface);color:var(--md-on);padding:22px;border:none;border-radius:26px;box-shadow:0 12px 45px #0005;margin:auto}
+dialog.rideChoice::backdrop{background:#050a14a6}
+dialog.rideChoice h2{color:var(--md-on);font-size:22px;margin:0}
+dialog.rideChoice p{margin:8px 0 18px;font-size:16px;line-height:1.45;color:var(--md-on-var);overflow-wrap:anywhere}
+.choiceRow,.cameraGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+dialog.rideChoice button{margin:0;width:100%;min-height:46px;font-size:15px;padding:8px;line-height:1.2;white-space:normal}
+dialog.rideChoice button.destructive{background:#ad2838;color:#fff}
+#cameraPicker>button{margin-top:12px}
+#cameraPicker .cameraGrid button:last-child{grid-column:1/-1}
+#rideCameraBtn{display:grid;place-items:center;width:40px;height:40px;background:var(--md-surface);color:var(--md-on);border-radius:10px}
+#rideCameraBtn:active{background:var(--md-sec-c)}
+.ghostBike b{top:auto;bottom:calc(100% - 1px)}
+@media(max-height:460px){
+ dialog.rideChoice{padding:14px 18px}
+ #cameraPicker{width:min(94vw,610px)}
+ #cameraPicker .cameraGrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #cameraPicker .cameraGrid button:last-child{grid-column:span 2}
+ dialog.rideChoice p{margin:5px 0 10px}
+}
+
+#graphicsGroup label{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:12px 0}
+#graphicsGroup select{flex:1 1 124px;max-width:100%;margin:0;min-height:44px}
+#graphicsGroup button{width:100%}
+#home #updateBanner:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;max-width:560px;margin:6px auto 12px;border-radius:20px;padding:12px 14px;background:var(--md-primary-c);color:var(--md-on)}
+.updateActions{display:flex;gap:8px;flex-wrap:wrap}
+.updateActions button{flex:1 1 auto;padding:10px 14px;font-size:15px;min-height:42px;margin:0}
+#updateGroup b{color:var(--md-primary)}
+#updateGroup p{line-height:1.55}

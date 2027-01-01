@@ -21,9 +21,9 @@ with sync_playwright() as pw:
         g.reload();g.click('#home .musicLink');g.click('#modeRadio');g.click('#radioPanel summary')
         return g.locator('#stationList option').all_text_contents()
     assert radio()==['Radio 357','Test']
-    g.click('#stationDelete')
+    g.click('#stationDelete');g.click('#choiceOK')
     assert radio()==['Test']
-    g.click('#stationDelete')
+    g.click('#stationDelete');g.click('#choiceOK')
     assert not radio() and g.is_disabled('#tune')
     g.fill('#stationName','357');g.fill('#stationUrl','https://stream.radio357.pl');g.click('#stationAdd')
     assert radio()==['357']

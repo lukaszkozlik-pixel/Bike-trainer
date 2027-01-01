@@ -90,8 +90,8 @@ function gymControls(){
   };
   $("gymNew").onclick=()=>gymEditor(null,reload);
   $("gymEdit").onclick=()=>gymEditor(gymLibrary().find(x=>x.id===sel.value),reload);
-  $("gymDelete").onclick=()=>{
-    if(!confirm("Usunąć zestaw? Zapisane treningi zostaną w historii."))return;
+  $("gymDelete").onclick=async()=>{
+    if(!await confirmAction("Usunąć zestaw? Zapisane treningi zostaną w historii.","Usuń"))return;
     preferences.setItem(gymStorage,JSON.stringify(gymLibrary().filter(x=>x.id!==sel.value)));reload("");
   };
   reload("");

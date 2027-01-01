@@ -150,7 +150,7 @@ $("fitInput").onchange=async e=>{
   }catch(err){selectPlan(null);$("planNotice").textContent=err.message;}
 };
 $("deletePlan").onclick=async()=>{
-  if(!selectedPlan||!confirm("Usunąć plan „"+selectedPlan.name+"”? Historia treningów zostanie."))return;
+  if(!selectedPlan||!await confirmAction("Usunąć plan „"+selectedPlan.name+"”? Historia treningów zostanie.","Usuń"))return;
   try{await planTx("readwrite",s=>s.delete(selectedPlan.id));await loadPlans();$("planNotice").textContent="Usunięto plan.";}
   catch(e){storageFailure();}
 };
@@ -217,8 +217,11 @@ function openEditor(p,copy=false){
 $("newPlan").onclick=()=>openEditor();
 $("editPlan").onclick=()=>openEditor(selectedPlan);
 $("copyPlan").onclick=()=>openEditor(selectedPlan,true);
-editor.querySelector("header button").onclick=()=>editor.requestClose?editor.requestClose():(!dirty||confirm("Odrzucić zmiany?"))&&editor.close();
-editor.oncancel=e=>{if(dirty&&!confirm("Odrzucić zmiany?"))e.preventDefault();};
+async function closePlanEditor(){
+  if(!dirty||await confirmAction("Odrzucić zmiany?","Odrzuć"))editor.close();
+}
+editor.querySelector("header button").onclick=closePlanEditor;
+editor.oncancel=e=>{e.preventDefault();closePlanEditor();};
 editor.oninput=()=>{dirty=true;previewDraft();};
 $("draftRows").onclick=e=>{
   const op=e.target.dataset.act;if(!op)return;

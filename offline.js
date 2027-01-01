@@ -77,14 +77,21 @@ function vectorFeature(w){
   }
   if(t.waterway&&!closed)return lineFeature(coords,{type:"stream"});
   if(!closed)return;
+  if(t.building&&t.building!=="no"){
+    const height=Math.min(300,Math.max(2,parseFloat(t.height)||3*parseFloat(t["building:levels"])||7));
+    return {type:"Feature",properties:{type:"building",height,...buildingStyle(t)},geometry:{type:"Polygon",coordinates:[coords]}};
+  }
+  const trees=t.natural==="wood"||t.landuse==="forest"||t.leisure==="park";
   const type=t.natural==="water"||t.waterway||t.landuse==="reservoir"?"water":t.landuse==="residential"?"town":"green";
-  return {type:"Feature",properties:{type},geometry:{type:"Polygon",coordinates:[coords]}};
+  return {type:"Feature",properties:{type,trees:trees||undefined},geometry:{type:"Polygon",coordinates:[coords]}};
 }
 async function packRoads(part,width,signal){
   const area="(around:"+(width+100)+","+part.map(p=>p.lat.toFixed(5)+","+p.lon.toFixed(5)).join(",")+")";
   const filters=['["highway"~"^(motorway|trunk|primary|secondary|tertiary|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link|unclassified|residential|living_street|road|cycleway|track|service|path)$"]',
     '["landuse"~"^(forest|residential|reservoir|meadow)$"]','["natural"~"^(water|wood|grassland)$"]','["waterway"~"^(river|canal|stream|riverbank)$"]','["leisure"="park"]'];
-  const query="[out:json][timeout:50];("+filters.map(f=>"way"+f+area+";").join("")+");out geom;";
+  const buildings='way["building"]'+area.replace("around:"+(width+100)+",","around:"+Math.min(180,width)+",")+";";
+  const forest=forestQuery(area,part.filter((_,i)=>i%8===0||i===part.length-1));
+  const query="[out:json][timeout:50];"+forest.prefix+"("+buildings+forest.extra+filters.map(f=>"way"+f+area+";").join("")+");out geom;";
   const res=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",body:new URLSearchParams({data:query}),signal:AbortSignal.any([signal,AbortSignal.timeout(60000)])});
   if(!res.ok)throw Error("Serwer mapy zwrócił HTTP "+res.status+". Spróbuj później lub wybierz węższy pas.");
   const json=await res.json();
@@ -101,10 +108,14 @@ async function preparePack(id,points,width,terrain,controller,progress){
     const ways=await packRoads(part,width,signal);
     signal.throwIfAborted();
     for(const w of ways){
-      if(seen.has(w.id))continue;
-      const feature=vectorFeature(w);
-      if(!feature)continue;
-      seen.add(w.id);features.push(feature);vertices+=w.geometry.length;
+      const key=(w.type||"way")+":"+w.id;
+      if(seen.has(key))continue;
+      seen.add(key);
+      for(const f of mapFeatures(w)){
+        features.push(f);
+        const coords=f.geometry.coordinates;
+        vertices+=f.geometry.type==="Polygon"?coords.reduce((n,r)=>n+r.length,0):coords.length;
+      }
       if(vertices>950000)throw Error("Za dużo obiektów na mapie. Wybierz węższy pas lub krótszy ślad.");
     }
     done++;
@@ -205,7 +216,7 @@ function offlinePanel(id,original,redraw){
     }finally{if(packJob===task){packJob=null;paint(msg);}}
   };
   del.onclick=async()=>{
-    if(!confirm("Usunąć pobraną mapę i teren? Plik GPX pozostanie na liście."))return;
+    if(!await confirmAction("Usunąć pobraną mapę i teren? Plik GPX pozostanie na liście.","Usuń"))return;
     try{
       await packTx("readwrite",s=>s.delete(id));
       pack=null;routePacks.delete(original);routePacks.delete(state.points);

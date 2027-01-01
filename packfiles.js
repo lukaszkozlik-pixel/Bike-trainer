@@ -64,13 +64,18 @@
   }
   function check(ok){if(!ok)throw Error("Nieprawidłowy lub niekompletny plik.");}
   function cleanFeature(f){
-    const {type,rank}=f.properties,area=["green","water","town"].includes(type);
+    const {type,rank}=f.properties,area=["green","water","town","building"].includes(type);
     check(area||type==="stream"||type==="road"&&[1,2,3].includes(rank));
     const a=area?f.geometry.coordinates[0]:f.geometry.coordinates;
     check(Array.isArray(a)&&a.length>=(area?4:2)&&a.every(p=>Array.isArray(p)&&p.length===2&&Number.isFinite(p[0])&&Math.abs(p[0])<=180&&Number.isFinite(p[1])&&Math.abs(p[1])<=90));
     if(!area)return lineFeature(a,type==="road"?{type,rank,bridge:typeof f.properties.bridge==="boolean"?f.properties.bridge:undefined,surface:typeof f.properties.surface==="string"?f.properties.surface.slice(0,60):undefined}:{type});
     check(a[0][0]===a.at(-1)[0]&&a[0][1]===a.at(-1)[1]);
-    return {type:"Feature",properties:{type},geometry:{type:"Polygon",coordinates:[a]}};
+    const rings=f.geometry.coordinates;
+    for(const ring of rings.slice(1)){
+      check(Array.isArray(ring)&&ring.length>=4&&ring.every(p=>Array.isArray(p)&&p.length===2&&Number.isFinite(p[0])&&Number.isFinite(p[1])&&Math.abs(p[0])<=180&&Math.abs(p[1])<=90));
+      check(ring[0][0]===ring.at(-1)[0]&&ring[0][1]===ring.at(-1)[1]);
+    }
+    return {type:"Feature",properties:{type,...(type==="building"?buildingStyle(f.properties):{}),height:type==="building"?Math.max(2,Math.min(300,Number(f.properties.height)||7)):undefined,trees:type==="green"&&f.properties.trees===true||undefined},geometry:{type:"Polygon",coordinates:rings}};
   }
   async function read(file,dem){
     const r=selected(),id=r.id,key=routeKey(r.points);
@@ -102,7 +107,7 @@
       if(old?.terrain&&old.width===h.width&&old.key===key){p.dem=old.dem;p.terrain=true;}
     }
     p.bytes=new Blob([p.geo,...Object.values(p.dem)]).size;
-    if(old&&(!dem||old.terrain)&&!confirm("Zastąpić zapisane dane?"+(old.terrain&&!p.terrain?" Zmiana szerokości usunie też stare wysokości.":"")))return "Anulowano.";
+    if(old&&(!dem||old.terrain)&&!await confirmAction("Zastąpić zapisane dane?"+(old.terrain&&!p.terrain?" Zmiana szerokości usunie też stare wysokości.":""),"Zastąp"))return "Anulowano.";
     check((await dbRequest("readonly",s=>s.get(id)))?.savedAt===r.savedAt);
     await packTx("readwrite",s=>s.put(p));
     return "Zapisano. Otwórz ponownie trasę w menu Rower.";

@@ -1,4 +1,71 @@
-# ELITE TRAIN 2.7.1
+# ELITE TRAIN 3.0.2
+
+## Aktualizacje aplikacji
+
+Połączona z internetem aplikacja sprawdza aktualizacje przy uruchomieniu i po odzyskaniu połączenia. Możesz także użyć **Ustawienia → Aktualizacje aplikacji → Sprawdź aktualizacje**. W menu głównym pojawi się informacja o pobranej wersji.
+
+- **Zobacz** otwiera ustawienia aktualizacji. **Zainstaluj** wymaga potwierdzenia i ponownie uruchamia aplikację.
+- **Później** ukrywa powiadomienie do ponownego otwarcia. Instalacja pozostaje dostępna w ustawieniach. Po zamknięciu wszystkich okien aplikacji przeglądarka może samodzielnie aktywować pobraną wersję.
+- Zakończ trening, również wstrzymany, i poczekaj na zapis mapy. Przy instalacji zamknij dodatkowe okna aplikacji. Aktualizacja nie kasuje lokalnych baz danych, ustawień ani pobranych pakietów.
+
+**Publikowanie wersji.** Umieść zawartość katalogu elite-train na serwerze HTTPS pod dotychczasowym adresem. Dla każdej nowej publikacji zwiększ numer w version.js. Publikuj cały komplet plików razem. Aplikacja pobiera wydania z własnego serwera. Numer w stopce pozwala potwierdzić aktualizację. Przy pierwszym przejściu ze starszej wersji zamknij wszystkie okna i otwórz aplikację ponownie. Przy uruchomieniu index.html bezpośrednio z dysku wymień pliki ręcznie.
+
+## Grafika
+
+**Ustawienia → Wydajność grafiki** pozwalają regulować liczbę drzew (0–360), zasięg otoczenia (150–700 m) i jakość modeli. Wartości domyślne to 240 drzew, 700 m i jakość standardowa. Zasięg jest górnym limitem dla dostępnych obiektów. Drzewa są rysowane do 320 m. Tryb oszczędny upraszcza korony drzew, zmniejsza limit budynków i pomija osobne dachy.
+
+Budynki i drzewa mają pełne krycie, z wyjątkiem przeszkód zasłaniających rower. Duch zachowuje półprzezroczystość. Przy doborze barwy elewacji i dachu pierwszeństwo mają kolory z OpenStreetMap, następnie rozpoznane materiały, rodzaj zabudowy i stała paleta zależna od położenia. Starsze pakiety nadal działają. Ponownie przygotuj mapę offline, aby uwzględnić nowe informacje o budynkach.
+
+## Wersja 3.0.1
+
+## Lasy i korekta profilu GPX
+
+- Aplikacja odczytuje lasy i parki złożone z kilku obrysów OpenStreetMap, łączy fragmenty granic, pomija polany i pyta o obszary, wewnątrz których leży trasa. Drzewa są rozmieszczane poglądowo. Ich liczba jest ograniczona do 240 w okolicy kolarza.
+- W przypadku zapisanej mapy offline użyj ponownie **Przygotuj do jazdy offline**, aby pobrać dodatkowe obrysy. Nowe pakiety zachowują wewnętrzne granice lasów przy eksporcie i imporcie.
+- Przy imporcie i otwieraniu zapisanej trasy aplikacja wykrywa również krótkie, pojedyncze uskoki wysokości między dwoma łagodnymi fragmentami. Przelicza lokalny profil według dystansu. Korekta wpływa na nachylenie, opór oraz wykres. Na istniejącej trasie wystarczy ponownie otworzyć jej szczegóły z listy Rower.
+- Korekta jest szacunkiem na podstawie GPX. Nie zmienia współrzędnych, pliku źródłowego ani zakończonych treningów. Ustawienie wyprzedzenia trenażera nadal działa oddzielnie.
+
+## Poprzednie wydanie
+
+## Poprawki widoku jazdy
+
+Wydanie bazuje na kodzie 3.0.0. Numerację kolejnych poprawek rozpoczynamy od 2.3.1.
+
+- Budynki i drzewa przecinające linię widzenia między kamerą a rowerem stają się półprzezroczyste. Po minięciu przeszkody wraca standardowa widoczność. Aplikacja sprawdza obrysy i wysokości, więc na stromych zboczach wynik jest przybliżony.
+- Obie tylne kamery patrzą na drogę z nieco większej wysokości. Kolorowe pobocza w widoku teksturowanej drogi są szersze.
+- Model roweru i kolarza obraca się zgodnie z kierunkiem najbliższego fragmentu trasy. Przechył do wnętrza zakrętu zależy od prędkości i krzywizny, z ograniczeniem do 28°. Po zatrzymaniu kolarz wraca do pionu. Zmiany graficzne nie wpływają na opór trenażera.
+
+## Baza 3.0.0
+
+## Widok drogi i kamery
+
+- **Z drona** pokazuje większą część okolicy. Podczas śledzenia północ pozostaje u góry, kolarz obraca się zgodnie z przebiegiem trasy. Możesz przesunąć lub obrócić mapę ręcznie. Po powrocie do śledzenia kamera ponownie ustawi północ u góry.
+- Sześć pozostałych kamer w perspektywie startuje bliżej roweru. Najbliższe ujęcie to **Blisko z tyłu**. Przycisk aparatu pod przyciskami + i − pozwala przełączyć kamerę podczas jazdy.
+- Przy zbliżeniu od poziomu 17,5 w perspektywie ślad wygląda jak jezdnia na powierzchni mapy. Rzeźba terenu zależy od danych wysokościowych mapy. Kolory krawędzi i pochylenie kolarza wynikają z profilu trasy. W widoku z drona i w 2D pozostaje zwykły ślad.
+- Tekstury asfaltu, nierównego asfaltu, szutru, bruku i gruntu powstają lokalnie. Gdy automatyczny dobór nawierzchni jest aktywny, aplikacja korzysta z dostępnych oznaczeń OSM. Dla brakujących danych stosuje ręczne ustawienie. Szerokość jezdni i oznakowanie są umowne.
+- **Ustawienia → Mapy i teren → Tekstura jezdni w zbliżeniu** pozwala wrócić do zwykłego śladu. Zmiana wyglądu nie wpływa na opór trenażera. Nie trzeba ponownie pobierać map.
+
+## Wersja 2.9.0
+
+## Kamera podczas jazdy
+
+- Dotknij ikony aparatu pod przyciskami + i − na mapie, aby zmienić ujęcie bez pauzy. Kamera ponownie zacznie śledzić kolarza. Wybrane ujęcie jest zapamiętywane w autozapisie treningu.
+- W **Ustawienia → Mapy i teren → Domyślna kamera jazdy** wybierzesz ujęcie dla nowych tras w perspektywie. Do wyboru są kamera klasyczna, za kolarzem, z boku, z drugiego boku, od przodu, z drona i blisko z tyłu. Jeśli mapa jest w trybie 2D, przycisk aparatu pozwala wrócić do perspektywy.
+- Rozmiar kolarza i ducha w perspektywie zależy od powiększenia mapy. Granice rozmiaru znacznika wynoszą 34–86 px, aby model był widoczny także z daleka.
+- Potwierdzenia m.in. zakończenia treningu, usuwania danych i importowania kopii mają wygląd aplikacji i uwzględniają motyw. Zamknięcie okna klawiszem Esc nie zatwierdza operacji.
+
+## Wersja 2.8.0
+
+## Widok jazdy 3D
+
+W **Ustawienia → Mapy i teren** wybierz kamerę klasyczną, za kolarzem lub z boku. Najwięcej nieba zobaczysz zza kolarza. Na mapie przycisk **Widok 2D** przywraca rzut z góry. Kolarza 3D i otoczenie można wyłączyć niezależnie.
+
+- Kadencja steruje korbą i nogami, prędkość obraca koła, a lokalne nachylenie ustawia rower. Model jest renderowany w WebGL 2 w punkcie pozycji na mapie. W razie braku kontekstu graficznego aplikacja użyje poprzedniego znacznika.
+- Bryły budynków powstają z zamkniętych obrysów OpenStreetMap. Gdy brakuje wysokości, aplikacja przyjmuje 3 m na kondygnację lub domyślnie 7 m. Drzewa są rozmieszczane poglądowo w lasach i parkach. Drogi pozostają warstwą mapy.
+- Bez pakietu w trybie online aplikacja wysyła współrzędne środka widoku do Overpass API w celu pobrania okolicznych obiektów. Usługa może być czasowo niedostępna. Trening działa również bez tych danych.
+- Aby uzyskać nowe obiekty bez internetu, ponownie użyj **Przygotuj do jazdy offline** w szczegółach trasy. Dotychczasowe pakiety nadal działają. Nowe pakiety zawierają budynki w pasie do 180 m po obu stronach śladu. Zaznacz teren 3D, jeśli chcesz także zapisać rzeźbę terenu.
+
+## Wersja 2.7.1
 
 ## Zmiany po przeglądzie interfejsu
 

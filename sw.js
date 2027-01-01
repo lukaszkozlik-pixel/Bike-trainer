@@ -3,6 +3,14 @@ importScripts("./version.js");
 const CACHE_NAME = "elite-train-" + APP_VERSION;
 const CORE_ASSETS = [
   "./index.html",
+  "./controls.js",
+  "./roadway.js",
+  "./occlusion.js",
+  "./forests.js",
+  "./graphics.js",
+  "./updates.js",
+  "./scene.js",
+  "./rider.js",
   "./styles.css",
   "./app.js",
   "./summary.js",
@@ -40,7 +48,9 @@ self.addEventListener("install", (event) => {
     // Cache the application shell. Do not cache the scope root here: some hosts
     // redirect it, which can make Cache.addAll reject the entire installation.
     await cache.addAll(CORE_ASSETS.map((p) => new Request(assetUrl(p), { cache: "reload" })));
-    await self.skipWaiting();
+    // Pierwsza instalacja może ruszyć od razu. Nowe wydanie czeka na zgodę
+    // lub na zamknięcie wszystkich okien poprzedniej wersji.
+    if(!self.registration.active)await self.skipWaiting();
   })());
 });
 
@@ -89,36 +99,26 @@ self.addEventListener("fetch", (event) => {
   if (request.mode === "navigate" && ![assetUrl("./"), assetUrl("./index.html")].includes(url.origin + url.pathname)) return;
   if (url.pathname.startsWith(new URL("./tests/", self.registration.scope).pathname)) return;
 
-  if (request.mode === "navigate") {
-    event.respondWith((async () => {
-      try {
-        const response = await fetch(request);
-        if (response && response.ok) {
-          const cache = await caches.open(CACHE_NAME);
-          await cache.put(assetUrl("./index.html"), response.clone());
-        }
-        return response;
-      } catch (_) {
-        return (await caches.match(request)) ||
-          (await caches.match(assetUrl("./index.html")));
-      }
-    })());
-    return;
-  }
+  // Kod jednej wersji zawsze pochodzi z tego samego zestawu plików.
+  const key=request.mode==="navigate"?assetUrl("./index.html"):url.origin+url.pathname;
+  if(!shell.has(key))return;
+  event.respondWith((async()=>{
+    const cache=await caches.open(CACHE_NAME);
+    return await cache.match(key)||fetch(request);
+  })());
+});
 
-  // Najpierw sieć, żeby po aktualizacji nie działał stary kod; bez sieci z pamięci.
-  event.respondWith((async () => {
-    try {
-      const response = await fetch(request, { cache: "no-cache" });
-      if (response && response.ok) {
-        const cache = await caches.open(CACHE_NAME);
-        await cache.put(request, response.clone());
-      }
-      return response;
-    } catch (error) {
-      const cached = await caches.match(request, { ignoreSearch: true });
-      if (cached) return cached;
-      throw error;
+const shell=new Set(CORE_ASSETS.map(assetUrl));
+self.addEventListener("message",event=>{
+  const reply=event.ports[0];
+  if(!reply)return;
+  if(event.data==="version")reply.postMessage(APP_VERSION);
+  if(event.data==="install")event.waitUntil((async()=>{
+    const windows=await self.clients.matchAll({type:"window",includeUncontrolled:true});
+    if(windows.some(w=>w.id!==event.source.id&&w.url.startsWith(self.registration.scope))){
+      reply.postMessage("other");return;
     }
+    await self.skipWaiting();
+    reply.postMessage("ok");
   })());
 });

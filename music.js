@@ -135,9 +135,9 @@ $("stationAdd").onclick=()=>{
     audioHint.textContent="Zapisano stację. Naciśnij Słuchaj.";
   }
 };
-$("stationDelete").onclick=()=>{
+$("stationDelete").onclick=async()=>{
   const i=stationSelect.selectedIndex;
-  if(i<0||!confirm("Usunąć wybraną stację?"))return;
+  if(i<0||!await confirmAction("Usunąć wybraną stację?","Usuń"))return;
   const url=stations[i][1];
   if(saveStations(stations.filter((_,k)=>k!==i),0)){
     if(player.src===url){player.pause();player.removeAttribute("src");player.load();$("trackName").textContent="Radio internetowe";}
@@ -169,7 +169,7 @@ window.addEventListener("offline",radioConnection);
   }
   async function remember(save){
     const mb=(tracks.reduce((a,f)=>a+f.size,0)/1048576).toLocaleString("pl-PL",{maximumFractionDigits:1});
-    if(!confirm(save?"Zapisać kopie utworów w tej przeglądarce ("+mb+" MB)? Zastąpią poprzednią listę.":"Usunąć zapisane kopie? Oryginały i bieżąca kolejka pozostaną bez zmian."))return;
+    if(!await confirmAction(save?"Zapisać kopie utworów w tej przeglądarce ("+mb+" MB)? Zastąpią poprzednią listę.":"Usunąć zapisane kopie? Oryginały i bieżąca kolejka pozostaną bez zmian.",save?"Zapisz":"Usuń"))return;
     keep.disabled=forget.disabled=true;
     try{
       await audioStore(save?"put":"delete",tracks);

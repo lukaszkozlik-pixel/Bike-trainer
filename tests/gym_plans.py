@@ -36,7 +36,7 @@ with sync_playwright() as pw:
     import json
     backup=json.loads(dl.value.path().read_text())
     assert backup['gymPlans'][0]['name']=='Siła B'
-    g.click('#gymDelete')
+    g.click('#gymDelete');g.click('#choiceOK')
     assert g.evaluate('gymLibrary().length===0')
     g.evaluate("d=>{checkBackup(d);mergeGymPlans(d.gymPlans);mergeGymPlans(d.gymPlans)}",backup)
     assert g.evaluate('gymLibrary().length===1 && gymLibrary()[0].items[0].kg===12.5')

@@ -18,6 +18,10 @@ with sync_playwright() as pw:
       const data=new Promise(ok=>c.toBlob(ok));
       window.fetch=async (u,o)=>{
         const url=typeof u==="string"?u:u.url;
+        if(url?.includes("overpass")&&o?.body?.get("data")?.includes('["building"]')){
+          window.sceneRequests=(window.sceneRequests||0)+1;
+          return new Response("",{status:503});
+        }
         if(url?.includes("terrarium"))window.tiles++;
         if(url?.startsWith("https://"))return new Response(await data,{headers:{"Content-Type":"image/png"}});
         return orig(u,o);
@@ -45,13 +49,15 @@ with sync_playwright() as pw:
     g.click('#goBtn');g.click('#simToggle')
     g.evaluate("window.sim=[...liveMaps].find(m=>m.getContainer().id==='map')")
     g.wait_for_function('sim.getTerrain()?.exaggeration===1.5 && sim.queryTerrainElevation(sim.getCenter())>250')
+    g.wait_for_function('window.sceneRequests>0 && state.positionMarker.getElement().dataset.model==="3d"')
+    print("OK jazda 3D po błędzie serwera otoczenia")
     g.context.set_offline(True)
     g.wait_for_function('!sim.getTerrain()&&!sim.getSource("heights")')
     g.context.set_offline(False)
     g.wait_for_function('sim.getTerrain()?.exaggeration===1.5 && sim.queryTerrainElevation(sim.getCenter())>250')
     g.click('#simClose');g.evaluate('showSim.click()')
     g.evaluate("()=>{state.controlGranted=true;state.controlMode='inclination';$('startBtn').disabled=false}")
-    g.click('#goBtn')
+    g.click('#goBtn');g.click('#choiceOK')
     g.wait_for_function('state.map?.getTerrain()?.exaggeration===1.5 && state.map.queryTerrainElevation(state.map.getCenter())>250')
     assert not errors,errors
     print('OK 3D online bez pakietu, powrót sieci i jazda')

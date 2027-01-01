@@ -12,7 +12,7 @@ async function saveRide(finished=false){
   if(state.discarding||state.simulating||viewing||!state.rec.length)return;
   // Zrób migawkę przed pierwszym await. W międzyczasie może nastąpić reset trasy.
   const rec=state.rec.slice(),id=rec[0].ts;
-  const ride={id,difficulty:+$("difficulty").value,packId:routePacks.get(state.points)?.id,roam:roadSnapshot(),trainer:state.trainer,name:state.routeName,title:state.title,ftp:state.ftp,elapsed:getElapsed(),
+  const ride={id,cameraView:state.cameraView,difficulty:+$("difficulty").value,packId:routePacks.get(state.points)?.id,roam:roadSnapshot(),trainer:state.trainer,name:state.routeName,title:state.title,ftp:state.ftp,elapsed:getElapsed(),
     lapStarted:state.lapStarted||0,startM:state.startM||0,extraM:state.extraM||0,free:!!state.free,routeTime:state.routeTime,
     finished:finished||state.done===id,dist:rec.at(-1).dist,rec,points:state.points};
   try{
@@ -57,7 +57,7 @@ async function renderHistory(){
     const card=historyCard("bike",r.title||routeLabel(r.name)||"Trening",r.id,`${fmtKm(r.dist)} • ${historyTime(r.elapsed)} • ${kcalText(bikeCalories(r.rec))}${r.finished?"":" • niezakończony"}`);
     card.querySelector(".hist-open").onclick=()=>openRide(r);
     if(resumable(r)&&state.rec[0]?.ts!==r.id)cardButton(card,"▶ Wznów","primary",()=>resumeRide(r));
-    cardButton(card,"Usuń","secondary",async()=>{if(!confirm("Usunąć ten trening?"))return;if(state.rec[0]?.ts===r.id){state.rec=[];$("finishBtn").disabled=true;document.body.classList.remove("paused");}await rideTx("readwrite",s=>s.delete(r.id));renderHistory();});
+    cardButton(card,"Usuń","secondary",async()=>{if(!await confirmAction("Usunąć ten trening?","Usuń"))return;if(state.rec[0]?.ts===r.id){state.rec=[];$("finishBtn").disabled=true;document.body.classList.remove("paused");}await rideTx("readwrite",s=>s.delete(r.id));renderHistory();});
     items.push([r.id,card,r.elapsed]);
   }
   for(const a of acts)items.push([a.id,activityCard(a),a.elapsed]);

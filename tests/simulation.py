@@ -55,7 +55,7 @@ with sync_playwright() as pw:
     g.evaluate("showSim.click()")
     g.click('#goBtn')
     g.wait_for_function('state.rec.length>0')
-    g.evaluate('finishRide()')
+    g.evaluate('void finishRide()');g.click('#choiceOK')
     g.wait_for_selector('#summary:not([hidden])')
     assert not g.locator('#fitBtn').count()
     g.click('#closeSumBtn');g.wait_for_function('!state.simulating && !home.hidden && !state.rec.length && !writes')

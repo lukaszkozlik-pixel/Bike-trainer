@@ -90,7 +90,11 @@ function createMap(container,{points=[],rec=[],center=[18.77,49.92],zoom=11,pitc
   let map;
   try{
     map=new maplibregl.Map({container,style:{version:8,sources,layers},center,zoom,pitch,
-      interactive,attributionControl:{compact:true},touchPitch:false,maxPitch:70,maxZoom:19});
+      interactive,attributionControl:{compact:true},touchPitch:false,maxPitch:ride?83:70,maxZoom:ride?21:19});
+    if(ride)map.once("style.load",()=>{
+      mountScenery(map,savedPack);
+      mountPavement(map);
+    });
     map.pack=pack;map.roadMode=roadMode;map.temporaryOnline=temporaryOnline;
     if(packId){
       map.on("remove",()=>demMaps.delete(packId));

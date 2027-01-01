@@ -208,7 +208,7 @@ async function finishRide(){
       clearRoad();releaseRideMap();document.body.classList.remove("paused");
       goHome();refreshResume();return;
     }
-  }else if(!confirm(state.simulating?"Zakończyć symulację?":"Zakończyć trening i przejść do podsumowania?"))return;
+  }else if(!await confirmAction(state.simulating?"Zakończyć symulację?":"Zakończyć trening i przejść do podsumowania?","Zakończ"))return;
   if(state.running)pauseRoute();
   if(document.body.classList.contains("ride-mode"))toggleRideMode();
   const roaming=!!state.roam,track=roaming?finishRoad():null;

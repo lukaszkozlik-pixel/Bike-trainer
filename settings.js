@@ -49,7 +49,7 @@ async function importAll(file){
   try{
     status.textContent="Sprawdzam plik…";
     const d=JSON.parse(await file.text());checkBackup(d);
-    if(!confirm(`Zaimportować kopię? Zestawy siłowe ${d.gymPlans?.length||0}, plany ERG ${d.plans?.length||0}, trasy ${d.routes.length}, treningi ${d.rides.length}? Obecne dane zostaną, a FTP i waga zostaną wzięte z pliku.`)){status.textContent="Import anulowany.";return;}
+    if(!await confirmAction(`Zaimportować kopię? Zestawy siłowe ${d.gymPlans?.length||0}, plany ERG ${d.plans?.length||0}, trasy ${d.routes.length}, treningi ${d.rides.length}? Obecne dane zostaną, a FTP i waga zostaną wzięte z pliku.`,"Importuj")){status.textContent="Import anulowany.";return;}
     const have=await dbRequest("readonly",s=>s.getAll());if(!have)throw new Error("baza tras nie jest jeszcze gotowa");
     const ids=new Set(have.map(r=>r.id)),keys=new Set(have.map(r=>routeKey(r.points)));let nr=0,nt=0;
     for(const r of d.routes){const key=routeKey(r.points);if(ids.has(r.id)||keys.has(key))continue;await dbRequest("readwrite",s=>s.put(r));ids.add(r.id);keys.add(key);nr++;}
@@ -58,7 +58,7 @@ async function importAll(file){
     await mergePlans(d.plans||[]);mergeGymPlans(d.gymPlans||[]);
     for(const a of d.activities||[])if(Number.isFinite(a?.id)&&Array.isArray(a.rec))await actTx("readwrite",s=>s.put(a));
     for(const k of ["eliteTrainFTP","eliteTrainKg","eliteTrainHrMax"]){const v=Number(d.settings?.[k]);if(v>0)preferences.setItem(k,String(v));}
-    for(const k of ["eliteTrainHiddenTiles","eliteTrainStations","eliteTrainGymPacks","eliteTrainGymStars","eliteTrainViews",...Object.keys(motionDefaults).map(id=>id==="showSim"?"eliteTrain_simEnabled270":"eliteTrain_"+id),"eliteTrainTheme","eliteTrainAccent","eliteTrainMusic","eliteTrainIndoor","eliteTerrainScale","eliteTerrain","eliteCamera","eliteShade","eliteSource","eliteBands"])if(typeof d.settings?.[k]==="string")preferences.setItem(k,d.settings[k]);
+    for(const k of ["eliteTrainGfx-quality","eliteTrainGfx-trees","eliteTrainGfx-range","eliteTrainHiddenTiles","eliteTrainStations","eliteTrainGymPacks","eliteTrainGymStars","eliteTrainViews",...Object.keys(motionDefaults).map(id=>id==="showSim"?"eliteTrain_simEnabled270":"eliteTrain_"+id),"eliteTrainTheme","eliteTrainAccent","eliteTrainMusic","eliteTrainIndoor","eliteTerrainScale","eliteTerrain","eliteCamera","eliteShade","eliteSource","eliteBands"])if(typeof d.settings?.[k]==="string")preferences.setItem(k,d.settings[k]);
     alert(`Zaimportowano: nowe trasy ${nr}, nowe treningi ${nt}. Aplikacja uruchomi się ponownie.`);location.reload();
   }catch(e){console.warn(e);status.textContent="Import nieudany: "+e.message;}
 }

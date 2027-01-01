@@ -44,7 +44,7 @@ with sync_playwright() as pw:
     g.fill('#simSeek','125');check("map",True)
     g.click('#simClose');g.evaluate('showSim.click()')
     g.evaluate("()=>{state.controlGranted=true;state.controlMode='inclination';$('startBtn').disabled=false}")
-    g.click('#goBtn');check('map',True)
+    g.click('#goBtn');g.click('#choiceOK');check('map',True)
     g.evaluate("()=>{state.positionM=650;followPosition(650)}");check('map',False)
     assert not errors,errors
     print('OK podjazd, powrót i cofanie')

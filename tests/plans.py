@@ -55,9 +55,9 @@ with sync_playwright() as pw:
     data=json.loads(dl.value.path().read_text())
     assert len(data['plans'])==2
     g.click("#settingsDlg header button");enter()
-    g.click("#deletePlan");g.wait_for_function('library.length===1')
+    g.click("#deletePlan");g.click('#choiceOK');g.wait_for_function('library.length===1')
     g.click('#ergDlg header button');g.click('[data-go=settings]')
-    with g.expect_navigation():g.set_input_files('#importInput',{'name':'backup.json','mimeType':'application/json','buffer':json.dumps(data).encode()})
+    with g.expect_navigation():g.set_input_files('#importInput',{'name':'backup.json','mimeType':'application/json','buffer':json.dumps(data).encode()});g.click('#choiceOK')
     enter();g.wait_for_function('library.length===2')
     assert not errors,errors
     print("OK edytor, % FTP, powtórzenia, pozycja, kalorie, przywracanie planów")

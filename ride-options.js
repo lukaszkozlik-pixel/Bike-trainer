@@ -38,6 +38,31 @@ $("rideStage").append(pauseResume);
 
 // Szukamy przeciwnych, gwałtownych skoków z powrotem do wiarygodnej linii.
 // Nie ścinamy szczytów, których zbocza da się pokonać na zwykłej drodze.
+// Krótki uskok pomiędzy łagodnymi odcinkami nie musi mieć przeciwnego
+// skoku. Sprawdzamy oba poboczne trendy w metrach, niezależnie od próbkowania.
+function repairHeightSteps(p,d){
+  let changed=0;
+  for(let i=1;i<p.length-2;i++){
+    const j=i+1,len=d[j]-d[i],height=p[j].ele-p[i].ele;
+    if(len>30||Math.abs(height)<2.5||Math.abs(height)<.16*len)continue;
+    let a=i,b=j;
+    while(a>0&&d[i]-d[a]<70&&d[i]-d[a-1]<=150)a--;
+    while(b<p.length-1&&d[b]-d[j]<70&&d[b+1]-d[j]<=150)b++;
+    if(d[i]-d[a]<40||d[b]-d[j]<40)continue;
+    const slope=(p[b].ele-p[a].ele)/(d[b]-d[a]);
+    if(Math.abs(slope)>.04)continue;
+    let mild=true;
+    for(let k=a+1;k<=b;k++){
+      if(k!==j&&Math.abs(p[k].ele-p[k-1].ele)>.055*(d[k]-d[k-1])+.18){mild=false;break;}
+    }
+    if(!mild)continue;
+    for(let k=a+1;k<b;k++){
+      p[k].ele=p[a].ele+slope*(d[k]-d[a]);changed++;
+    }
+    i=b-1;
+  }
+  return changed;
+}
 function repairGpxSpikes(route){
   const {points:p,distances:d}=route;
   if(!d||p.length<3||!hasElevations(route))return 0;
@@ -57,6 +82,7 @@ function repairGpxSpikes(route){
       a=b-1;break;
     }
   }
+  changed+=repairHeightSteps(p,d);
   if(changed)route.elevationSource=(route.elevationSource||"GPX")+" · punkty po korekcie: "+changed;
   return changed;
 }

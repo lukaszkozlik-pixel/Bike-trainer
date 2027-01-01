@@ -24,7 +24,7 @@ with sync_playwright() as pw:
           if(window.fail)return new Response('error',{status:503});
           if(!o.body.get('data').includes('around:'))throw Error("bad query");
           const way=(id,tags,coords)=>({type:"way",id,tags,geometry:coords.map(([lat,lon])=>({lat,lon}))});
-          return Response.json({elements:[way(1,{highway:'secondary'},[[49.91,18.765],[49.93,18.775],[49.94,18.80]]),way(2,{landuse:'forest'},[[49.915,18.745],[49.934,18.76],[49.93,18.774],[49.917,18.773],[49.915,18.745]]),way(3,{waterway:'river'},[[49.92,18.75],[49.922,18.77],[49.926,18.79]])]});
+          return Response.json({elements:[way(4,{building:'barn','roof:colour':'#753a3a','building:material':'wood'},[[49.91,18.765],[49.9102,18.765],[49.9102,18.7651],[49.91,18.765]]),way(1,{highway:'secondary'},[[49.91,18.765],[49.93,18.775],[49.94,18.80]]),way(2,{landuse:'forest'},[[49.915,18.745],[49.934,18.76],[49.93,18.774],[49.917,18.773],[49.915,18.745]]),way(3,{waterway:'river'},[[49.92,18.75],[49.922,18.77],[49.926,18.79]])]});
         }
         if(String(u).includes('terrarium')){
           window.tiles++;const c=document.createElement('canvas');c.width=c.height=256;
@@ -69,7 +69,7 @@ with sync_playwright() as pw:
     g.click('[data-go=routes]');g.wait_for_selector('.route')
     assert "Offline" in g.inner_text('.route')
     g.click('.route');g.wait_for_function('previewMap?.getSource("region")&&previewMap.isStyleLoaded()')
-    assert g.evaluate('!previewMap.getSource("map") && previewMap.pack.data.features.length===3')
+    assert g.evaluate('!previewMap.getSource("map") && previewMap.pack.data.features.length===4')
     g.click('#reverseBtn');g.click('#goBtn');g.click('#simToggle')
     g.wait_for_function("[...liveMaps].some(m=>m.getContainer().id==='map' && m.pack && m.getTerrain()?.exaggeration===1.5 && m.queryTerrainElevation(m.getCenter())>240)")
     g.click('#simPlay');g.fill('#simSeek','1025')
@@ -93,7 +93,7 @@ with sync_playwright() as pw:
     assert dl.value.path().stat().st_size>5000
     g.click('#closeSumBtn');g.click('[data-go=routes]');g.click('.route')
     assert not web,web[:2]
-    g.click('#offlinePanel > summary');g.click('#deletePack')
+    g.click('#offlinePanel > summary');g.click('#deletePack');g.click('#choiceOK')
     g.wait_for_function("packState.textContent.includes('usunięta')")
     assert g.evaluate("async()=>!(await packTx('readonly',s=>s.count()))&&(await dbRequest('readonly',s=>s.count()))===1")
     assert not errors,errors
@@ -126,6 +126,7 @@ with sync_playwright() as pw:
     g.wait_for_function('fileStatus.textContent.includes("niekompletny")')
     g.click('#settingsDlg header button');g.click('[data-go=routes]');g.click('.route')
     g.wait_for_function('previewMap?.pack?.terrain&&previewMap.isStyleLoaded()')
+    assert g.evaluate('previewMap.pack.data.features.some(f=>f.properties.building==="barn"&&f.properties.roof==="#753a3a"&&f.properties.material==="wood")')
     g.click('#goBtn');g.wait_for_function('state.map?.getTerrain()?.exaggeration===2')
     g.wait_for_function('state.map.queryTerrainElevation(state.map.getCenter())>240')
     assert not errors and not web,(errors,web[:1])

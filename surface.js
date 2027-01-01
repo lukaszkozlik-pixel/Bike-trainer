@@ -65,7 +65,7 @@ async function requestSurface(s,index){
   }catch(e){if(!job.signal.aborted){s.failed=true;console.warn("Nawierzchnia OSM",e.message);}}
   finally{s.job=null;}
 }
-function currentSurface(d){
+function currentSurface(d,request=true){
   if(!drive.auto||!drive.enabled||state.free)return null;
   if(state.roam){
     const i=Math.min(state.points.length-1,lowerBound(state.distances,d+.1));
@@ -74,8 +74,8 @@ function currentSurface(d){
   const s=surfaceSession;
   if(!s||s.points!==state.points)return null;
   const index=Math.floor(d/10000);
-  if(!s.done.has(index))requestSurface(s,index);
-  else if(d%10000>9600&&state.totalM>(index+1)*10000)requestSurface(s,index+1);
+  if(request&&!s.done.has(index))requestSurface(s,index);
+  else if(request&&d%10000>9600&&state.totalM>(index+1)*10000)requestSurface(s,index+1);
   if(!s.grid.size)return null;
   const p=pointAt(d),a=pointAt(Math.max(0,d-7)),b=pointAt(Math.min(state.totalM,d+7));
   const x=p.lon*111200*s.cos,y=p.lat*111200,u=(b.lon-a.lon)*s.cos,v=b.lat-a.lat;

@@ -1,6 +1,12 @@
 /* Rzut roweru w układzie kamery. Oś X biegnie wzdłuż drogi, Z pionowo.
    Punkt kotwiczenia leży na jezdni pomiędzy oponami. */
-const RIDE_PITCH=62, SIDE_ANGLE=42;
+// Minimalny rozmiar pozwala odnaleźć kolarza po oddaleniu mapy.
+function scaleBike(el,map){
+  if(!el||!map)return;
+  const size=map.getPitch()<20?null:Math.round(Math.max(34,Math.min(86,86*2**((map.getZoom()-19)*.45))));
+  const css=size?size+"px":"";
+  if(el.style.width!==css)el.style.width=el.style.height=css;
+}
 let perspective=true;
 try{perspective=preferences.getItem("eliteTrainPerspective")!=="off";}catch(e){}
 function bikeElement(){
@@ -16,24 +22,65 @@ function roadTilt(distance){
   const g=100*(elevationAt(b)-elevationAt(a))/(b-a);
   return Math.round(Math.max(-18,Math.min(18,g||0))*10)/10;
 }
+// Krótka styczna prowadzi koła, a szerszy wycinek łuku prowadzi kamerę.
+// Kierunek w stopniach rośnie w prawo. Różnicę liczymy przez północ.
+function bikeHeading(d,r=3){
+  const a=pointAt(Math.max(0,d-r)),b=pointAt(Math.min(state.totalM,d+r));
+  if(Math.abs(b.lat-a.lat)+Math.abs(b.lon-a.lon)<1e-8){
+    const p=pointAt(d);
+    return d<state.totalM?roadBearing(p,b):roadBearing(a,p);
+  }
+  return roadBearing(a,b);
+}
+function bikeLean(d,kmh){
+  if(!(kmh>1)||state.totalM<3)return 0;
+  const speed=Math.min(kmh/3.6,35),radius=Math.max(4,Math.min(11,speed*.85));
+  const l=Math.max(0,d-radius),r=Math.min(state.totalM,d+radius);
+  if(r-l<1)return 0;
+  const angle=turnAngle(bikeHeading(l,4),bikeHeading(r,4));
+  // Przy nawrocie na tej samej drodze nie znamy strony zawracania.
+  if(Math.abs(angle)>165)return 0;
+  const curvature=angle*Math.PI/180/(r-l);
+  const tilt=Math.atan(speed*speed*curvature/9.81)*180/Math.PI;
+  return Math.max(-28,Math.min(28,tilt));
+}
+function smoothLean(c,d,requested){
+  const now=performance.now();
+  const k=c.leanAt==null||Math.abs(c.leanD-d)>15?1:1-Math.exp(-(now-c.leanAt)/155);
+  c.leanAt=now;c.leanD=d;
+  c.lean=(c.lean||0)*(1-k)+requested*k;
+  return Math.round(c.lean*2)/2;
+}
 function turnBike(distance=state.positionM,map=state.map,marker=state.positionMarker){
   const root=marker?.getElement(),ghost=root?.classList.contains("ghostBike");
   const c=ghost?root.querySelector("canvas"):root;
   if(!map||!c)return;
+  scaleBike(root,map);
   const flatGhost=ghost&&map.getPitch()<20;
-  const angle=flatGhost?78:Math.round(routeBearing(distance)-map.getBearing()),pitch=flatGhost?55:Math.round(map.getPitch());
+  const angle=flatGhost?78:Math.round((map.getPitch()<20?routeBearing(distance):bikeHeading(distance))-map.getBearing()),pitch=flatGhost?55:Math.round(map.getPitch());
   const slope=pitch<20||flatGhost?0:roadTilt(distance);
   const phase=c.crankPhase||0,wheel=c.wheelPhase||0;
-  const key=[angle,pitch,slope,pitch<20?0:phase,pitch<20?0:wheel].join("/");
+  const model=sceneOptions.rider&&pitch>=20&&!flatGhost;
+  const moving=!ghost&&pitch>=20&&state.running&&performance.now()-state.lastSpeedAt<2500;
+  const lean=moving?smoothLean(c,distance,bikeLean(distance,state.lastSpeed)):0;
+  if(!moving){c.lean=0;c.leanAt=null;}
+  c.dataset.lean=String(lean);
+  const key=[model,angle,pitch,slope,lean,pitch<20?0:phase,pitch<20?0:wheel].join("/");
   c.dataset.slope=String(slope);
   if(c.dataset.view===key)return;
   c.dataset.view=key;
+  const rendered=model&&drawRider3D(c,angle,pitch,slope,phase,wheel,!!ghost,lean);
+  c.dataset.model=rendered?"3d":"classic";
+  if(rendered)return;
   const ctx=c.getContext("2d"),rad=Math.PI/180;
   const s=Math.sin(angle*rad),f=Math.cos(angle*rad),h=Math.cos(pitch*rad),v=Math.sin(pitch*rad);
   ctx.setTransform(2,0,0,2,144,144);ctx.clearRect(-72,-72,144,144);
   ctx.lineCap=ctx.lineJoin="round";
   const tilt=Math.atan(slope/100),ct=Math.cos(tilt),st=Math.sin(tilt);
+  const cl=Math.cos(lean*rad),sl=Math.sin(lean*rad);
   const project=([x,z=0,y=0])=>{
+    const lateral=y*cl+z*sl;
+    z=z*cl-y*sl;y=lateral;
     const along=x*ct-z*st,up=x*st+z*ct;
     return [along*s+y*f,(-along*f+y*s)*h-up*v];
   };
@@ -98,17 +145,21 @@ function turnBike(distance=state.positionM,map=state.map,marker=state.positionMa
 function followPosition(distance,resetZoom=false){
   const map=state.map;
   if(!map||!state.points.length)return;
-  const center=coordsOf(pointAt(distance)),bearing=routeBearing(distance)-(perspective?SIDE_ANGLE:0);
+  const camera=rideCamera(),drone=perspective&&camera===rideViews.drone;
+  const center=coordsOf(pointAt(distance)),bearing=drone?0:perspective?bikeHeading(distance,10)-camera.angle:routeBearing(distance);
   showRoutePass(map,state.points,distance);
   state.positionMarker.setLngLat(center);
-  const target=RIDE_PITCH+(mapOptions.camera?roadTilt(distance)*.35:0);
+  const target=camera.pitch+(!drone&&mapOptions.camera?roadTilt(distance)*.35:0);
   const pitch=resetZoom||map.getPitch()<20||!mapOptions.camera?target:map.getPitch()+(target-map.getPitch())*.19;
-  map.jumpTo({center,bearing,pitch:perspective?pitch:0,...(resetZoom?{zoom:Math.max(16,map.getZoom())}:{})});
+  map.jumpTo({center,bearing,pitch:perspective?pitch:0,...(resetZoom?{zoom:perspective?rideCamera().zoom:Math.max(16,map.getZoom())}:{})});
+  map.refreshPavement?.(distance);
   turnBike(distance);
 }
 function initMap(){
   const el=$("map");el.classList.remove("map-placeholder");
-  const map=state.map=createMap("map",{points:state.points,center:coordsOf(pointAt(state.positionM)),zoom:16,pitch:perspective?RIDE_PITCH:0});
+  if(!state.cameraView)perspective=pref("eliteTrainPerspective","on")!=="off";
+  state.cameraView??=sceneOptions.view;
+  const map=state.map=createMap("map",{points:state.points,center:coordsOf(pointAt(state.positionM)),zoom:perspective?rideCamera().zoom:16,pitch:perspective?rideCamera().pitch:0});
   $("perspectiveBtn").hidden=!map;rideLayerBtn.hidden=!map||!allowRaster(map);
   if(!map)return;
   if(state.simulating&&!state.roam)map.on("click",pickSimPoint);
@@ -136,7 +187,11 @@ function initMap(){
   map.on("dragstart",manual);map.on("rotatestart",manual);
   map.on("dragend",resume);map.on("rotateend",resume);
   map.on("rotate",()=>{if(!state.followMap)turnBike();});
-  map.on("pitch",()=>turnBike());
+  map.on("zoom",()=>{
+    scaleBike(state.positionMarker?.getElement(),map);
+    scaleBike(ghostMarker?.getElement(),map);
+  });
+  map.on("pitch",()=>{turnBike();scaleBike(ghostMarker?.getElement(),map);});
   $("followMapBtn").onclick=follow;
   const button=$("perspectiveBtn");
   const label=()=>{button.textContent=perspective?"Widok 2D":"Perspektywa";button.setAttribute("aria-pressed",String(perspective));};
@@ -144,8 +199,9 @@ function initMap(){
     perspective=!perspective;label();
     try{preferences.setItem("eliteTrainPerspective",perspective?"on":"off");}catch(e){}
     if(state.followMap)followPosition(state.positionM);
-    else map.setPitch(perspective?RIDE_PITCH:0);
+    else map.setPitch(perspective?rideCamera().pitch:0);
   };
+  cameraControl(map,()=>{perspective=true;label();follow();});
   label();follow();
 }
 function drawMap(){
@@ -176,7 +232,7 @@ function animateBike(map,marker,read){
     const frame=read();
     if(!frame)return;
     const [d,rpm,speed]=frame;
-    if(!(rpm>0||speed>0))return;
+    if(!(rpm>0||speed>0||Math.abs(c.lean||0)>.2))return;
     c.crankPhase=((c.crankPhase||0)+rpm*dt*Math.PI/30)%(2*Math.PI);
     c.wheelPhase=((c.wheelPhase||0)+speed*dt*2*Math.PI/7.56)%(2*Math.PI);
     turnBike(d,map,marker);
