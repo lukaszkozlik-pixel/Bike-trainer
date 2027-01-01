@@ -1,4 +1,11 @@
-# ELITE TRAIN 2.6.1
+# ELITE TRAIN 2.7.1
+
+## Zmiany po przeglądzie interfejsu
+
+- Pasek **JEDŹ** pozostaje na dole podczas przewijania. Dotknij śladu na powiększonej mapie lub przesuń suwak, aby ustawić początek. Pod profilem są kilometry, a złota kreska oznacza start. W szczegółach zapisanej trasy możesz zmienić jej nazwę.
+- **Pauza** jest dostępna na ekranie jazdy i w menu nad muzyką. Zakończenie wymaga potwierdzenia także po zatrzymaniu. Przy treningu do 3 minut włącznie (rower, ERG, bieg, trening siłowy) wybierasz **Zapisz trening** lub **Zakończ bez zapisu**. W swobodnej jeździe wybór obejmuje jednocześnie historię i trasę GPX. Odrzucenie usuwa autozapis tej sesji. Wcześniej wczytane trasy i plany pozostają w bibliotece. **Wróć do treningu** pozostawia sesję na pauzie.
+- Gdy wybierzesz pole zajęte w innym miejscu widoku, aplikacja zamieni je miejscami. Kolor mocy wynika z ustawionego FTP. Krzyżyk na profilu podjazdu przywraca poprzedni widok jazdy.
+- Symulacja jest domyślnie wyłączona, także po przejściu z wcześniejszej wersji. Po zmianie aplikacja pamięta wybór. Przełącznik jest na dole ustawień.
 
 ## Ustawienia i sprzęt
 
@@ -8,10 +15,10 @@ Rozwiń **Profil i strefy**, aby ustawić FTP, masę ciała i tętno maksymalne.
 
 ## Symulacja jazdy
 
-Rozpakuj cały katalog. W Firefoksie otwórz lokalny plik `index.html` albo użyj zainstalowanej aplikacji. Włącz **Ustawienia → Jazda na trasie → Symulacja jazdy**. Na ekranie głównym i przy starcie zobaczysz informację o symulacji. Wybierz trasę GPX lub swobodną jazdę i naciśnij **JEDŹ**. Rower ruszy od razu. Swobodna jazda nadal wymaga internetu.
+Rozpakuj cały katalog. W Firefoksie otwórz lokalny plik `index.html` albo użyj zainstalowanej aplikacji. Włącz **Ustawienia → Symulacja jazdy**. Na ekranie głównym i przy starcie zobaczysz informację o symulacji. Wybierz trasę GPX lub swobodną jazdę i naciśnij **JEDŹ**. Rower ruszy od razu. Swobodna jazda nadal wymaga internetu.
 
 - Zwykły ekran jazdy pokazuje przykładową moc, tętno i kadencję. Cykl powtarza się co 5 minut. Moc przechodzi przez siedem stref względem ustawionego FTP. Jeśli nie podano FTP, aplikacja na czas podglądu przyjmuje 200 W. Przy wyłączonym modelu prędkość w symulacji wynosi 25 km/h.
-- Naciśnij **SIM**, aby wstrzymać lub wznowić podgląd. Na trasie GPX możesz przesuwać rower o 50 m w obie strony i suwakiem. Przycisk **Cała trasa** ułatwia wybranie dalszego fragmentu. Dotknij śladu na mapie, aby przeskoczyć do wybranego miejsca. Zmiana pozycji nie przewija zegara parametrów.
+- Naciśnij **SIM – sterowanie**, aby wstrzymać lub wznowić podgląd. Na trasie GPX możesz przesuwać rower o 50 m w obie strony i suwakiem. Przycisk **Cała trasa** ułatwia wybranie dalszego fragmentu. Dotknij śladu na mapie, aby przeskoczyć do wybranego miejsca. Zmiana pozycji nie przewija zegara parametrów.
 - **Wróć do trasy** przywraca podgląd z poprzednim punktem startowym i kierunkiem. Opcja zakończenia w menu treningu pokazuje przykładowe podsumowanie bez eksportu. Symulacja nie zapisuje wyników ani pliku GPX z jazdy swobodnej i nie steruje trenażerem.
 - Przed właściwym treningiem wyłącz symulację w ustawieniach. Zmiana obowiązuje od kolejnego startu. ERG i wznowienie prawdziwego treningu działają niezależnie od przełącznika.
 
@@ -120,9 +127,9 @@ W odtwarzaczu wybierz **Radio**, stację i **Słuchaj**. Radio wymaga internetu.
 
 Menu główne ma dwie kolumny w pionie i trzy w poziomie. Podczas jazdy przycisk **Menu** otwiera pełny ekran. Trening trwa do naciśnięcia pauzy. W pionie odtwarzacz jest nad opcjami, w poziomie po lewej.
 
-Wybierz **Wybierz folder**, potwierdź udostępnienie i włącz odtwarzanie. Wczytanie folderu zastępuje listę. Przycisk **Dodaj pliki** pozwala też korzystać z przeglądarek bez obsługi folderów. Lista uwzględnia podfoldery. Po ostatnim utworze odtwarzacz wraca do pierwszego. Pliki nie są wysyłane do serwera ani dodawane do kopii bazy. Po ponownym załadowaniu strony trzeba wybrać je jeszcze raz. Obsługiwane formaty zależą od przeglądarki.
+Wybierz **Wybierz folder**, potwierdź udostępnienie i włącz odtwarzanie. Wczytanie folderu zastępuje listę. Przycisk **Dodaj pliki** pozwala też korzystać z przeglądarek bez obsługi folderów. Lista uwzględnia podfoldery. Po ostatnim utworze odtwarzacz wraca do pierwszego. Pliki nie są wysyłane do serwera ani dodawane do kopii bazy. Opcja **Zapamiętaj listę** po potwierdzeniu zapisuje lokalne kopie wybranych utworów w IndexedDB. Po kolejnym uruchomieniu lista wróci bez samoczynnego odtwarzania. **Usuń zapisane kopie** zwalnia pamięć, a pliki źródłowe zostają na urządzeniu. Obsługiwane formaty zależą od przeglądarki.
 
-Przycisk **♫** otwiera odtwarzacz w menu głównym, podczas wybierania trasy i edycji planów, w biegu, treningu siłowym i podsumowaniu. Zamknięcie odtwarzacza nie przerywa muzyki. Domyślnie po zakończeniu treningu lub wyjściu z jazdy muzyka zostaje wstrzymana. W **Ustawienia → Muzyka** możesz włączyć odtwarzanie po wyjściu z treningu. Opcja zostaje zapamiętana. Po zamknięciu strony ponownie wybierz pliki.
+Przycisk **♫** otwiera odtwarzacz w menu głównym, podczas wybierania trasy i edycji planów, w biegu, treningu siłowym i podsumowaniu. Zamknięcie odtwarzacza nie przerywa muzyki. Domyślnie po zakończeniu treningu lub wyjściu z jazdy muzyka zostaje wstrzymana. W **Ustawienia → Muzyka** możesz włączyć odtwarzanie po wyjściu z treningu. Opcja zostaje zapamiętana. Niezapisaną listę trzeba wskazać ponownie po zamknięciu strony.
 
 ## Start po rozpoczęciu pedałowania
 
@@ -197,7 +204,7 @@ Otwórz [aplikację](http://127.0.0.1:8000/). Przy wdrożeniu zastąp katalog ko
 1. Na ekranie głównym wybierz **Swobodna jazda**. Zaznacz punkt na mapie lub użyj **Moja pozycja**.
 2. Naciśnij **Znajdź drogi**. Start jest dopasowywany do dostępnego odcinka w promieniu 250 m. Z listy wybierz kierunek i naciśnij **JEDŹ**.
 3. Do 100 m przed skrzyżowaniem pojawiają się dostępne kierunki. Zielony przycisk oznacza wybrany wariant. Do skrzyżowania można zmienić decyzję. Domyślnie rower jedzie możliwie prosto, przy podobnych kątach preferuje kontynuację tej samej drogi. Na końcu ślepej uliczki automatycznie zawraca.
-4. Wybierz **Menu → Zakończ trening**. Pokonana część trasy jest zapisywana lokalnie w **Rower** tak jak importowany GPX. Przycisk **Pobierz GPX** w podsumowaniu lub podglądzie trasy pozwala zapisać osobny plik. Sama pauza pozostawia trening do wznowienia.
+4. Wybierz **Menu → Zakończ trening**. Po zatwierdzeniu zapisu pokonana część trasy jest zapisywana lokalnie w **Rower** tak jak importowany GPX. Przycisk **Pobierz GPX** w podsumowaniu lub podglądzie trasy pozwala zapisać osobny plik. Sama pauza pozostawia trening do wznowienia.
 
 Po pierwszym metrze u góry mapy pojawia się **Zawróć**. Możesz użyć przycisku w ruchu i na pauzie. Aplikacja sprawdza dostępność drogi w przeciwnym kierunku. Po pobraniu profilu zmienia dalszy przebieg trasy bez zerowania licznika. W razie błędu zachowuje dotychczasową trasę. Jeżeli w trakcie pobierania miniesz kolejny węzeł, naciśnij przycisk jeszcze raz. Zawrócenie zmienia kierunek jazdy, nie wyznacza drogi do startu.
 
@@ -208,7 +215,7 @@ Wykrycie braku internetu wyłącza kafelek i wstrzymuje bieżącą jazdę. Po po
 ## Mapa offline dla GPX
 
 1. Będąc online, otwórz **Rower**, dodaj plik GPX lub otwórz zapisaną trasę. Jeśli brakuje wysokości, aplikacja pobierze je podczas importu.
-2. W podglądzie nad przyciskiem **JEDŹ** wybierz pas po każdej stronie śladu (500 m, 1 km lub 2 km). Dla mniejszego pakietu odznacz **Teren 3D**. Naciśnij **Przygotuj do jazdy offline** i zostaw podgląd otwarty do końca pobierania.
+2. W szczegółach trasy rozwiń **Mapa offline** i wybierz pas po każdej stronie śladu (500 m, 1 km lub 2 km). Dla mniejszego pakietu odznacz **Teren 3D**. Naciśnij **Przygotuj do jazdy offline** i zostaw podgląd otwarty do końca pobierania.
 3. Po zapisie zobaczysz oznaczenie **✓ Offline** i rozmiar danych. Na liście w menu Rower pojawi się ta sama informacja o dostępności. Przygotowana mapa jest domyślnie używana również po zmianie kierunku i punktu startu. Aby na tę jazdę wybrać zwykłą mapę lub zdjęcia satelitarne, odznacz **Używaj pobranej mapy** przy aktywnym internecie i włączonym pobieraniu tła.
 4. Odłącz internet i otwórz aplikację w tej samej przeglądarce. Wybierz trasę z oznaczeniem **✓ Offline**. Po kliknięciu **JEDŹ** rozpocznij pedałowanie.
 5. W ustawieniach można zmienić wysokość wzniesień od płaskiego widoku po 3×. Domyślne 1,5× dotyczy tylko obrazu podczas jazdy. Profil i obciążenie nadal wynikają z GPX. W podglądzie oraz podsumowaniu mapa z terenem używa cieniowania. Rzeźba terenu jest przybliżona i może się różnić od profilu drogi, szczególnie na wiaduktach i w tunelach.
@@ -246,6 +253,7 @@ Skrypt tworzy `maplibre/local.js` z dostarczonych modułów MapLibre GL JS 6.23.
     python3 -m pip install playwright pillow
     python3 -m playwright install chromium firefox
     python3 tests/return.py
+    python3 tests/ux.py
     python3 tests/settings.py
     python3 tests/simulation.py
     python3 tests/sim_roads.py

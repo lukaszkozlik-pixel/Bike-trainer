@@ -70,7 +70,7 @@ function updateHud(){
   const pos=state.positionM,t=getElapsed(),info=$("hudGhost");
   $("hudTime").textContent=formatTime(t);
   if(state.roam){info.textContent="Swobodna jazda";info.style.color="#8de3c0";}
-  else if(!ghost||state.startM||state.free){info.textContent=state.free?"Duch: meta osiągnięta":state.startM?"Duch: tylko od początku trasy":"Duch: brak pełnego przejazdu";ghostMarker?.remove();ghostMarker=null;info.style.color="#c2d0db";}
+  else if(!ghost||state.startM||state.free){info.textContent="";ghostMarker?.remove();ghostMarker=null;info.style.color="#c2d0db";}
   else{
     const lapTime=Math.max(0,t-(state.extraM?state.lapStarted||0:0));
     const lead=Math.round(ghostTimeAt(pos)-lapTime);
@@ -103,7 +103,10 @@ function updateHud(){
     const x0=xAt(s.a),x1=xAt(s.b),g=grade(s.a,s.b);
     x.fillStyle=slopeColor(g);x.beginPath();x.moveTo(x0,h-14);x.lineTo(x0,y(elevationAt(s.a)));x.lineTo(x1-1,y(elevationAt(s.b)));x.lineTo(x1-1,h-14);x.fill();
     const mid=(x0+x1)/2;
-    if(mid>10&&mid<w-10){x.fillStyle="#fff";x.font="600 "+(w<310?9:11)+"px system-ui";x.textAlign="center";x.fillText(Math.round(g)+"%",mid,h-2);}
+    const label=Math.round(g)+"%";
+    x.font="600 "+(w<310?9:11)+"px system-ui";
+    const half=x.measureText(label).width/2+1;
+    if(mid>=half&&mid<=w-half){x.fillStyle="#fff";x.textAlign="center";x.textBaseline="bottom";x.fillText(label,mid,h-1,x1-x0-1);}
   }
   const me=xAt(pos); // tu jesteś
   x.strokeStyle="#000a";x.lineWidth=5;x.beginPath();x.moveTo(me,0);x.lineTo(me,h-12);x.stroke();

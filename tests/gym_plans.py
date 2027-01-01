@@ -28,7 +28,7 @@ with sync_playwright() as pw:
     g.click('#gymUndo');assert g.input_value('#gymReps')=='8'
     g.fill('#gymReps','9');g.click('#gymDone');g.click('#gymDone');g.click('#gymDone');g.click('#gymDone');g.click('#gymSkip')
     assert '237,5' in g.inner_text('#gymExample')
-    g.click('#actEnd');g.click('.hist-open')
+    g.click('#actEnd');g.click('#shortSave');g.click('.hist-open')
     assert 'Martwy ciąg' in g.inner_text('#historyDlg')
     g.click('#historyDlg header button');g.click('[data-go=gym]');g.click(f'[data-plan="{plan}"]')
     g.wait_for_function('gymLast.textContent.includes("9 powt.")')

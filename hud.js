@@ -31,8 +31,8 @@ function updateHudTop(){
   $("hudLeft").textContent=state.free?"bez trasy":fmtKm(left);
   // Czas do mety ze średniej prędkości od startu (po 200 m).
   const eta=!state.free&&!state.extraM&&ridden>200?` · ~${formatTime(left*time/ridden)}`:"";
-  $("hudDone").textContent=state.free?"":`${Math.round(100*state.positionM/(state.totalM||1))}% trasy${eta}`;
-  if(state.roam){$("hudLeft").textContent=fmtKm(ridden);$("hudDone").textContent="przejechano";}
+  $("hudDone").textContent=state.free?"":`${Math.round(100*left/(state.totalM||1))}% zostało${eta}`;
+  if(state.roam){$("hudLeft").textContent=fmtKm(ridden);$("hudDone").textContent="przejechane";}
   updateZoneStrip();
 }
 

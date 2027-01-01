@@ -37,14 +37,14 @@ with sync_playwright() as pw:
     snap('setwide')
     g.click('#gymSkip');g.click('#gymDone')
     assert g.evaluate('act.gym.finished && !act.running && act.gym.log.length===3')
-    g.click('#actEnd');g.wait_for_selector('#historyDlg')
+    g.click('#actEnd');g.click('#shortSave');g.wait_for_selector('#historyDlg')
     g.click('.hist-open');assert 'Wykonane serie' in g.inner_text('#historyDlg')
     assert g.evaluate('async()=> (await actTx("readonly",s=>s.getAll()))[0].gym.log[1].skip')
     print("OK zestawy, przykłady, odpoczynek, pomijanie, zapis")
     g.click('#historyDlg header button')
     g.click('[data-go=gym]');g.click('#actToggle');g.wait_for_function('act.rec.length')
     assert g.is_visible('#actToggle') and not g.is_visible('#gymGuide select')
-    g.click('#actEnd');g.wait_for_selector('#historyDlg')
+    g.click('#actEnd');g.click('#shortSave');g.wait_for_selector('#historyDlg')
     assert g.locator('.hist').count()==2
     assert not errors,errors
     print("OK trening dowolny")

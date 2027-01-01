@@ -40,7 +40,7 @@ with sync_playwright() as pw:
     g.wait_for_function('state.controlGranted')
     g.evaluate("()=>{if(!$('showSim').checked)$('showSim').click()}")
     g.set_input_files('#gpxInput',str(root/'Demo.gpx'))
-    g.wait_for_selector('#preparePack')
+    g.click('#offlinePanel > summary');g.wait_for_selector('#preparePack')
     g.fill('#startRange','8')
     g.evaluate('window.delay=true')
     g.click('#preparePack');g.wait_for_function("queries>0");g.click('#preparePack')
@@ -87,13 +87,13 @@ with sync_playwright() as pw:
     g.click('#simulatePedals');g.wait_for_function('state.rec.length>=1')
     if os.getenv("SNAP"):g.screenshot(path=str(root.parent/'offline18.png'))
     assert g.evaluate('state.running&&state.map.pack&&!tiles&&!queries')
-    g.click('#menuBtn');g.locator('#rideOptions button',has_text='Zakończ').click()
+    g.click('#menuBtn');g.locator('#rideOptions button',has_text='Zakończ').click();g.click('#shortSave')
     g.wait_for_function("summaryMap?.getSource('region')")
     with g.expect_download() as dl:g.click('#pngBtn')
     assert dl.value.path().stat().st_size>5000
     g.click('#closeSumBtn');g.click('[data-go=routes]');g.click('.route')
     assert not web,web[:2]
-    g.click('#deletePack')
+    g.click('#offlinePanel > summary');g.click('#deletePack')
     g.wait_for_function("packState.textContent.includes('usunięta')")
     assert g.evaluate("async()=>!(await packTx('readonly',s=>s.count()))&&(await dbRequest('readonly',s=>s.count()))===1")
     assert not errors,errors
@@ -105,7 +105,7 @@ with sync_playwright() as pw:
     g.click('#settingsDlg header button')
     g.context.set_offline(False)
     g.click('[data-go=routes]');g.click('.route')
-    g.check('#packTerrain');g.click('#preparePack')
+    g.click('#offlinePanel > summary');g.check('#packTerrain');g.click('#preparePack')
     g.wait_for_function("packState.textContent.includes('✓ Offline')")
     g.click('#routeDlg header button')
     g.click('[data-go=settings]');g.click('#packFiles summary');g.select_option('#fileRoute',index=1)

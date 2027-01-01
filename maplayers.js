@@ -73,7 +73,7 @@ function createMap(container,{points=[],rec=[],center=[18.77,49.92],zoom=11,pitc
     layers.push({id,type:"raster",source:id,layout:{visibility:online&&id===mapStyle?"visible":"none"}});
   }
   if(!pack&&savedPack?.terrain)packId=addHeights(savedPack,sources,layers,relief);
-  const route=ride?"#118457":container==="previewMap"?"#e5484d":"#44556b";
+  const route=ride?"#118457":container==="previewMap"||container==="largeMap"?"#242441":"#44556b";
   if(points.length){
     sources.route={type:"geojson",data:routeData(points,rec,container!=="summaryMap")};
     const layout={"line-cap":"round","line-join":"round"};
@@ -122,8 +122,9 @@ function createMap(container,{points=[],rec=[],center=[18.77,49.92],zoom=11,pitc
     map.on("sourcedata",e=>{if(!map.demError&&e.sourceId===mapStyle&&e.tile?.state==="loaded")note.hidden=true;});
     if(points.length && !ride){
       const bounds=new maplibregl.LngLatBounds();
-      for(const p of points)bounds.extend(coordsOf(p));
-      map.fitBounds(bounds,{padding:24,maxZoom:17,duration:0});
+      const summary=container==="summaryMap",done=summary?rec.filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lon)):[];
+      for(const p of done.length>1?done:points)bounds.extend(coordsOf(p));
+      map.fitBounds(bounds,{padding:summary?12:24,maxZoom:summary?18:17,duration:0});
     }
     return map;
   }catch(error){

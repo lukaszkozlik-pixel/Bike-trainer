@@ -47,7 +47,7 @@
   box.ontoggle=()=>{if(box.open)run(async()=>{
     $("fileActions").hidden=true;
     routes=await dbRequest("readonly",s=>s.getAll())||[];
-    sel.replaceChildren(new Option(routes.length?"Wybierz trasę…":"Brak tras",""),...routes.map(r=>new Option(r.name,String(r.id))));
+    sel.replaceChildren(new Option(routes.length?"Wybierz trasę…":"Brak tras",""),...routes.map(r=>new Option(routeLabel(r.name),String(r.id))));
   });};
   sel.onchange=()=>run(()=>{});
   function save(dem){
@@ -58,7 +58,7 @@
       const head={format:ext,version:1,key:p.key,width:p.width,tiles:tiles.map(k=>[k,p.dem[k].byteLength])};
       const file=new Blob([JSON.stringify(head)+"\n",...dem?tiles.map(k=>p.dem[k]):[p.geo]],{type:"application/octet-stream"});
       const a=document.createElement("a");a.href=URL.createObjectURL(file);
-      a.download=r.name.replace(/\.gpx$/i,"")+"."+ext;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+      a.download=routeLabel(r.name)+"."+ext;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
       return "Przygotowano "+a.download;
     });
   }

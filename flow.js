@@ -1,7 +1,7 @@
 /* ELITE TRAIN — przepływ: ekran główny → trasy → podgląd → jazda */
 const home=document.createElement("section");home.id="home";
 home.innerHTML=`<h1>ELITE <em>TRAIN</em></h1><button id="resumeTile" class="wide" hidden>▶ Wróć do treningu</button>
-<div class="tiles"><button data-go="routes"><i></i>Rower</button><button data-go="history"><i>📋</i>Historia treningów</button></div><p id="homeStatus" role="status"></p>`;
+<div class="tiles"><button data-go="routes"><i></i>Rower<small>Trasy GPX</small></button><button data-go="history"><i>📋</i>Historia treningów</button></div><p id="homeStatus" role="status"></p>`;
 document.body.append(home);
 const routesDlg=sheet("routesDlg","Rower — trasy"),routeDlg=sheet("routeDlg","Trasa");
 document.querySelectorAll(".sheet:not(#menuDlg) header button").forEach(b=>{b.textContent="←";b.setAttribute("aria-label","Wstecz");b.parentElement.prepend(b);});
@@ -32,7 +32,7 @@ async function showRoutes(){
   for(const r of all.sort((a,b)=>!!b.fav-!!a.fav||b.savedAt-a.savedAt)){
     const key=routeKey(r.points);if(seen.has(key))continue;seen.add(key);
     const b=document.createElement("button");b.className="card route";b.innerHTML="<b></b><small></small>";
-    b.firstChild.textContent=r.name.replace(/\.gpx$/i,"").replace(/_+/g," ");
+    b.firstChild.textContent=routeLabel(r.name);
     b.lastChild.textContent=fmtKm(r.totalM)+(cached.has(r.id)?" · ✓ Offline":"");
     b.onclick=async()=>{if(!await mayLeave())return;await loadSavedRoute(r.id);$("savedRoutes").value=r.id;routesDlg.close();openRoute();};
     const star=document.createElement("button");star.type="button";star.className="fav";
@@ -48,15 +48,15 @@ routeControls.append($("difficultyValue").closest("label"),$("difficulty"));
 routeControls.querySelector("label").htmlFor="difficulty";
 routeControls.insertAdjacentHTML("beforeend",`<small>Zmienia nachylenie przekazywane do trenażera.</small>
 <label class="routeCheck">Automatyczna nawierzchnia<input id="routeAuto" type="checkbox"></label>
-<small>Jeśli potrzeba danych online, po uruchomieniu trasy aplikacja wyśle fragmenty GPX do Overpass API.</small>`);
+<details class="apiInfo"><summary>Dane wysyłane do mapy</summary><small>Jeśli potrzeba danych online, po uruchomieniu trasy aplikacja wyśle fragmenty GPX do Overpass API.</small></details>`);
 routeControls.querySelector("#routeAuto").onchange=()=>{$("autoSurface").checked=$("routeAuto").checked;$("autoSurface").dispatchEvent(new Event("change"));};
 const previewBox=routeDlg.querySelector(":scope > div");
 previewBox.append(routeControls);
 function openRoute(){
   previewMap?.remove();
-  const original=state.points,name=state.routeName,source=state.elevationSource;
+  const original=state.points,source=state.elevationSource;let name=routeLabel(state.routeName);
   const title=routeDlg.querySelector("h2");
-  title.textContent=name.replace(/\.gpx$/i,"").replace(/_+/g," ");
+  title.textContent=routeLabel(name);
   // Cały podgląd, w tym pojedynczy suwak, ma jeden stały kontener.
   routeControls.remove();
   previewBox.innerHTML=`
@@ -78,7 +78,12 @@ function openRoute(){
     </label>
     <p class="route-meta">${original.length} punktów • wysokości: <span id="previewSource"></span></p>
     <p id="previewTime"></p>
-    <div class="go"><div class="routeActions"><span class="simNotice">Symulacja włączona · bez zapisu</span><button id="goBtn" class="primary">JEDŹ ▶</button></div><button id="trackDownload" class="secondary">Pobierz GPX</button><button id="delRoute" class="secondary">Usuń trasę</button></div>`;
+    <div class="manageRoute"><button id="renameRoute" class="secondary">Zmień nazwę</button><button id="trackDownload" class="secondary">Pobierz GPX</button></div>
+    <button id="delRoute" class="secondary">Usuń trasę</button>
+    <div class="go"><div class="routeActions"><span class="simNotice">Symulacja włączona · bez zapisu</span><button id="goBtn" class="primary">JEDŹ ▶</button></div></div>`;
+  routeDlg.querySelector(":scope > .go")?.remove();
+  routeDlg.append(previewBox.querySelector(".go"));
+  previewBox.scrollTop=0;
   previewBox.querySelector(".route-meta").before(routeControls);
   $("difficulty").value="100";$("difficultyValue").textContent="100%";
   $("routeAuto").checked=drive.auto;
@@ -98,6 +103,22 @@ function openRoute(){
   }
   redrawPreview();
   offlinePanel($("savedRoutes").value,original,redrawPreview);
+  const savedId=$("savedRoutes").value;
+  $("renameRoute").hidden=!savedId;
+  $("renameRoute").onclick=async()=>{
+    const input=prompt("Nazwa trasy",name);
+    if(!input?.trim())return;
+    const updated=routeLabel(input).slice(0,100);
+    try{
+      const stored=await dbRequest("readonly",s=>s.get(savedId));
+      if(!stored)throw Error();
+      await dbRequest("readwrite",s=>s.put({...stored,name:updated}));
+      if(!routeDlg.open||$("savedRoutes").value!==savedId)return;
+      name=updated;title.textContent=updated;
+      state.routeName=updated+(reversed?" • od końca":"");
+      $("savedRoutes").selectedOptions[0].textContent=updated;
+    }catch{alert("Nie udało się zmienić nazwy trasy.");}
+  };
   $("trackDownload").onclick=()=>downloadTrack(name,original);
   $("delRoute").hidden=!$("savedRoutes").value;
   $("delRoute").onclick=async()=>{if(!confirm("Usunąć tę trasę? Historia treningów zostanie."))return;await deleteSavedRoute();routeDlg.close();showRoutes();};
@@ -207,6 +228,7 @@ function bindStartPicker(){
   const pick=i=>{
     startIdx=Math.max(0,Math.min(state.points.length-2,i));$("startRange").value=startIdx;
     $("startLabel").textContent=startIdx?`Start: ${fmtKm(state.distances[startIdx])} • zostaje ${fmtKm(state.totalM-state.distances[startIdx])}`:reversed?"Start: koniec trasy":"Start: początek trasy";
+    drawSummaryProfile(0,$("previewProfile"));
     showRoutePass(previewMap,state.points,state.distances[startIdx]);
     const p=state.points[startIdx];
     if(previewMap){mark||=createDotMarker(previewMap,p,"#1a9c5b",19);mark.setLngLat(coordsOf(p));}

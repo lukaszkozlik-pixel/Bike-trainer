@@ -37,7 +37,7 @@ with sync_playwright() as pw:
     assert g.evaluate('actDlg.scrollWidth<=actDlg.clientWidth+1')
     g.click('#gymDone');g.wait_for_selector('[data-phase=done]');g.click('#gymUndo');g.click('#actToggle');g.click('#gymDone')
     assert g.evaluate('act.gym.finished && act.gym.log.length===2')
-    g.click('#actEnd');g.click('#historyDlg header button')
+    g.click('#actEnd');g.click('#shortSave');g.click('#historyDlg header button')
     print("OK trening od wyboru do zapisu")
     g.set_viewport_size({"width":390,"height":844})
     g.evaluate('mapOptions.source="local"')

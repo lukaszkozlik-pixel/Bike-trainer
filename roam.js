@@ -177,7 +177,7 @@ function downloadTrack(name,points){
   const body=points.map(p=>'<trkpt lat="'+p.lat+'" lon="'+p.lon+'">'+(Number.isFinite(p.ele)?'<ele>'+p.ele+'</ele>':'')+'</trkpt>').join('\n');
   const xml='<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="Elite Train" xmlns="http://www.topografix.com/GPX/1/1"><trk><trkseg>'+body+'</trkseg></trk></gpx>';
   const a=document.createElement("a");
-  a.download=name.replace(/\.gpx$/i,"").replace(/[\\/:*?"<>|]/g,"-")+".gpx";
+  a.download=routeLabel(name).replace(/[\\/:*?"<>|]/g,"-")+".gpx";
   a.href=URL.createObjectURL(new Blob([xml],{type:"application/gpx+xml"}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 }
 function finishRoad(){

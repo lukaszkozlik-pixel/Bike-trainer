@@ -31,7 +31,7 @@ function rideStats(){
   return {time,dist,ascent,speed:time?dist/time:0,power:avg(power),maxPower:max(power),hr:avg(vals("hr")),maxHr:max(vals("hr")),cad:avg(vals("cad").filter(v=>v>0)),kcal:bikeCalories(r)};
 }
 
-const rideTitle=()=>(state.title||state.routeName.replace(/\.gpx$/i,"").replace(/_+/g," ")).trim()||"Trening";
+const rideTitle=()=>(state.title||routeLabel(state.routeName)).trim()||"Trening";
 const fileName=ext=>`${rideTitle().replace(/[\\/:*?"<>|]+/g,"").slice(0,60).trim()||"Trening"} ${new Date(state.rec[0].ts).toLocaleDateString("sv-SE")}.${ext}`;
 async function setTitle(value){
   state.title=value.trim().slice(0,60);const id=state.rec[0].ts;
@@ -89,15 +89,20 @@ function showSummary(showTrack=false){
   const keys=Object.keys(bins).map(Number),top=Math.max(1,...Object.values(bins));
   let hist="";for(let k=Math.min(...keys);keys.length&&k<=Math.max(...keys);k+=10)hist+=`<div><i style="height:${(bins[k]||0)/top*90}px"></i><small>${k}</small></div>`;
   box.innerHTML=`<div id="summaryMap"></div>
-<div class="sum-body"><input id="titleInput" class="sum-title" maxlength="60" aria-label="Tytuł treningu" title="Dotknij, aby zmienić tytuł"><p>${new Date(state.rec[0].ts).toLocaleDateString("pl-PL",{dateStyle:"long"})}${state.points.length?" • kolor śladu = strefa mocy":" • trening stacjonarny"}</p>
+<div class="sum-body"><input id="titleInput" class="sum-title" maxlength="60" aria-label="Tytuł treningu" title="Dotknij, aby zmienić tytuł"><p>${new Date(state.rec[0].ts).toLocaleDateString("pl-PL",{dateStyle:"long"})}${state.points.length?(state.ftp?" • kolor śladu = strefa mocy":""):" • trening stacjonarny"}</p>
 <div id="energyTotal"><div>Spalone kalorie<small>${s.kcal==null?"Brak pomiaru mocy":"Szacunek z zarejestrowanej mocy"}</small></div><b>${kcalText(s.kcal)}</b></div>
 <div class="sum-grid big">${tile(num(s.dist/1000,1),"km","Dystans")}${tile(formatTime(s.time),"","Czas jazdy")}${tile(num(s.speed*3.6,1),"km/h","Śr. prędkość")}${tile(num(s.power),"W","Śr. moc")}</div>
-<div class="sum-grid">${tile(num(s.maxPower),"W","Maks. moc")}${tile(weight&&s.power!=null?num(s.power/weight,2):"—","W/kg",weight?"Moc / kg":"Waga: w Ustawieniach")}${tile(num(s.hr),"bpm","Śr. tętno")}${tile(num(s.cad),"rpm","Kadencja")}${tile(num(s.maxHr),"bpm","Maks. tętno")}${tile(num(s.ascent),"m","Przewyższenie")}</div>
-<h3>Przebieg jazdy</h3><canvas id="sumChart"></canvas>
+<div class="sum-grid">${tile(num(s.maxPower),"W","Maks. moc")}${tile(weight&&s.power!=null?num(s.power/weight,2):"—","W/kg",weight?"Moc / kg":"Waga: w Ustawieniach")}${tile(num(s.hr),"bpm","Śr. tętno")}${tile(num(s.cad),"rpm","Śr. kadencja")}${tile(num(s.maxHr),"bpm","Maks. tętno")}${tile(num(s.ascent),"m","Przewyższenie")}</div>
+<h3>Przebieg jazdy</h3><p class="chartKey">Słupki · moc (W) &nbsp; <span>Linia · tętno (bpm)</span><br>Oś pozioma · czas jazdy (min)</p><canvas id="sumChart"></canvas>
 <h3>Czas w strefach mocy</h3>${state.ftp?POWER_ZONES.map((z,i)=>`<div class="sum-zone"><span>${z.name}</span><i><em style="width:${zoneSec[i]/zTotal*100}%;background:${z.color}"></em></i><span>${formatTime(zoneSec[i])} • ${Math.round(zoneSec[i]/zTotal*100)}%</span></div>`).join(""):"<p>Ustaw FTP, aby zobaczyć strefy.</p>"}
 <h3>Tętno</h3><p>śr. ${num(s.hr)} • maks. ${num(s.maxHr)} bpm</p><div class="sum-hist">${hist}</div>
 <h3>Profil trasy</h3><canvas id="sumProfile"></canvas>
 <div class="sum-actions"><button id="fitBtn" class="primary">Pobierz plik FIT</button><button id="pngBtn" class="primary">Pobierz obrazek</button><button id="closeSumBtn" class="secondary">Zamknij</button></div></div>`;
+  if(state.ftp&&state.points.length){
+    const legend=document.createElement("div");legend.className="summaryLegend";
+    legend.innerHTML=POWER_ZONES.map(z=>`<span style="--zone:`+z.color+`">`+z.name+`</span>`).join("");
+    box.querySelector(".sum-body p").after(legend);
+  }
   addMusicButton(box.querySelector(".sum-actions"),$("closeSumBtn"));
   $("titleInput").value=rideTitle();$("titleInput").oninput=e=>state.title=e.target.value;$("titleInput").onchange=e=>setTitle(e.target.value);
   box.hidden=false;box.scrollTop=0;document.body.style.overflow="hidden";
@@ -107,7 +112,7 @@ function showSummary(showTrack=false){
   if(!state.points.length){
     $("summaryMap").remove();$("sumProfile").previousElementSibling.remove();$("sumProfile").remove();return;
   }
-  if(showTrack&&state.points.length>1){
+  if(showTrack&&!state.simulating&&state.points.length>1){
     const btn=document.createElement("button");btn.className="secondary";btn.textContent="Pobierz GPX";
     btn.onclick=()=>downloadTrack(rideTitle(),state.points);$("pngBtn").after(btn);
   }
@@ -117,16 +122,102 @@ function showSummary(showTrack=false){
 function drawSummaryProfile(done,target){
   const c=target||$("sumProfile"),x=c.getContext("2d"),w=c.clientWidth,h=c.clientHeight,el=state.points.map(p=>p.ele);
   const k=window.devicePixelRatio||1;c.width=w*k;c.height=h*k;x.scale(k,k);
-  const lo=el.reduce((a,b)=>Math.min(a,b)),hi=el.reduce((a,b)=>Math.max(a,b)),X=d=>d/(state.totalM||1)*w,Y=e=>h-8-(e-lo)/((hi-lo)||1)*(h-24);
-  const path=limit=>{x.beginPath();x.moveTo(0,h);let last=0;state.points.forEach((p,i)=>{if(state.distances[i]<=limit){last=X(state.distances[i]);x.lineTo(last,Y(p.ele));}});x.lineTo(last,h);x.fill();};
-  x.fillStyle="#263650";path(state.totalM);x.fillStyle="#9fc43a";const a=X(state.startM||0);x.save();x.beginPath();x.rect(a,0,w-a,h);x.clip();path(done);x.restore();
-  x.fillStyle="#fff";x.font="11px system-ui";x.fillText(`${Math.round(hi)} m`,4,12);
+  const total=state.totalM||1,base=h-20,preview=c.id==="previewProfile";
+  const lo=el.reduce((a,b)=>Math.min(a,b),Infinity),hi=el.reduce((a,b)=>Math.max(a,b),-Infinity);
+  const X=d=>d/total*w,Y=e=>base-3-(e-lo)/((hi-lo)||1)*Math.max(1,base-22);
+  x.beginPath();x.moveTo(0,base);
+  state.points.forEach((p,i)=>x.lineTo(X(state.distances[i]),Y(p.ele)));
+  x.lineTo(w,base);x.closePath();x.fillStyle="#405879";x.fill();
+  x.save();x.clip();x.fillStyle="#70c8aa";
+  if(!preview)x.fillRect(X(state.startM||0),0,Math.max(0,X(done)-X(state.startM||0)),base);
+  x.restore();x.font="11px system-ui";x.fillStyle="#fff";
+  if(Number.isFinite(hi))x.fillText(Math.round(hi)+" m",5,13);
+  const ticks=Math.max(1,Math.min(5,Math.floor(w/80)));
+  for(let i=0;i<=ticks;i++){
+    const d=total*i/ticks;
+    x.textAlign=i===0?"left":i===ticks?"right":"center";
+    x.fillText(i===0?"0 km":(d/1000).toFixed(total<1000?2:1).replace(".",",")+(i===ticks?" km":""),Math.min(w-3,Math.max(3,X(d))),h-5);
+  }
+  if(preview){
+    const px=Math.max(3,Math.min(w-3,X(state.distances[+$("startRange").value]||0)));
+    x.fillStyle="#ffe087";x.fillRect(px-1.5,0,3,base);
+    x.beginPath();x.arc(px,6,5,0,Math.PI*2);x.fill();
+  }
 }
-function finishRide(){
-  if(!state.rec.length)return;
-  if(state.running){if(!confirm("Zakończyć trening?"))return;pauseRoute();}
+window.addEventListener("resize",()=>{
+  if(routeDlg.open&&$("previewProfile"))drawSummaryProfile(0,$("previewProfile"));
+  if(!$("summary").hidden&&$("sumChart")){
+    drawPerformanceChart($("sumChart"));
+    if($("sumProfile"))drawSummaryProfile((state.startM||0)+rideStats().dist);
+    summaryMap?.resize();
+  }
+});
+// Jeden wybór dla całej sesji. Zamknięcie okna pozostawia trening na pauzie.
+const shortWorkoutLimit=180;
+function shortWorkoutChoice(seconds,roaming,removeDraft){
+  const dialog=document.createElement("dialog");
+  dialog.id="shortWorkout";
+  dialog.setAttribute("aria-labelledby","shortQuestion");
+  dialog.innerHTML=`<small>KRÓTKI TRENING · ${formatTime(seconds)}</small>
+    <h2 id="shortQuestion">Zapisać trening?</h2>
+    <p>${roaming?"Zapisz trening w historii i trasę GPX w menu Rower albo odrzuć całość.":"Zapisz trening w historii albo zakończ bez zapisywania."}</p>
+    <button class="primary" id="shortSave" autofocus>Zapisz trening</button>
+    <button class="secondary" id="shortDiscard">Zakończ bez zapisu</button>
+    <button id="shortBack">Wróć do treningu</button>
+    <p role="alert" hidden></p>`;
+  document.body.append(dialog);
+  return new Promise(resolve=>{
+    let busy=false;
+    dialog.oncancel=e=>{if(busy)e.preventDefault();};
+    dialog.onclose=()=>{dialog.remove();resolve(dialog.returnValue||"back");};
+    $("shortBack").onclick=()=>dialog.close("back");
+    $("shortSave").onclick=()=>dialog.close("save");
+    $("shortDiscard").onclick=async()=>{
+      busy=true;
+      for(const b of dialog.querySelectorAll("button"))b.disabled=true;
+      try{
+        await removeDraft();
+        dialog.close("discard");
+      }catch(e){
+        console.warn(e);
+        const error=dialog.querySelector('[role="alert"]');
+        error.textContent="Nie udało się usunąć autozapisu. Spróbuj ponownie.";
+        error.hidden=false;busy=false;
+        for(const b of dialog.querySelectorAll("button"))b.disabled=false;
+      }
+    };
+    dialog.showModal();
+  });
+}
+async function finishRide(){
+  if(!state.rec.length||$("shortWorkout"))return;
+  const seconds=getElapsed();
+  if(!state.simulating&&seconds<=shortWorkoutLimit){
+    if(state.running)pauseRoute();
+    const id=state.rec[0].ts;
+    const choice=await shortWorkoutChoice(seconds,!!state.roam,async()=>{
+      state.discarding=true;
+      try{await rideTx("readwrite",s=>s.delete(id));}
+      catch(e){state.discarding=false;throw e;}
+    });
+    if(choice==="back")return;
+    if(choice==="discard"){
+      state.rec=[];state.powerLog=[];state.hrLog=[];state.done=null;
+      state.discarding=false;state.elapsedBase=0;state.positionM=0;
+      $("finishBtn").disabled=true;
+      clearRoad();releaseRideMap();document.body.classList.remove("paused");
+      goHome();refreshResume();return;
+    }
+  }else if(!confirm(state.simulating?"Zakończyć symulację?":"Zakończyć trening i przejść do podsumowania?"))return;
+  if(state.running)pauseRoute();
   if(document.body.classList.contains("ride-mode"))toggleRideMode();
   const roaming=!!state.roam,track=roaming?finishRoad():null;
-  $("startBtn").disabled=true;document.body.classList.remove("paused");leaveMusic();state.done=state.rec[0].ts;saveRide(true);showSummary(!!track);if(state.simulating)return;if(roaming)archiveRoad(track);if(typeof offerHrMax==="function")setTimeout(()=>offerHrMax(state.rec),500);
+  $("startBtn").disabled=true;
+  document.body.classList.remove("paused");
+  leaveMusic();state.done=state.rec[0].ts;
+  saveRide(true);showSummary(!!track);
+  if(state.simulating)return;
+  if(track)archiveRoad(track);
+  if(typeof offerHrMax==="function")setTimeout(()=>offerHrMax(state.rec),500);
 }
 $("finishBtn").addEventListener("click",finishRide);

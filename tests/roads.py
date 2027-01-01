@@ -81,7 +81,7 @@ with sync_playwright() as pw:
     assert g.evaluate("pointAt(state.positionM+3).lon>pointAt(state.positionM).lon && !state.running")
     print("OK zawrócenie po wznowieniu i drugi zwrot")
     print("OK ponowienie, skręt, ślepa uliczka, pauza offline, prosto")
-    g.click('#menuBtn');g.locator('#rideOptions button',has_text='Zakończ').click()
+    g.click('#menuBtn');g.locator('#rideOptions button',has_text='Zakończ').click();g.click('#shortSave')
     g.wait_for_function('document.querySelector("#summary").innerText.includes("Zapisano ślad GPX")')
     assert g.evaluate('state.totalM>=265 && state.totalM<320 && !state.roam')
     g.click('#closeSumBtn');g.reload()

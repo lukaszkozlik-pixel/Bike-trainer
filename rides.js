@@ -9,7 +9,7 @@ const ridesDB=new Promise((ok,no)=>{const q=indexedDB.open(DEMO?"elite-train-dem
 async function rideTx(mode,fn){const db=await ridesDB;return new Promise((ok,no)=>{const t=db.transaction("rides",mode),q=fn(t.objectStore("rides"));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>no(t.error);});}
 let viewing=null,saveWarned=false;
 async function saveRide(finished=false){
-  if(state.simulating||viewing||!state.rec.length)return;
+  if(state.discarding||state.simulating||viewing||!state.rec.length)return;
   // Zrób migawkę przed pierwszym await. W międzyczasie może nastąpić reset trasy.
   const rec=state.rec.slice(),id=rec[0].ts;
   const ride={id,difficulty:+$("difficulty").value,packId:routePacks.get(state.points)?.id,roam:roadSnapshot(),trainer:state.trainer,name:state.routeName,title:state.title,ftp:state.ftp,elapsed:getElapsed(),
@@ -54,7 +54,7 @@ async function renderHistory(){
   let rides,acts;try{rides=await rideTx("readonly",s=>s.getAll());acts=await actTx("readonly",s=>s.getAll());}catch(e){box.textContent="Nie można odczytać historii.";return;}
   const items=[];
   for(const r of rides){
-    const card=historyCard("bike",r.title||r.name.replace(/\.gpx$/i,"").replace(/_+/g," ")||"Trening",r.id,`${fmtKm(r.dist)} • ${historyTime(r.elapsed)} • ${kcalText(bikeCalories(r.rec))}${r.finished?"":" • niezakończony"}`);
+    const card=historyCard("bike",r.title||routeLabel(r.name)||"Trening",r.id,`${fmtKm(r.dist)} • ${historyTime(r.elapsed)} • ${kcalText(bikeCalories(r.rec))}${r.finished?"":" • niezakończony"}`);
     card.querySelector(".hist-open").onclick=()=>openRide(r);
     if(resumable(r)&&state.rec[0]?.ts!==r.id)cardButton(card,"▶ Wznów","primary",()=>resumeRide(r));
     cardButton(card,"Usuń","secondary",async()=>{if(!confirm("Usunąć ten trening?"))return;if(state.rec[0]?.ts===r.id){state.rec=[];$("finishBtn").disabled=true;document.body.classList.remove("paused");}await rideTx("readwrite",s=>s.delete(r.id));renderHistory();});
@@ -81,10 +81,11 @@ document.querySelector(".ride-top-controls").append(menuBtn);
 const menuDlg=sheet("menuDlg","Menu");
 const item=(label,cls,action)=>{const b=document.createElement("button");b.type="button";b.className=cls;b.textContent=label;b.onclick=()=>{menuDlg.close();action();};menuDlg.lastElementChild.append(b);return b;};
 const mStart=item("▶ Start / wznów","primary",()=>$("startBtn").click());
-const mPause=item("⏸ Pauza","secondary",()=>$("pauseBtn").click());
+const mPause=item("Ⅱ  Pauza","primary",()=> $("pauseBtn").click());mPause.id="menuPause";
 const mFinish=item("⏹ Zakończ trening","secondary",()=>$("finishBtn").click());
 item("⚙️ Ustawienia","secondary",()=>settingsDlg.showModal());
 const homeAction=item("⏏ Menu główne (pauza)","secondary",()=>goHome());
+mFinish.id="endWorkout";homeAction.after(mFinish);
 menuBtn.onclick=()=>{menuDlg.classList.remove("musicOnly");menuDlg.querySelector("h2").textContent="Menu";mStart.textContent=state.waiting?"▶ Zacznij teraz":"▶ Start / wznów";mStart.disabled=$("startBtn").disabled;mPause.disabled=$("pauseBtn").disabled;mFinish.disabled=$("finishBtn").disabled;menuDlg.showModal();menuDlg.scrollTop=0;};
 
 // Start włącza pełny ekran (tylko gdy jazda faktycznie ruszyła).
@@ -92,7 +93,10 @@ $("startBtn").addEventListener("click",()=>{if(state.running&&!document.body.cla
 
 /* Przyciski w prawym dolnym rogu mapy (nad panelem z wykresem). */
 const mapButtons=document.createElement("div");mapButtons.id="mapButtons";
-mapButtons.append($("followMapBtn"),menuBtn);$("rideStage").append(mapButtons);
+const quickPause=document.createElement("button");
+quickPause.id="quickPause";quickPause.hidden=true;quickPause.textContent="Ⅱ Pauza";quickPause.className="primary";
+quickPause.onclick=()=> $("pauseBtn").click();
+mapButtons.append($("followMapBtn"),quickPause,menuBtn);$("rideStage").append(mapButtons);
 const rideLayerBtn=layerButton();mapButtons.prepend(rideLayerBtn);
 mapButtons.prepend($("perspectiveBtn"));
 

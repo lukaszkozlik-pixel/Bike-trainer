@@ -77,7 +77,7 @@ with sync_playwright() as pw:
     print("OK   ruch, dane FTMS, widok 2D i powrót do śledzenia")
     page.wait_for_function("state.rec.at(-1).dist > 35")
     page.click("#menuBtn")
-    page.locator("#menuDlg button",has_text="Zakończ trening").click()
+    page.locator("#menuDlg button",has_text="Zakończ trening").click();page.click('#shortSave')
     page.wait_for_selector("#summaryMap")
     print("OK   zakończenie jazdy")
     page.evaluate("summaryMap.jumpTo({center:coordsOf(state.points[0]),zoom:16})")

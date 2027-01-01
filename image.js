@@ -3,8 +3,10 @@
 function tile(url){return new Promise(ok=>{const i=new Image();i.crossOrigin="anonymous";i.onload=()=>ok(i);i.onerror=()=>ok(null);setTimeout(()=>ok(null),6000);i.src=url;});}
 async function drawMapImage(x,W,H){
   const P=state.points,merc=(p,z)=>{const n=256*2**z,s=Math.sin(p.lat*Math.PI/180);return [(p.lon+180)/360*n,(.5-Math.log((1+s)/(1-s))/(4*Math.PI))*n];};
-  let z=17,xs,ys;
-  for(;;z--){const m=P.map(p=>merc(p,z));xs=m.map(a=>a[0]);ys=m.map(a=>a[1]);var x0=xs.reduce((a,b)=>Math.min(a,b)),x1=xs.reduce((a,b)=>Math.max(a,b)),y0=ys.reduce((a,b)=>Math.min(a,b)),y1=ys.reduce((a,b)=>Math.max(a,b));if(z<=2||(x1-x0<W-100&&y1-y0<H-100))break;}
+  const ridden=state.rec.filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lon));
+  const frame=ridden.length>1?ridden:P;
+  let z=18,xs,ys;
+  for(;;z--){const m=frame.map(p=>merc(p,z));xs=m.map(a=>a[0]);ys=m.map(a=>a[1]);var x0=xs.reduce((a,b)=>Math.min(a,b)),x1=xs.reduce((a,b)=>Math.max(a,b)),y0=ys.reduce((a,b)=>Math.min(a,b)),y1=ys.reduce((a,b)=>Math.max(a,b));if(z<=2||(x1-x0<W-100&&y1-y0<H-100))break;}
   const ox=(x0+x1-W)/2,oy=(y0+y1-H)/2,jobs=[];
   x.save();x.beginPath();x.rect(0,0,W,H);x.clip(); // kafle nie mogą wyjść pod tytuł
   const local=routePacks.get(P);
@@ -44,9 +46,9 @@ async function downloadPNG(){
     text(title,50,705,size);
     text(`ELITE TRAIN • ${new Date(state.rec[0].ts).toLocaleDateString("pl-PL",{dateStyle:"long"})}`,50,748,26,"#cff412");
     const n=(v,d=0)=>v==null?"—":v.toFixed(d).replace(".",",");
-    [[n(s.dist/1000,1)+" km","Dystans"],[formatTime(s.time),"Czas"],[n(s.speed*3.6,1)+" km/h","Śr. prędkość"],[n(s.power)+" W","Śr. moc"],[n(s.maxPower)+" W","Maks. moc"],[n(s.hr)+" bpm","Śr. tętno"],[n(s.cad)+" rpm","Kadencja"],[n(s.ascent)+" m","Przewyższenie"]].forEach(([v,l],i)=>{const px=50+i%4*255,py=835+Math.floor(i/4)*105;text(v,px,py,42);text(l,px,py+34,22,"#9aabb8",false);});
+    [[n(s.dist/1000,1)+" km","Dystans"],[formatTime(s.time),"Czas"],[n(s.speed*3.6,1)+" km/h","Śr. prędkość"],[n(s.power)+" W","Śr. moc"],[n(s.maxPower)+" W","Maks. moc"],[n(s.hr)+" bpm","Śr. tętno"],[n(s.cad)+" rpm","Śr. kadencja"],[n(s.ascent)+" m","Przewyższenie"]].forEach(([v,l],i)=>{const px=50+i%4*255,py=835+Math.floor(i/4)*105;text(v,px,py,42);text(l,px,py+34,22,"#9aabb8",false);});
     text("Spalone kalorie (szac.)   "+kcalText(s.kcal),50,1040,28,"#98ebc4");
-    text("Przebieg jazdy",50,1080);const offscreen=(height,draw)=>{const el=document.createElement("canvas");el.style.cssText=`position:fixed;left:-9999px;top:0;width:490px;height:${height}px`;document.body.append(el);draw(el);el.remove();return el;};
+    text("Moc (W) · słupki     Tętno (bpm) · linia     Czas (min)",50,1080,26);const offscreen=(height,draw)=>{const el=document.createElement("canvas");el.style.cssText=`position:fixed;left:-9999px;top:0;width:490px;height:${height}px`;document.body.append(el);draw(el);el.remove();return el;};
     x.drawImage(offscreen(150,el=>drawPerformanceChart(el)),50,1090,980,300);
     text("Czas w strefach mocy",50,1440);
     const sec=POWER_ZONES.map(z=>state.rec.filter(p=>currentPowerZone(p.power)===z).length),total=sec.reduce((a,b)=>a+b,0)||1;

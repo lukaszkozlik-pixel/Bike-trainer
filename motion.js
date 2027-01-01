@@ -12,7 +12,7 @@ rideSettings.innerHTML=`<h3>Jazda na trasie</h3>
 <label>Masa roweru (kg)<input type="number" min="3" max="60" step="0.1" id="bikeMass"></label>
 <label>Nawierzchnia<select id="surfaceKind"><option value="road">Asfalt</option><option value="rough">Nierówny asfalt</option><option value="dirt">Szuter</option></select></label>
 <label>Automatyczna nawierzchnia<input type="checkbox" id="autoSurface"></label>
-<small>Używamy dróg z mapy offline lub danych OpenStreetMap. W trybie online fragmenty śladu są przesyłane do Overpass API. Gdy brak danych, obowiązuje wybór ręczny.</small>
+<details class="apiInfo"><summary>Źródła danych o nawierzchni</summary><small>Używamy dróg z mapy offline lub danych OpenStreetMap. W trybie online fragmenty śladu są przesyłane do Overpass API. Gdy brak danych, obowiązuje wybór ręczny.</small></details>
 <details id="aeroOptions"><summary>Zaawansowane · opór powietrza</summary>
 <label>Wzrost (cm)<input type="number" id="riderHeight" min="100" max="230" step="1"></label>
 <label>Pozycja<select id="riderPosture"><option value="low">Niska</option><option value="normal">Zwykła</option><option value="high">Wyprostowana</option><option value="legacy">Jak w 2.4.0</option></select></label>
@@ -58,7 +58,7 @@ function equilibriumSpeed(power,grade,mass,area){
 }
 const motionDefaults={riderHeight:178,riderPosture:"normal",dragAdjust:100,showSim:false,useMotion:true,bikeKind:"road",bikeMass:9,surfaceKind:"road",autoSurface:true};
 for(const [id,fallback] of Object.entries(motionDefaults)){
-  const input=$(id),key="eliteTrain_"+id,stored=preferences.getItem(key)??String(fallback);
+  const input=$(id),key=id==="showSim"?"eliteTrain_simEnabled270":"eliteTrain_"+id,stored=preferences.getItem(key)??String(fallback);
   if(input.type==="checkbox")input.checked=stored==="true";
   else{
     input.value=stored;

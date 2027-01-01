@@ -152,7 +152,7 @@ ${slopeLegend()}
 <label>Cieniowanie terenu<input type="checkbox" id="shade"></label>
 <label>Teren 3D podczas jazdy<input type="checkbox" id="terrain"></label>
 <label>Wysokość wzniesień<select id="terrainScale"><option value="1">1×</option><option value="1.5">1,5×</option><option value="2">2×</option><option value="3">3×</option></select></label>
-<p>Wysokości pobieramy na bieżąco z Amazon S3. Bez internetu potrzebny jest pakiet z terenem 3D. Skala zmienia tylko obraz. Pas i opór trenażera korzystają z profilu GPX.</p>`;
+<details class="apiInfo"><summary>Skąd pochodzą wysokości?</summary><p>Wysokości pobieramy na bieżąco z Amazon S3. Bez internetu potrzebny jest pakiet z terenem 3D. Skala zmienia tylko obraz. Pas i opór trenażera korzystają z profilu GPX.</p></details>`;
 $("themeCard").after(terrainCard);
 function sourceHint(){
   $("sourceHint").textContent=({auto:"Używa pobranej mapy, a jeśli jej nie ma, korzysta z internetu.",online:"Gdy przeglądarka zgłosi brak sieci, włączy się pobrana mapa.",local:"Nie pobiera tła GPX z sieci. Bez pakietu widać sam ślad."})[mapOptions.source];

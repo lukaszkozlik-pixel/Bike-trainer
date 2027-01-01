@@ -2,7 +2,7 @@
    Flaga sesji jest niezależna od ustawienia dla kolejnej trasy. */
 home.querySelector("h1").insertAdjacentHTML("beforeend",'<small class="simNotice">Symulacja jazdy włączona</small>');
 $("genGo").insertAdjacentHTML("beforebegin",'<span class="simNotice">Symulacja włączona · bez zapisu</span>');
-menuBtn.insertAdjacentHTML("beforebegin",'<button id="simToggle" aria-controls="simPanel" aria-expanded="false" hidden>SIM</button>');
+menuBtn.insertAdjacentHTML("beforebegin",'<button id="simToggle" aria-controls="simPanel" aria-expanded="false" hidden>SIM – sterowanie</button>');
 $("rideStage").insertAdjacentHTML("beforeend",`
 <section id="simPanel" hidden aria-label="Sterowanie symulacją">
   <div><b>Symulacja · bez zapisu</b><button id="simHide" aria-label="Zwiń panel">×</button></div>
@@ -42,7 +42,7 @@ function simFrame(){
     lastCadence:Math.round(82+9*Math.sin(t*Math.PI/30)),cadenceAt:now,sensorSpeed:25,lastSpeedAt:now});
   consumeBikeFrame(now,true);
   $("power").textContent=power;$("cadence").textContent=state.lastCadence;
-  $("speed").textContent=state.lastSpeed.toFixed(1);updateHeartRateUI();
+  $("speed").textContent=state.lastSpeed.toFixed(1).replace(".",",");updateHeartRateUI();
   if(Math.floor(t)!==state.simSecond){
     state.simSecond=Math.floor(t);recordPerformanceSample("power");recordPerformanceSample("hr");
   }

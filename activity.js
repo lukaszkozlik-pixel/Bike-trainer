@@ -46,7 +46,7 @@ function openActivity(kind){
   act={id:Date.now(),kg:Number(preferences.getItem("eliteTrainKg"))||null,kind,title:kind==="run"?"Bieg":"Trening siłowy",elapsed:0,dist:0,up:0,down:0,steps:0,rec:[],running:false};steps=0;lastFix=null;
   actDlg.classList.toggle("strengthMode",kind==="gym");delete actDlg.dataset.phase;
   actDlg.querySelector("h2").textContent=act.title;
-  actDlg.lastElementChild.innerHTML=`${kind==="run"?'<div class="card"><label><input id="noGPS" type="checkbox"> Bieg bez GPS</label><label id="manualKmBox" hidden>Dystans z bieżni w km (opcjonalnie)<input type="text" inputmode="decimal" id="manualKm" placeholder="np. 5,25"><small>Wpisz łączny dystans przed zakończeniem biegu.</small></label></div>':""}<div id="actLive"></div><p id="actHrState"></p><button id="actToggle" type="button" class="primary"></button><button id="actEnd" type="button" class="secondary">⏹ Zakończ i zapisz</button><p>Nie wygaszaj ekranu: po zablokowaniu telefonu GPS i czujniki mogą przestać działać.</p>`;
+  actDlg.lastElementChild.innerHTML=`${kind==="run"?'<div class="card"><label><input id="noGPS" type="checkbox"> Bieg bez GPS</label><label id="manualKmBox" hidden>Dystans z bieżni w km (opcjonalnie)<input type="text" inputmode="decimal" id="manualKm" placeholder="np. 5,25"><small>Wpisz łączny dystans przed zakończeniem biegu.</small></label></div>':""}<div id="actLive"></div><p id="actHrState"></p><button id="actToggle" type="button" class="primary"></button><button id="actEnd" type="button" class="secondary">⏹ Zakończ trening</button><p>Nie wygaszaj ekranu: po zablokowaniu telefonu GPS i czujniki mogą przestać działać.</p>`;
   if(kind==="run"){
     const check=$("noGPS"),km=$("manualKm");
     check.checked=preferences.getItem("eliteTrainIndoor")==="1";
@@ -75,8 +75,18 @@ function openActivity(kind){
     actTimer??=setInterval(actTick,1000);drawAct();
   };
   $("actEnd").onclick=async()=>{if(act.indoor&&!$("manualKm").reportValidity())return;
-    if(act.running)actTick();
-    if(!confirm("Zakończyć i zapisać trening?"))return;
+    if($("shortWorkout"))return;
+    const seconds=act.elapsed+(act.running?(Date.now()-lastTick)/1000:0);
+    if(seconds<=shortWorkoutLimit){
+      if(act.running)$("actToggle").click();
+      const id=act.id;
+      const choice=await shortWorkoutChoice(act.elapsed,false,()=>actTx("readwrite",s=>s.delete(id)));
+      if(choice==="back")return;
+      if(choice==="discard"){leaveMusic();stopActivity();actDlg.close();return;}
+    }else{
+      if(act.running)actTick();
+      if(!confirm("Zakończyć i zapisać trening?"))return;
+    }
     act.running=false;
     if(act.indoor)for(const r of act.rec){r.dist=act.dist*r.t/(act.elapsed||1);r.speed=act.dist?3.6*act.dist/act.elapsed:null;}
     leaveMusic();await saveAct();const rec=act.rec;stopActivity();actDlg.close();offerHrMax(rec);renderHistory();historyDlg.showModal();};

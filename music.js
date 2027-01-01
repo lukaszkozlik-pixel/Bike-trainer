@@ -19,7 +19,9 @@ music.innerHTML=`<div class="music-head"><div id="audioTabs"><button id="modeFil
 <small role="status" id="audioInfo">Pliki pozostają na urządzeniu.</small>`;
 const actions=menuDlg.lastElementChild;
 actions.id="rideOptions";
-const menuGrid=document.createElement("div");menuGrid.id="menuGrid";menuDlg.append(menuGrid);menuGrid.append(music,actions);
+const menuGrid=document.createElement("div");menuGrid.id="menuGrid";menuDlg.append(menuGrid);const playerColumn=document.createElement("div");playerColumn.id="playerColumn";
+playerColumn.append(mPause,music);menuGrid.append(playerColumn,actions);
+music.classList.add("emptyPlayer");
 const player=$("audio"),list=$("playlist");
 let tracks=[],trackIndex=0,trackURL="";
 function loadSong(i,play=true){
@@ -39,10 +41,10 @@ function loadSong(i,play=true){
 function musicFiles(input,append){
   const files=Array.from(input.files).filter(f=>f.type.startsWith("audio/")||/\.(mp3|wav|m4a|aac|flac|ogg|opus|oga|weba)$/i.test(f.name));
   input.value="";
-  if(!files.length){$("audioInfo").textContent="Nie znaleziono plików audio.";return;}
+  if(!files.length){if(!tracks.length)alert("Nie znaleziono plików audio.");$("audioInfo").textContent="Nie znaleziono plików audio.";return;}
   files.sort((a,b)=>(a.webkitRelativePath||a.name).localeCompare(b.webkitRelativePath||b.name,"pl",{numeric:true}));
   const keep=append&&tracks.length;
-  tracks=keep?tracks.concat(files):files;
+  tracks=keep?tracks.concat(files):files;music.classList.remove("emptyPlayer");
   list.replaceChildren(...tracks.map((f,i)=>new Option(f.name,String(i))));
   list.selectedIndex=keep?trackIndex:0;
   $("trackCount").textContent=(list.selectedIndex+1)+" / "+tracks.length;
@@ -96,6 +98,7 @@ function radioConnection(){
 }
 function audioMode(radio){
   if(radioMode===radio)return;
+  music.classList.toggle("emptyPlayer",!radio&&!tracks.length);
   radioMode=radio;player.pause();player.removeAttribute("src");player.load();
   if(trackURL){URL.revokeObjectURL(trackURL);trackURL="";}
   $("modeFiles").setAttribute("aria-pressed",String(!radio));
@@ -144,3 +147,45 @@ $("stationDelete").onclick=()=>{
 radioOptions();
 window.addEventListener("online",radioConnection);
 window.addEventListener("offline",radioConnection);
+
+// Tylko na życzenie. Zapisujemy kopie audio, bez automatycznego dostępu
+// do folderu i bez uruchamiania dźwięku przy ponownym otwarciu aplikacji.
+{
+  $("localPanel").insertAdjacentHTML("beforeend",'<div id="rememberSongs"><button id="keepSongs" class="secondary">Zapamiętaj listę</button><button id="forgetSongs" hidden class="secondary">Usuń zapisane kopie</button></div>');
+  const keep=$("keepSongs"),forget=$("forgetSongs");
+  const db=new Promise((ok,no)=>{
+    const req=indexedDB.open(DEMO?"elite-demo-playlist":"elite-playlist",1);
+    req.onupgradeneeded=()=>req.result.createObjectStore("audio");
+    req.onsuccess=()=>ok(req.result);req.onerror=()=>no(req.error);
+  });
+  async function audioStore(op,files){
+    const base=await db;
+    return new Promise((ok,no)=>{
+      const tx=base.transaction("audio",op==="get"?"readonly":"readwrite");
+      const store=tx.objectStore("audio");
+      const job=op==="get"?store.get("list"):op==="put"?store.put(files,"list"):store.delete("list");
+      tx.oncomplete=()=>ok(job.result);tx.onabort=()=>no(tx.error);
+    });
+  }
+  async function remember(save){
+    const mb=(tracks.reduce((a,f)=>a+f.size,0)/1048576).toLocaleString("pl-PL",{maximumFractionDigits:1});
+    if(!confirm(save?"Zapisać kopie utworów w tej przeglądarce ("+mb+" MB)? Zastąpią poprzednią listę.":"Usunąć zapisane kopie? Oryginały i bieżąca kolejka pozostaną bez zmian."))return;
+    keep.disabled=forget.disabled=true;
+    try{
+      await audioStore(save?"put":"delete",tracks);
+      forget.hidden=!save;
+      audioHint.textContent=save?"Lista wróci po uruchomieniu aplikacji.":"Usunięto kopie z pamięci przeglądarki.";
+    }catch{audioHint.textContent="Nie udało się zmienić listy. Sprawdź wolne miejsce w przeglądarce.";}
+    finally{keep.disabled=forget.disabled=false;}
+  }
+  keep.onclick=()=>remember(true);forget.onclick=()=>remember(false);
+  audioStore("get").then(files=>{
+    if(!files?.length)return;
+    forget.hidden=false;
+    if(tracks.length)return;
+    tracks=files;
+    list.replaceChildren(...tracks.map((f,i)=>new Option(f.name,String(i))));
+    music.classList.remove("emptyPlayer");
+    if(!radioMode)loadSong(0,false);
+  }).catch(()=>{keep.hidden=true;});
+}

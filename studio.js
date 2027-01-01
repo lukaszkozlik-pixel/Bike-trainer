@@ -2,7 +2,7 @@
 const ergDlg=sheet("ergDlg","Rower / ERG");
 const ergTile=document.createElement("button");
 ergTile.dataset.go="erg";
-ergTile.innerHTML='<i>'+svgIcon("M3 19h18M5 15V9m5 6V4m5 11V8m5 7V5")+'</i>Rower / ERG';
+ergTile.innerHTML='<i>'+svgIcon("M3 19h18M5 15V9m5 6V4m5 11V8m5 7V5")+'</i>Rower / ERG<small>Opór i plany</small>';
 home.querySelector('[data-go="routes"]').after(ergTile);
 ergDlg.lastElementChild.innerHTML=`
 <div class="seg" id="trainerModes"><button data-mode-id="power">ERG · waty</button><button data-mode-id="resistance">Opór</button><button data-mode-id="plan">Plany ERG</button></div>
@@ -131,7 +131,7 @@ function renderTrainer(){
   }
   $("hudTime").textContent=formatTime(getElapsed());
   $("hudLeft").textContent=fmtKm(state.extraM+state.positionM-state.startM);
-  $("hudDone").textContent="przejechano";
+  $("hudDone").textContent="przejechane";
 }
 function nudge(dir){
   const t=state.trainer,r=targetRange(t.mode);if(!r)return;if(t.steps)return adjustStage(dir<0?"less":"more");

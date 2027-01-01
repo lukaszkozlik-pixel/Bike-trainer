@@ -1849,7 +1849,7 @@ body.ride-mode #rideStage.indoor[data-layout=erg] #planChart{height:clamp(88px,1
 body.ride-mode #rideStage.indoor[data-layout=erg] #performanceChart{height:8dvh}
 body.ride-mode #rideStage.indoor[data-layout=erg] #studio svg{height:12dvh}
 @media(orientation:landscape){
- body.ride-mode #rideStage:is([data-layout=climb],[data-layout=sport]){grid-template-areas:"map dash" "buttons dash";grid-template-columns:1fr minmax(305px,44vw);grid-template-rows:1fr auto}
+ body.ride-mode #rideStage[data-layout]:is([data-layout=climb],[data-layout=sport]){grid-template-areas:"map dash" "buttons dash";grid-template-columns:1fr minmax(305px,44vw);grid-template-rows:1fr auto}
  :is([data-layout=climb],[data-layout=sport]) #dashboard{justify-content:safe center}
  [data-layout=sport] #metricGrid{grid-template-columns:1fr 1fr}
  [data-layout=sport] #metricGrid span{display:inline}
@@ -2147,3 +2147,95 @@ body.simEnabled .simNotice{display:block!important;text-align:center;font-size:1
 #profileGroup :is(#weightStatus,#hrMaxStatus,#ftpStatus){margin:4px 0 12px;font-size:13px;color:var(--md-on-var)}
 #smoothingValue{white-space:nowrap}
 #lookGroup .swatches{flex-wrap:wrap}
+
+/* Jazda 2.7 */
+#home .tiles :is([data-go=routes],[data-go=erg]) small{display:block;color:inherit;font-weight:450;font-size:13px;margin-top:3px;opacity:.85}
+@media(orientation:landscape) and (max-height:490px){
+ #home .tiles :is([data-go=routes],[data-go=erg]){display:grid;grid-template-columns:auto 1fr;gap:0 10px}
+ #home .tiles :is([data-go=routes],[data-go=erg]) i{grid-row:span 2}
+}
+#routeDlg .go{position:relative;width:min(100%,600px);margin:0 auto;padding:8px 0 max(8px,env(safe-area-inset-bottom));z-index:20;}
+#routeDlg .go button{box-shadow:0 3px 14px #0005}
+#routeDlg .go .simNotice{padding:3px 10px;background:#233340;border-radius:20px;color:#ffe4a3}
+#routeDlg .manageRoute{display:flex;gap:8px;margin:12px 0}
+#routeDlg .manageRoute button{flex:1;min-width:0;margin:0;padding:8px}
+#delRoute,#menuDlg #endWorkout{width:100%;background:#60252d;color:#ffdddd;border:1px solid #e2818a;font-weight:700}
+:root[data-theme=light] #delRoute{background:#ffdfdf;color:#8f1722}
+#packState:not(:empty){display:block;font-weight:450;font-size:13px}
+#offlinePanel summary,.apiInfo summary{cursor:pointer;font-weight:650;padding:6px 0}
+.apiInfo{margin:8px 0;font-size:14px}
+#simGroup label{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+#showSim{width:24px;height:24px;accent-color:var(--md-primary)}
+#menuDlg.sheet,#rideStage,#summary,#endDlg{background:var(--md-surface)}
+#playerColumn{min-width:0}
+#menuDlg #menuPause{width:100%;min-height:50px;margin:0 0 12px;font-size:19px;background:var(--md-primary);color:var(--md-on-primary)}
+#menuDlg #menuPause:disabled,#menuDlg.musicOnly #menuPause,#music.emptyPlayer :is(.now,audio,#trackCount,#audioInfo),#music.emptyPlayer #localPanel .player-row:first-child{display:none}
+#menuDlg #rideOptions #endWorkout{margin-top:16px}
+#menuDlg #music{background:var(--md-c);color:var(--md-on);border-radius:24px}
+#menuDlg #music :is(small,summary,label),#menuDlg #viewSwitch{color:var(--md-on-var)}
+#menuDlg #music :is(#audioTabs,#playlist,#stationList,input),#menuDlg #liveLayout{background:var(--md-surface);color:var(--md-on)}
+#menuDlg #music #audioTabs [aria-pressed=true],#menuDlg #music #cover,#menuDlg #music .primary,#menuDlg #rideOptions .primary{background:var(--md-primary);color:var(--md-on-primary)}
+#menuDlg #music .secondary,#menuDlg #music :is(#prevTrack,#nextTrack),#menuDlg #rideOptions button.secondary:not(#endWorkout){background:var(--md-sec-c);color:var(--md-on)}
+body.ride-mode #rideStage #pauseResume{background:var(--md-primary-c);border-color:var(--md-primary);color:var(--md-on);border-radius:24px}
+#pauseResume small{color:var(--md-primary)}
+#rideStage :is(#mapButtons,#hud,#dashboard,.ride-bottom){background:var(--md-surface)}
+#rideStage #metricGrid>div{background:var(--md-c-high)}
+#rideStage #metricGrid .inZone :is(small,span){color:inherit}
+#rideStage #metricGrid .inZone{text-shadow:0 1px 2px #0001}
+#rideStage #mapButtons #quickPause,#rideStage #mapButtons #menuBtn{background:var(--md-primary);color:var(--md-on-primary)}
+#rideStage #mapButtons #quickPause{background:var(--md-primary-c);color:var(--md-primary)}
+#rideStage #mapButtons button{padding:6px 9px;min-height:40px}
+#rideStage #mapButtons #simToggle{font-size:12px}
+#hudGhost:empty{display:none}
+#climbPanel>div{align-items:center;gap:6px}
+#climbPanel #ascentLive{color:var(--md-primary);font-weight:600}
+#leaveClimb{padding:0;min-width:38px;min-height:38px;background:var(--md-sec-c);color:var(--md-on)}
+#summary .chartKey{font-size:13px;line-height:1.55;color:var(--md-on-var)}
+#summary .chartKey span{color:#ff8494}
+@media (orientation:landscape) and (max-height:540px){
+ body.ride-mode #rideStage[data-layout=classic]:not(.indoor) #hud{max-height:53dvh;padding-block:4px;overflow:auto}
+ body.ride-mode #rideStage[data-layout=classic]:not(.indoor) #hudProfile{height:clamp(34px,10dvh,52px)}
+ body.ride-mode #rideStage[data-layout=classic]:not(.indoor) .ride-bottom{padding:4px 9px;display:grid;grid-template-rows:auto minmax(60px,1.35fr) auto minmax(36px,1fr);gap:2px}
+ body.ride-mode #rideStage[data-layout=classic]:not(.indoor) .zone-current{display:none}
+ body.ride-mode #rideStage[data-layout=classic]:not(.indoor) :is(#performanceChart,#profile){height:100%;min-height:0;margin:0}
+ #rideStage #mapButtons button{font-size:12px;min-height:36px;padding:5px 7px}
+}
+#routeDlg[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;padding-bottom:0}
+#routeDlg[open]>div:not(.go){width:100%;margin:0 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
+#routeDlg header h2{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#routeDlg header .musicLink{margin-left:auto}
+#routeDlg[open] .go{zoom:1}
+#routeDlg #goBtn{min-height:50px}
+@media (orientation:landscape) and (max-height:490px){
+ #routeDlg[open]{padding-top:4px}
+ #routeDlg #goBtn{min-height:42px}
+ #routeDlg[open] .routeActions:has(.simNotice){display:flex;align-items:center;justify-content:center}
+ #routeDlg .simNotice{flex:0 0 32%}
+ #routeDlg header{margin-bottom:3px}
+ #routeDlg header button{height:39px;min-height:39px}
+}
+body.ride-mode #rideStage[data-layout]:not([data-layout=classic]) #dashboard{background:var(--md-surface)}
+#rideStage #metricGrid>div:not(.inZone){background:var(--md-c-high)}
+#rideStage .hud-power,#rideStage #metricGrid .inZone{color:#081626;text-shadow:none}
+#rideStage .hud-power :is(small,em,#hudZone,strong){color:inherit;text-shadow:none}
+#rideStage .hud-power:not([style*="background"]){color:white}
+#rideStage #pauseResume{font-family:inherit}
+#menuDlg #music #audioInfo:not(:empty){font-size:13px}
+#menuDlg #music #trackName{color:var(--md-on)}
+#rememberSongs{display:flex;flex-wrap:wrap;gap:6px;margin-block:8px}
+#music.emptyPlayer #rememberSongs{display:none}
+#menuDlg #music #rememberSongs button{font-size:13px;flex:auto;padding:6px 10px;min-height:36px}
+#menuDlg #music .player-row>button{flex:auto}
+#menuDlg #music .player-row:has(select) button{flex:none}
+#summary .summaryLegend{display:flex;gap:5px;margin:6px 0;justify-content:space-between}
+#summary .summaryLegend span{flex:1;text-align:center;border-top:5px solid var(--zone);padding-top:4px;color:var(--md-on);font-size:12px}
+
+#shortWorkout{box-sizing:border-box;width:min(92vw,400px);max-height:92dvh;background:var(--md-surface);color:var(--md-on);border:none;border-radius:26px;padding:22px;box-shadow:0 12px 54px #0005}
+#shortWorkout::backdrop{background:#050a14a6}
+#shortWorkout small{color:var(--md-primary);font-weight:700;letter-spacing:.06em}
+#shortWorkout h2{margin:8px 0;font-size:23px}
+#shortWorkout p{margin:8px 0 16px;line-height:1.4;color:var(--md-on-var)}
+#shortWorkout button{display:block;width:100%;margin-top:8px;min-height:46px;font-size:16px}
+#shortDiscard{background:var(--md-c-high);color:var(--md-on)}
+#shortBack{background:transparent;color:var(--md-primary)}
+@media(max-height:400px){#shortWorkout{padding:14px 20px}#shortWorkout button{min-height:40px;margin-top:5px}#shortWorkout p{margin:5px 0 8px}}

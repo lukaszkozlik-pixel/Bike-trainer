@@ -89,6 +89,10 @@ function repairGpxSpikes(route){
     group.append(...cards);box.append(group);
   }
   $("lookGroup").append(night,hours,hours.nextElementSibling);
+  const simGroup=document.createElement("details"),simLabel=$("showSim").closest("label");
+  simGroup.id="simGroup";simGroup.className="settingsGroup";
+  simGroup.innerHTML="<summary>Symulacja jazdy</summary>";
+  simGroup.append(simLabel,simLabel.nextElementSibling);box.append(simGroup);
   $("lookGroup").after($("tileSettings"));
   $("packFiles").className="settingsGroup";
   $("mapGroup").after($("packFiles"));

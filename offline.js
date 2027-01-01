@@ -143,16 +143,16 @@ async function preparePack(id,points,width,terrain,controller,progress){
 }
 function offlinePanel(id,original,redraw){
   let pack=routePacks.get(original);
-  const panel=document.createElement("section");panel.id="offlinePanel";
-  panel.innerHTML=`<div id="packState" role="status"></div>
+  const panel=document.createElement("details");panel.id="offlinePanel";
+  panel.innerHTML=`<summary>Mapa offline <span id="packState" role="status"></span></summary>
   <label id="packChoice" hidden><input type="checkbox" id="usePack" checked> Używaj pobranej mapy</label>
   <div id="packOptions"><label>Pas po każdej stronie<select id="packWidth"><option value="500">500 m</option><option value="1000" selected>1 km</option><option value="2000">2 km</option></select></label>
   <label><input id="packTerrain" type="checkbox" checked> Teren 3D</label></div>
-  <small id="packPrivacy">Drogi, lasy i woda z OpenStreetMap. Fragmenty śladu trafią do Overpass API, a numery kafli wysokości do Amazon S3. Bez zdjęć satelitarnych.</small>
+  <details class="apiInfo"><summary>Źródła i prywatność</summary><small id="packPrivacy">Drogi, lasy i woda z OpenStreetMap. Fragmenty śladu trafią do Overpass API, a numery kafli wysokości do Amazon S3. Bez zdjęć satelitarnych.</small></details>
   <progress id="packProgress" hidden></progress>
   <button class="secondary" id="preparePack"></button>
   <button class="secondary" id="deletePack">Usuń tylko mapę</button>`;
-  $("trackDownload").before(panel);
+  $("trackDownload").parentElement.before(panel);
   const status=$("packState"),bar=$("packProgress"),btn=$("preparePack"),del=$("deletePack"),width=$("packWidth"),terrain=$("packTerrain");
   const use=$("usePack");
   function paint(msg=""){

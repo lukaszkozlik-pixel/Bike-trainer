@@ -45,7 +45,7 @@ with sync_playwright() as pw:
     assert g.evaluate('parseFloat(planCursor.style.left)>25 && planNow.textContent.includes("Z4")')
     snap('live14')
     g.set_viewport_size({"width":844,"height":390});g.wait_for_timeout(400);snap("wide14")
-    g.click('#menuBtn');g.locator('#rideOptions button',has_text="Zakończ").click()
+    g.click('#menuBtn');g.locator('#rideOptions button',has_text="Zakończ").click();g.click('#shortSave')
     g.wait_for_selector("#energyTotal");snap("energy14")
     assert 'kcal' in g.inner_text("#energyTotal")
     assert g.evaluate('bikeCalories([{t:1,power:null}])===null && Math.round(bikeCalories(Array.from({length:3600},(_,i)=>({t:i+1,power:200}))))===720')

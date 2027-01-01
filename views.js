@@ -2,8 +2,8 @@
 const layouts={classic:"Klasyczny",map:"Mapa",sport:"Sportowy",erg:"ERG",minimal:"Minimalistyczny",climb:"Podjazd"};
 const fieldInfo={
   watts:["Moc","W"],heart:["Tętno","bpm"],cad:["Kadencja","rpm"],time:["Czas",""],
-  speed:["Prędkość","km/h"],dist:["Dystans","km"],grade:["Nachylenie","%"],height:["Wysokość","m"],
-  left:["Do mety","km"],avg:["Śr. prędkość","km/h"],zone:["Strefa mocy",""],target:["Cel ERG","W"]
+  speed:["Prędkość","km/h"],dist:["Przejechane","km"],grade:["Nachylenie","%"],height:["Wysokość","m"],
+  left:["Zostało","km"],avg:["Śr. prędkość","km/h"],zone:["Strefa mocy",""],target:["Cel ERG","W"]
 };
 const defaultFields={
   map:["watts","speed","grade"],sport:["watts","heart","cad","time","speed","dist"],
@@ -20,7 +20,10 @@ try{
     if(Array.isArray(a)&&a.length===def.length&&a.every(k=>Object.hasOwn(fieldInfo,k)))views.fields[key]=a;
   }
 }catch{}
-for(const [key,def] of Object.entries(defaultFields))views.fields[key]??=def.slice();
+for(const [key,def] of Object.entries(defaultFields)){
+  const fields=views.fields[key]??=def.slice();
+  fields.forEach((v,i)=>{if(fields.indexOf(v)!==i)fields[i]=def.find(k=>!fields.includes(k));});
+}
 function availableLayouts(indoor){
   return indoor?["classic","erg","sport","minimal"]:["classic","map","sport","minimal","climb"];
 }
@@ -51,18 +54,19 @@ rideSettings.after(viewCard);
 $("rideOptions").insertAdjacentHTML("afterbegin",'<label id="viewSwitch">Widok jazdy<select id="liveLayout"></select></label>');
 const stage=$("rideStage"),dashboard=document.createElement("section");
 dashboard.id="dashboard";
-dashboard.innerHTML=`<div id="metricGrid"></div><section id="climbPanel"><div><b id="ascentName"></b><span id="ascentLeft"></span></div><canvas id="ascentGraph" aria-label="Profil podjazdu"></canvas><div><span id="ascentGain"></span><span id="ascentGrade"></span></div></section><div id="ergQueue"></div>`;
+dashboard.innerHTML=`<div id="metricGrid"></div><section id="climbPanel"><div><b id="ascentName"></b><span id="ascentLeft"></span><button id="leaveClimb" aria-label="Zamknij podjazd">✕</button></div><div id="ascentLive"></div><canvas id="ascentGraph" aria-label="Profil podjazdu"></canvas><div><span id="ascentGain"></span><span id="ascentGrade"></span></div></section><div id="ergQueue"></div>`;
 stage.append(dashboard);
 $("hudClimb").insertAdjacentHTML("afterend",'<small id="liveSurface"></small>');
 function fillLayouts(sel,keys,val){
   sel.replaceChildren(...keys.map(k=>new Option(layouts[k],k)));sel.value=val;
 }
-let lastLayout="",ignoredClimb=null,activeClimb=null,overrideView=false;
+let lastLayout="",ignoredClimb=null,activeClimb=null,overrideView=false,previousRouteLayout="classic";
 function saveViews(){
   preferences.setItem("eliteTrainViews",JSON.stringify(views));
   refreshNight();updateDashboard(true);
 }
 function pickLayout(key,value){
+  if(key==="route"&&value==="climb"&&views.route!=="climb")previousRouteLayout=views.route;
   views[key]=value;$(key+"Layout").value=value;
   if((state.free?"trainer":"route")===key){
     ignoredClimb=activeClimb;overrideView=false;
@@ -90,13 +94,22 @@ function editFields(){
     label.append("Pole "+(i+1),sel);
     for(const [id,[name]] of Object.entries(fieldInfo))sel.add(new Option(name,id));
     sel.value=key;
-    sel.onchange=()=>{views.fields[mode][i]=sel.value;saveViews();};
+    sel.onchange=()=>{
+      const fields=views.fields[mode],other=fields.indexOf(sel.value);
+      if(other>=0)fields[other]=fields[i];
+      fields[i]=sel.value;saveViews();editFields();
+    };
     box.append(label);
   });
 }
 $("fieldLayout").onchange=editFields;editFields();
 $("resetFields").onclick=()=>{const key=$("fieldLayout").value;views.fields[key]=defaultFields[key].slice();editFields();saveViews();};
+$("leaveClimb").onclick=()=>{
+  ignoredClimb=activeClimb;
+  if(views.route==="climb")pickLayout("route",previousRouteLayout);else updateDashboard(true);
+};
 function renderAscent(){
+  $("ascentLive").textContent="Czas "+formatTime(getElapsed())+" · "+(state.lastSpeed??0).toFixed(1).replace(".",",")+" km/h";
   const pos=state.positionM,c=hudPoints===state.points?climbs.find(c=>c.to>pos):null;
   if(!hasElevations()){
     $("ascentName").textContent="Brak danych wysokości";
@@ -153,7 +166,7 @@ function updateDashboard(force=false){
     }));
     requestAnimationFrame(()=>{state.map?.resize();drawPerformanceChart();if(onRoad)drawProfile();});
   }
-  $("liveSurface").textContent=onRoad&&drive.enabled?surfaceCaption(d):"";
+  $("liveSurface").textContent="";
   if(mode==="classic")return;
   const time=getElapsed(),dist=Math.max(0,state.extraM+d-state.startM),num=v=>Number.isFinite(v)?v.toFixed(1).replace(".",","):"—";
   const data={watts:state.lastPower,heart:state.simulating||state.hrDevice?.gatt?.connected?state.hrBpm:null,cad:state.lastCadence==null?null:Math.round(state.lastCadence),time:formatTime(time),
@@ -161,6 +174,12 @@ function updateDashboard(force=false){
     left:onRoad&&!state.roam?num((state.totalM-d)/1000):"—",avg:time?num(dist*3.6/time):"—",zone:currentPowerZone(state.lastPower)?.name,target:state.trainer?.mode==="power"||state.trainer?.steps?state.trainer.value:null};
   for(const tile of $("metricGrid").children){
     const value=String(data[tile.dataset.metric]??"—"),el=tile.querySelector("b");
+    if(tile.dataset.metric==="watts"){
+      const zone=currentPowerZone(state.lastPower);
+      tile.style.backgroundColor=zone?.color||"";
+      tile.classList.toggle("inZone",!!zone);
+      tile.style.color=zone?"#081626":"";
+    }
     if(el.textContent===value)continue;
     el.textContent=value;
     el.style.maxWidth="100%";

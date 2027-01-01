@@ -45,7 +45,7 @@ with sync_playwright() as p:
     check("pauza i kafelek powrotu", g.is_visible("#resumeTile") and not g.evaluate("state.running"))
     g.reload(); g.wait_for_timeout(900); g.click("#resumeTile"); g.wait_for_timeout(300)
     check("wznowienie po restarcie", g.evaluate("state.rec.length>0 && state.positionM>=state.startM && state.startM>0"))
-    g.click("#settingsDlg header button"); g.evaluate("finishRide()")
+    g.click("#settingsDlg header button"); g.evaluate("finishRide()");g.click('#shortSave')
     for button, ext in (("#fitBtn", ".fit"), ("#pngBtn", ".png")):
         with g.expect_download(timeout=30000) as d: g.click(button)
         check("pobranie " + ext, d.value.suggested_filename.endswith(ext))

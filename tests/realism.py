@@ -40,7 +40,7 @@ with sync_playwright() as pw:
     g.set_input_files('#gpxInput',str(root/'Demo.gpx'));g.wait_for_selector('#goBtn')
     assert not g.locator('#simBtn').count() and g.is_hidden('#routeDlg .simNotice')
     g.click('#routeDlg header button')
-    g.click('[data-go=settings]');g.click('#rideGroup > summary');g.check('#showSim');g.click('#mapGroup > summary');g.select_option('#mapSource','local');g.click('#settingsDlg header button')
+    g.click('[data-go=settings]');g.click('#simGroup > summary');g.check('#showSim');g.click('#mapGroup > summary');g.select_option('#mapSource','local');g.click('#settingsDlg header button')
     g.reload();g.click('#home .musicLink');g.click('#modeRadio')
     g.click('#radioPanel summary')
     g.fill('#stationName','Moje radio');g.fill('#stationUrl','https://test.invalid/test.wav');g.click('#stationAdd')

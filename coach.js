@@ -144,7 +144,7 @@ function syncCoach(){
   const g=act.gym;
   coachPhase(!g?"free":g.finished?"done":gymRest(g)?"rest":"set");
   if(act.running)actDlg.querySelector("header button").hidden=true;
-  if(g?.finished)$("actEnd").textContent="Zapisz trening";
+  if(g?.finished)$("actEnd").textContent="Zakończ trening";
   else $("actEnd").textContent="Zakończ";
 }
 function coachStep(g,item,rest){
