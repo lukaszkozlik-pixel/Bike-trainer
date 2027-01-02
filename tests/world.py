@@ -59,6 +59,9 @@ with sync_playwright() as pw:
       const unit=maplibregl.MercatorCoordinate.fromLngLat(axis).meterInMercatorCoordinateUnits();
       for(const z of [15.5,18.15,19.1,20.15,21]){
         const density=unit*512*2**z;
+        const reference=86/(3.88*unit*512*2**20.15);
+        if(Math.abs(trafficRiderScale(z,unit)/trafficScale(z)/reference-1)>.04)return false;
+        if(z>=17.5&&trafficScale(z)*1.76>2.2)return false;
         const height=trafficRiderScale(z,unit)*density*1.77;
         if(Math.abs(height/(riderPixels(z)*1.71/3.88)-1)>.06)return false;
       }

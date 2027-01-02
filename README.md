@@ -1,4 +1,8 @@
-# ELITE TRAIN 3.1.2
+# ELITE TRAIN 3.1.3
+
+## Kamery i płynność
+
+Auta, kolarze i duch w widokach 3D korzystają ze wspólnej skali. Punktem odniesienia jest kamera „Blisko z tyłu”. W widoku z drona pozostaje minimalny rozmiar kolarza, aby łatwo znaleźć go na mapie.
 
 ## Ruch i oświetlenie
 
@@ -43,7 +47,7 @@ Test sceny w przeglądarce uruchomisz przez `python tests/world.py` z Playwright
 
 ## Płynność jazdy
 
-**Ustawienia → Wydajność grafiki → Płynność jazdy** pozwalają wybrać 15, 30 (domyślnie), 60 FPS lub „Bez ograniczenia”. Kamera, korby i koła korzystają z jednego cyklu odświeżania ekranu. Limit dotyczy animacji jazdy. Faktyczna liczba wyświetlanych klatek zależy od telefonu i przeglądarki. Pauza i ukrycie karty zatrzymują animację. Wybór jest zapamiętywany.
+**Ustawienia → Wydajność grafiki → Płynność jazdy** pozwalają wybrać 15, 30 (domyślnie), 60 FPS lub „Bez ograniczenia”. Kamera, korby i koła korzystają z jednego cyklu odświeżania ekranu. Limit obejmuje też odświeżanie mapy jazdy po załadowaniu kafli i podczas animacji MapLibre. Licznik mierzy klatki faktycznie narysowane przez mapę. Faktyczna liczba wyświetlanych klatek zależy od telefonu i przeglądarki. Pauza i ukrycie karty zatrzymują animację. Wybór jest zapamiętywany.
 
 Na telefonie porównaj ten sam odcinek w symulacji przy 30 i 60 FPS, najlepiej na zakręcie między budynkami. Sprawdź też wznowienie po pauzie i przejście z drona do kamery za rowerem. Test zegara animacji uruchomisz poleceniem `node tests/frames.js`.
 

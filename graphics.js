@@ -15,7 +15,7 @@ const detailLabels={facades:"Okna, drzwi i faktury ścian",roofs:"Przestrzenne d
     <label>Zasięg otoczenia<select id="gfxRange"></select></label>
     <label>Jakość modeli<select id="gfxQuality"></select></label>
     <label>Płynność jazdy<select id="gfxFps"></select></label>
-    <small>Limit dotyczy kamery i kolarza. Bez ograniczenia animacja korzysta z rytmu odświeżania ekranu.</small>
+    <small>Limit obejmuje mapę, kamerę i kolarza podczas jazdy. Bez ograniczenia animacja korzysta z rytmu odświeżania ekranu.</small>
     <h3>Żywy świat</h3>
     <label>Pora dnia<select id="gfxDaytime"></select></label>
     <small>W trybie automatycznym oświetlenie zależy od godziny na urządzeniu. Ruch i wyposażenie pobocza są symulowane w widoku 3D.</small>

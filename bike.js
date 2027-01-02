@@ -2,7 +2,14 @@
    Punkt kotwiczenia leży na jezdni pomiędzy oponami. */
 // Minimalny rozmiar pozwala odnaleźć kolarza po oddaleniu mapy.
 function riderPixels(zoom){
-  return Math.max(34,Math.min(86,86*2**((zoom-19)*.45)));
+  // Przy zbliżeniu kamery „Blisko z tyłu” zachowujemy dotychczasowe 86 px.
+  // W pozostałych kamerach wspólna skala zachowuje proporcje na jezdni.
+  return Math.max(16,86*2**(zoom-20.15)*trafficScale(zoom));
+}
+function trafficScale(zoom){
+  const reference=86*2**(zoom-20.15);
+  // Przy dużym oddaleniu zostaje czytelna miniatura. Na jezdni maks. +15%.
+  return Math.max(16/reference,1+Math.min(.15,Math.max(0,20.15-zoom)*.15));
 }
 function scaleBike(el,map){
   if(!el||!map)return;
@@ -21,7 +28,8 @@ function scaleBike(el,map){
       };
       ratio=span(pos)/(span(map.getCenter())||1);
     }
-    size=Math.round(Math.max(17,Math.min(90,base*.94*Math.min(1.25,ratio||1))));
+    size=map.getPitch()<20?Math.round(.94*Math.max(34,Math.min(86,86*2**((map.getZoom()-19)*.45)))):
+      Math.round(Math.max(9,base*Math.min(1.25,ratio||1)));
     el.style.setProperty("--ghost-scale",Math.max(.66,Math.min(1,size/68)));
   }
   const css=size?size+"px":"";
@@ -260,22 +268,45 @@ function rideFrameDue(clock,time,fps){
 }
 function mountRideFrames(map,marker){
   const c=marker.getElement(),clock={};
-  let id=null,last=null,visual=null,idle=null;
+  let id=null,last=null,visual=null,idle=null,active=false,pending=false,removed=false;
+  // MapLibre zgłasza dodatkowe odrysowania np. po pobraniu kafli, zmianie
+  // stylu i w czasie animacji. Łączymy je z ruchem zamiast zmieniać licznik.
+  const nativeRepaint=map.triggerRepaint;
+  function schedule(){
+    if(!removed&&id===null&&!document.hidden&&(pending||(active&&idle===null)))
+      id=requestAnimationFrame(frame);
+  }
+  if(nativeRepaint)map.triggerRepaint=function(){
+    if(!scenePrefs.fps)return nativeRepaint.call(map);
+    pending=true;schedule();
+  };
   function stop(){
+    active=false;
     if(id!==null)cancelAnimationFrame(id);
-    clearTimeout(idle);idle=null;
-    id=null;last=visual=null;clock.fps=null;
+    clearTimeout(idle);idle=id=last=visual=null;
     if(map.resetMeter){roadAudio(map);map.resetMeter();}
+    schedule();
   }
   function start(){
-    if(id===null&&idle===null&&!map.rideHidden&&state.running&&!state.free&&state.map===map&&!document.hidden)
-      id=requestAnimationFrame(frame);
+    active=!map.rideHidden&&state.running&&!state.free&&state.map===map&&!document.hidden;
+    schedule();
   }
   function visibility(){if(document.hidden)stop();else start();}
   function frame(time){
+    // W trakcie update() zachowujemy id, aby kolejne żądania czekały
+    // na rejestrację klatki MapLibre przed następnym krokiem kamery.
+    if(removed||document.hidden){id=null;return;}
+    if(rideFrameDue(clock,time,scenePrefs.fps)){
+      if(active&&idle===null&&state.running&&state.map===map&&!state.free&&!map.rideHidden)update(time);
+      if(pending){
+        pending=false;
+        nativeRepaint.call(map);
+      }
+    }
     id=null;
-    start();
-    if(id===null||!rideFrameDue(clock,time,scenePrefs.fps))return;
+    schedule();
+  }
+  function update(time){
     if(menuDlg.open||!document.body.classList.contains("ride-mode")){
       last=visual=null;return;
     }
@@ -293,8 +324,7 @@ function mountRideFrames(map,marker){
       c.wheelPhase=((c.wheelPhase||0)+speed*dt*2*Math.PI/7.56)%(2*Math.PI);
     }
     map.worldDistance=visual;map.worldTime=getElapsed();
-    if(!speed&&!rpm&&dt>=0&&id!==null){
-      cancelAnimationFrame(id);id=null;
+    if(!speed&&!rpm){
       idle=setTimeout(()=>{idle=null;start();},180);
     }
     if(state.followMap&&!touching&&!map.isZooming()&&!map.isMoving()){
@@ -310,6 +340,8 @@ function mountRideFrames(map,marker){
   map.resetVisualPosition=()=>{visual=null;};
   document.addEventListener("visibilitychange",visibility);
   map.once("remove",()=>{
+    removed=true;pending=false;
+    if(nativeRepaint)map.triggerRepaint=nativeRepaint;
     stop();document.removeEventListener("visibilitychange",visibility);
     delete map.startFrames;delete map.stopFrames;delete map.resetVisualPosition;
   });

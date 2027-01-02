@@ -206,11 +206,11 @@ function roadMesh(map,center,d,time,light,moving){
         if(p.x<-100||p.y<-100||p.x>canvas.clientWidth+100||p.y>canvas.clientHeight+150)continue;
       }
       place(o.at,o.side,true);
-      if(!isCar)modelScale=trafficRiderScale(map.getZoom(),unit);
+      modelScale=isCar?trafficScale(map.getZoom()):trafficRiderScale(map.getZoom(),unit);
       if(scenePrefs.shadows&&!light.night&&!far)shade(0,0,isCar?2.24:1,isCar?1:.36);
       if(isCar){reverse=-sign;car(o.index,far);}else cyclist(o.index,sign,far);
       if(light.night&&!far){
-        if(isCar)for(const offset of [-.61,.61])beam(o.at,o.side+offset,sign,20,1.64,.52,2.1);
+        if(isCar)for(const offset of [-.61,.61])beam(o.at,o.side+offset*trafficScale(map.getZoom()),sign,20,1.64,.52,2.1*trafficScale(map.getZoom()));
         else if(scenePrefs.bikeLights)beam(o.at,o.side,sign,9,1.04,.45,.6);
       }
     }
