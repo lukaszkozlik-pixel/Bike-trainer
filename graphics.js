@@ -4,9 +4,9 @@ const graphics={
 };
 const scenePrefs={trees:240,range:700,quality:"normal",fps:30,daytime:"day"};
 const detailLabels={facades:"Okna, drzwi i faktury ścian",roofs:"Przestrzenne dachy",species:"Drzewa liściaste i iglaste",lod:"Szczegóły zależne od odległości",canopy:"Las w całym widoku drona",
-  cyclists:"Inni kolarze",cars:"Samochody z naprzeciwka",signs:"Znaki na zakrętach",
+  cyclists:"Inni kolarze",cars:"Samochody w obu kierunkach",motor:"Dźwięk auta nadjeżdżającego z tyłu",signs:"Znaki na zakrętach",hills:"Znaki podjazdów i zjazdów",
   lamps:"Latarnie",rails:"Barierki",km:"Słupki kilometrowe",plants:"Krzewy i drzewa przy drodze",
-  shadows:"Cienie",bikeLights:"Światła roweru po zmroku"};
+  shadows:"Cienie",bikeLights:"Światła rowerów po zmroku",blink:"Migające tylne światła rowerów",meter:"Licznik FPS na mapie"};
 {
   const group=document.createElement("details");
   group.className="settingsGroup";group.id="graphicsGroup";
@@ -22,6 +22,7 @@ const detailLabels={facades:"Okna, drzwi i faktury ścian",roofs:"Przestrzenne d
     <p id="gfxHint"></p><button class="secondary" type="button">Przywróć domyślne</button></div>`;
   $("mapGroup").after(group);
   const defaults={...scenePrefs};
+  const initial=key=>!["meter","motor"].includes(key);
   const description={
     low:"Proste bryły bez osobnych dachów i z jedną warstwą korony. Najmniejsze obciążenie.",
     normal:"Oddzielne dachy i dwie warstwy korony. Ustawienie domyślne.",
@@ -30,10 +31,11 @@ const detailLabels={facades:"Okna, drzwi i faktury ścian",roofs:"Przestrzenne d
   for(const [key,title] of Object.entries(detailLabels)){
     const label=document.createElement("label"),box=document.createElement("input");
     box.type="checkbox";box.id="gfx-"+key;label.textContent=title;label.append(box);
-    box.checked=scenePrefs[key]=pref("eliteTrainGfx-"+key,"on")!=="off";
+    box.checked=scenePrefs[key]=pref("eliteTrainGfx-"+key,initial(key)?"on":"off")!=="off";
     box.onchange=()=>{
       scenePrefs[key]=box.checked;
       try{preferences.setItem("eliteTrainGfx-"+key,box.checked?"on":"off");}catch{}
+      if(key==="motor"&&box.checked)enableRoadAudio();
       apply();
     };
     if(["facades","roofs","species","lod","canopy"].includes(key))group.querySelector("h3").before(label);
@@ -41,7 +43,7 @@ const detailLabels={facades:"Okna, drzwi i faktury ścian",roofs:"Przestrzenne d
   }
   function apply(){
     $("gfxHint").textContent=description[scenePrefs.quality]+(scenePrefs.canopy?" W dronie limit drzew rozkłada się na cały widoczny las.":" Drzewa są widoczne do 320 m.")+(scenePrefs.quality==="low"?" Detale budynków są wyłączone w trybie oszczędnym.":"");
-    state.map?.refreshScene?.(true);state.map?.updateWorld?.();
+    state.map?.refreshScene?.(true);state.map?.updateWorld?.();state.map?.resetMeter?.();
   }
   for(const [key,values] of Object.entries(graphics)){
     const select=group.querySelector("#gfx"+key[0].toUpperCase()+key.slice(1));
@@ -62,8 +64,8 @@ const detailLabels={facades:"Okna, drzwi i faktury ścian",roofs:"Przestrzenne d
   }
   group.querySelector("button").onclick=()=>{
     for(const key of Object.keys(detailLabels)){
-      $("gfx-"+key).checked=scenePrefs[key]=true;
-      try{preferences.setItem("eliteTrainGfx-"+key,"on");}catch{}
+      $("gfx-"+key).checked=scenePrefs[key]=initial(key);
+      try{preferences.setItem("eliteTrainGfx-"+key,initial(key)?"on":"off");}catch{}
     }
     for(const [i,key] of Object.keys(defaults).entries()){
       scenePrefs[key]=defaults[key];

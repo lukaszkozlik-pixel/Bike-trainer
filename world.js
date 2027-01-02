@@ -5,11 +5,11 @@ function daylightAt(mode,date=new Date()){
   const sun=Math.sin((hour-6)*Math.PI/12);
   return {hour,angle:(hour-6)*Math.PI/12,sun,dark:Math.max(0,Math.min(1,(.32-sun)*2.1)),night:sun<.16};
 }
-function worldTraffic(d,total,time,start){
+function worldTraffic(d,total,time,start,fleet={}){
   const out=[];
   function lane(kind,offset,speed,gap,side){
     const base=start+offset+time*speed;
-    for(let i=Math.ceil((Math.max(0,d-115)-base)/gap);base+i*gap<=Math.min(d+300,total);i++){
+    for(let i=Math.ceil((Math.max(0,d-450)-base)/gap);base+i*gap<=Math.min(d+700,total);i++){
       const at=base+i*gap;
       if(at<1||at>total-1)continue;
       // Wolniejszy zawodnik zjeżdża bliżej pobocza na czas wyprzedzania.
@@ -22,8 +22,11 @@ function worldTraffic(d,total,time,start){
     lane("bike",36,5.25,203,roadWidthM/4);
     lane("bike",110,-6.6,365,-2.36);
   }
-  if(scenePrefs.cars)lane("car",154,-10.5,340,-1.24);
-  return out;
+  if(scenePrefs.cars){
+    const cars=driveTraffic(fleet,d,total,time,start,out);
+    out.push(...cars);
+  }else fleet.cars=null;
+  return out.filter(o=>o.at>d-115&&o.at<d+300);
 }
 // Uproszczone cienie obiektów na powierzchni terenu, pod pasem nachylenia.
 function worldShadows(data,light){
@@ -73,13 +76,14 @@ function roadMesh(map,center,d,time,light,moving){
     v.x-=side*y*unit;v.y+=side*x*unit;
     return {x,y,X:(v.x-origin.x)/unit,Y:(v.y-origin.y)/unit,Z:terrain?map.queryTerrainElevation(v.toLngLat())||0:0};
   };
-  let frame,slope=0,modelScale=1;
+  let frame,slope=0,modelScale=1,reverse=1;
+  const trees=[];
   function place(at,side,tilt=false){
-    frame=locate(at,side);slope=0;modelScale=1;
+    frame=locate(at,side);slope=0;modelScale=reverse=1;
     if(terrain&&tilt)slope=Math.max(-.4,Math.min(.4,(locate(at+1,side).Z-locate(at-1,side).Z)/2));
   }
   function pt([a,b,c]){
-    a*=modelScale;b*=modelScale;c*=modelScale;
+    a*=modelScale*reverse;b*=modelScale*reverse;c*=modelScale;
     return [frame.X+a*frame.x-b*frame.y,frame.Y+a*frame.y+b*frame.x,frame.Z+c+a*slope];
   }
   function face(points,col,shade=1,opacity=1){
@@ -122,23 +126,24 @@ function roadMesh(map,center,d,time,light,moving){
       }
     }
   }
-  function car(i){
+  function car(i,far){
     const color=[0x287aaf,0xe3e6e9,0xc74632,0xcabda4][i%4];
     loft(0,0,.26,4.2,1.76,.64,color,.97);
     loft(.16,0,.9,2.9,1.67,.61,0x354960,.7,.14);
     loft(.3,0,1.51,2.09,1.2,.08,color,.95);
-    loft(-2.11,0,.38,.04,.94,.27,ink);
+    if(!far)loft(-2.11,0,.38,.04,.94,.27,ink);
     loft(-2.14,0,.47,.03,.43,.105,white);
     for(const s of [-1,1]){
       loft(.34,.72*s,.9,.13,.24,.63,color);
-      loft(-.79,.94*s,1.01,.22,.21,.115,color);
+      if(!far)loft(-.79,.94*s,1.01,.22,.21,.115,color);
       face([[-2.13,.61*s-.19,.68],[-2.13,.61*s+.19,.68],[-2.13,.61*s+.19,.84],[-2.13,.61*s-.19,.84]],0xfff8cf);
       if(light.night)glow(-2.14,.61*s,.76,.53);
       loft(2.1,.65*s,.61,.04,.4,.22,0xff4343);
-      for(const x of [-1.34,1.32])wheel(x,.84*s,.315,.11,steel);
+      if(light.night)face([[2.14,.65*s-.18,.61],[2.14,.65*s+.18,.61],[2.14,.65*s+.18,.82],[2.14,.65*s-.18,.82]],0xff2222);
+      if(!far)for(const x of [-1.34,1.32])wheel(x,.84*s,.315,.11,steel);
     }
   }
-  function cyclist(i,sign){
+  function cyclist(i,sign,far){
     const jersey=[0xff713b,0x5281f1,0xffcb25,0xe555a4][i%4],skin=0xe6a078;
     const rod=(a,b,r,col)=>{
       const p=(v,s,h)=>[v[0]*sign,v[1]+s*r,v[2]+h*r];
@@ -147,13 +152,21 @@ function roadMesh(map,center,d,time,light,moving){
         face([p(a,-1,s),p(b,-1,s),p(b,1,s),p(a,1,s)],col,.87);
       }
     };
-    wheel(-.52,0,.34,.026);wheel(.52,0,.34,.026);
+    if(!far){wheel(-.52,0,.34,.026);wheel(.52,0,.34,.026);}
+    else loft(0,0,.04,1.44,.09,.51,ink);
     const bb=[0,0,.36],seat=[-.19,0,1.02],bar=[.4,0,.98];
     for(const [a,b] of [[bb,seat],[bb,bar],[seat,bar],[seat,[-.52,0,.39]],[bb,[-.52,0,.39]],[bar,[.52,0,.39]]])rod(a,b,.025,jersey);
     loft(-.16*sign,0,.995,.32,.34,.22,ink,.88);
     loft(-.13*sign,0,1.17,.33,.32,.33,jersey,1.14,.36*sign,7);
     loft(.35*sign,0,1.45,.21,.22,.24,skin,1,0,7);
     loft(.34*sign,0,1.64,.34,.28,.13,white,.6,0,8);
+    if(light.night&&scenePrefs.bikeLights){
+      loft(.56*sign,0,.95,.15,.2,.17,0xfffbc7);
+      if(tailPulse(time,1+i*2+(sign<0?1:0))){
+        face([[-.43*sign,-.105,.87],[-.43*sign,.105,.87],[-.43*sign,.105,1.07],[-.43*sign,-.105,1.07]],0xff1232,1.45);
+      }
+    }
+    if(far)return;
     const phase=time*(8.1+i%3);
     for(const s of [-1,1]){
       const foot=[.17*s*Math.cos(phase),.115*s,.36-.17*s*Math.sin(phase)];
@@ -164,40 +177,92 @@ function roadMesh(map,center,d,time,light,moving){
       rod([.26,.19*s,1.25],[.45,.19*s,1],.045,skin);
     }
   }
-  if(moving){
-    for(const o of worldTraffic(d,total,time,state.startM||0)){
-      place(o.at,o.side,true);
-      if(o.kind==="bike")modelScale=trafficRiderScale(map.getZoom(),unit);
-      if(scenePrefs.shadows&&!light.night)shade(0,0,o.kind==="car"?2.24:1,o.kind==="car"?1:.36);
-      if(o.kind==="car")car(o.index);else cyclist(o.index,Math.sign(o.speed));
+  function beam(at,side,dir,span,width,strength,offset=0){
+    const count=Math.ceil(span/2);
+    function edge(i){
+      const f=i/count,pos=at+dir*(offset+span*f);
+      place(pos,side);
+      const w=.24+f*width;
+      return [pt([0,-w,.12]),pt([0,0,.12]),pt([0,w,.12])];
     }
-    if(light.night&&scenePrefs.bikeLights){
-      for(let j=1;j<=12;j++){
-        place(d+j,rideLane(map.getPitch(),map.getZoom()),true);
-        const w=.24+j*.16;
-        for(const sign of [-1,1]){
-          const a=pt([-.5,0,.115]),b=pt([.5,0,.115]);
-          const u=pt([-.5,w*sign,.115]),v=pt([.5,(w+.16)*sign,.115]);
-          const rgb=[1,.97,.78],power=.53*(13-j)/12;
-          out.push(...a,...rgb,power,...b,...rgb,power-.53/12,...u,...rgb,0,
-                   ...b,...rgb,power-.53/12,...u,...rgb,0,...v,...rgb,0);
-        }
+    let prev=edge(0);
+    for(let i=1;i<=count;i++){
+      const next=edge(i),rgb=[1,.97,.78],power=strength*(count-i+1)/count;
+      for(const j of [0,2]){
+        out.push(...prev[1],...rgb,power,...next[1],...rgb,power-strength/count,...prev[j],...rgb,0,
+                 ...next[1],...rgb,power-strength/count,...prev[j],...rgb,0,...next[j],...rgb,0);
+      }
+      prev=next;
+    }
+  }
+  if(moving){
+    const vehicles=worldTraffic(d,total,time,state.startM||0,map.rideFleet??={});
+    roadAudio(map,vehicles,d);
+    for(const o of vehicles){
+      const distance=Math.abs(o.at-d),far=scenePrefs.lod&&distance>75;
+      const isCar=o.kind==="car",sign=Math.sign(o.dir||o.speed);
+      if(map.project&&distance>30){
+        const p=map.project(coordsOf(pointAt(o.at))),canvas=map.getCanvas();
+        if(p.x<-100||p.y<-100||p.x>canvas.clientWidth+100||p.y>canvas.clientHeight+150)continue;
+      }
+      place(o.at,o.side,true);
+      if(!isCar)modelScale=trafficRiderScale(map.getZoom(),unit);
+      if(scenePrefs.shadows&&!light.night&&!far)shade(0,0,isCar?2.24:1,isCar?1:.36);
+      if(isCar){reverse=-sign;car(o.index,far);}else cyclist(o.index,sign,far);
+      if(light.night&&!far){
+        if(isCar)for(const offset of [-.61,.61])beam(o.at,o.side+offset,sign,20,1.64,.52,2.1);
+        else if(scenePrefs.bikeLights)beam(o.at,o.side,sign,9,1.04,.45,.6);
       }
     }
+    if(light.night&&scenePrefs.bikeLights)beam(d,rideLane(map.getPitch(),map.getZoom()),1,12,1.95,.53);
   }else{
     const begin=Math.max(0,d-150),end=Math.min(total,d+340);
+    const roads=localRoads(state.points,center[0],center[1],400,map.pack?.data?.features);
+    if(scenePrefs.hills||scenePrefs.signs)for(const sign of rideWarnings()){
+      if(sign.at<begin||sign.at>end||!(sign.turn?scenePrefs.signs:scenePrefs.hills))continue;
+      place(sign.at,4.52);
+      loft(0,0,-.42,.09,.09,2.82,steel);
+      const tri=(x,r,col)=>face([[x,0,2.47+.71*r],[x,-.73*r,2.47-.53*r],[x,.73*r,2.47-.53*r]],col);
+      tri(-.06,1,0xbf3028);tri(-.08,.8,0xffda49);
+      if(sign.turn){
+        const s=sign.turn;
+        face([[-.11,-s*.2,2.12],[-.11,-s*.07,2.12],[-.11,-s*.07,2.4],[-.11,-s*.2,2.53]],ink);
+        face([[-.11,-s*.2,2.53],[-.11,-s*.07,2.4],[-.11,s*.2,2.4],[-.11,s*.2,2.53]],ink);
+      }else{
+        const s=Math.sign(sign.grade);
+        face([[-.11,-s*.39,2.17],[-.11,s*.28,2.17],[-.11,s*.28,2.54]],ink);
+        loft(-.08,0,1.29,.1,1.39,.57,white);
+        const str=String(Math.abs(sign.grade));
+        for(let k=0;k<str.length;k++){
+          const mid=(k-(str.length-1)/2)*.29-.19;
+          for(const seg of ["abcdef","bc","abged","abgcd","fgbc","afgcd","afgecd","abc","abcdefg","abcdfg"][+str[k]]){
+            const i="abcdefg".indexOf(seg),h=[0,3,6].includes(i);
+            loft(-.15,mid+[0,.1,.1,0,-.1,-.1,0][i],1.55+[.2,.1,-.1,-.2,-.1,.1,0][i],.02,h?.21:.045,h?.045:.2,ink);
+          }
+        }
+        loft(-.15,.22,1.65,.03,.095,.095,ink);loft(-.15,.48,1.4,.03,.095,.095,ink);
+        face([[-.17,.17,1.37],[-.17,.24,1.37],[-.17,.53,1.78],[-.17,.46,1.78]],ink);
+      }
+    }
     const rand=n=>Math.abs(Math.sin(n*37.76)*43758.54)%1;
     for(let at=Math.ceil(begin/20)*20;at<=end;at+=20){
       const i=at/20,side=i%2?1:-1;
       if(scenePrefs.plants){
         const r=rand(i+8);
         place(at+2,side*(7+5*r));
+        if(clearOfRoad(roads,frame.X,-frame.Y,6.6)){
         if(scenePrefs.shadows&&!light.night)shade(0,0,1.65,1.1);
         for(let j=0;j<3;j++)loft(j*.94-1,0,-.25,1.4,1.45,.95+rand(i+j),[0x4d843a,0x769743,0x336944][j],.48,0,7);
         if(r>.57&&scenePrefs.trees){
+          const first=out.length/7;
           loft(0,0,0,.29,.29,3.8,0x74503a);
           loft(0,0,2.1,3.55,3.55,2.2,0x4a8145,.81,0,8);
           loft(0,0,4.3,2.89,2.89,1.85,0x76a04c,.22,0,8);
+          const ring=[[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]].map(([x,y])=>
+            new maplibregl.MercatorCoordinate(origin.x+(frame.X+x*1.78)*unit,origin.y+(frame.Y+y*1.78)*unit).toLngLat().toArray());
+          trees.push({first,count:out.length/7-first,object:trees.length,rings:[ring],top:6.15,
+            west:ring[0][0],east:ring[2][0],south:ring[2][1],north:ring[0][1]});
+        }
         }
       }
       if(scenePrefs.lamps&&i%3===0){
@@ -212,15 +277,6 @@ function roadMesh(map,center,d,time,light,moving){
         }
       }
       const bend=((bikeHeading(Math.min(total,at+23))-bikeHeading(at)+540)%360)-180;
-      if(scenePrefs.signs&&Math.abs(bend)>23){
-        place(at,4.45);
-        loft(0,0,-.42,.085,.085,2.74,steel);
-        const tri=(x,r,col)=>face([[x,0,2.37+.66*r],[x,-.67*r,2.37-.49*r],[x,.67*r,2.37-.49*r]],col);
-        tri(-.06,1,0xbf3028);tri(-.08,.79,0xffda49);
-        const s=Math.sign(bend);
-        face([[-.11,-s*.2,2.08],[-.11,-s*.07,2.08],[-.11,-s*.07,2.36],[-.11,-s*.2,2.49]],ink);
-        face([[-.11,-s*.2,2.49],[-.11,-s*.07,2.36],[-.11,s*.2,2.36],[-.11,s*.2,2.49]],ink);
-      }
       if(scenePrefs.rails&&(Math.abs(bend)>12||Math.abs(roadTilt(at))>5)){
         const bank=bend>0?-4.1:4.1;
         for(let j=0;j<20&&at+j+4<=total;j+=4){
@@ -247,7 +303,7 @@ function roadMesh(map,center,d,time,light,moving){
       }
     }
   }
-  return {vertices:new Float32Array(out),origin,unit};
+  return {vertices:new Float32Array(out),origin,unit,trees};
 }
 function mountRoadWorld(map){
   const empty={type:"FeatureCollection",features:[]};
@@ -310,7 +366,7 @@ function mountRoadWorld(map){
   map.addLayer({id:"road-world",type:"custom",renderingMode:"3d",
     onAdd(m,gl){init(gl);},
     render(gl,args){
-      if(!light||!sceneOptions.world||map.getPitch()<20||state.map!==map||state.free||state.points.length<2)return;
+      if(map.rideHidden||!light||!sceneOptions.world||map.getPitch()<20||state.map!==map||state.free||state.points.length<2)return;
       const d=map.worldDistance??state.positionM;
       const time=map.worldTime??getElapsed();
       const m=args.defaultProjectionData.mainMatrix;
@@ -321,7 +377,7 @@ function mountRoadWorld(map){
         const b=buffers[index];
         gl.bindBuffer(gl.ARRAY_BUFFER,b.buffer);
         if(mesh){
-          b.origin=mesh.origin;b.unit=mesh.unit;b.count=mesh.vertices.length/7;
+          b.trees=mesh.trees;b.origin=mesh.origin;b.unit=mesh.unit;b.count=mesh.vertices.length/7;
           gl.bufferData(gl.ARRAY_BUFFER,mesh.vertices,index===1?gl.STREAM_DRAW:gl.STATIC_DRAW);
         }
         if(!b.count)return;
@@ -333,7 +389,16 @@ function mountRoadWorld(map){
           for(let i=0;i<4;i++)a[12+i]=m[12+i]+m[i]*b.origin.x+m[4+i]*b.origin.y;
           gl.uniformMatrix4fv(matrix,false,a);
         }else gl.uniformMatrix4fv(matrix,false,identity);
-        gl.drawArrays(gl.TRIANGLES,0,b.count);
+        let first=0;
+        if(b.trees?.length&&state.positionMarker){
+          const hidden=sceneryBlockers(map,b.trees,state.positionMarker.getLngLat());
+          for(const id of hidden){
+            const t=b.trees[id];
+            if(t.first>first)gl.drawArrays(gl.TRIANGLES,first,t.first-first);
+            first=t.first+t.count;
+          }
+        }
+        if(b.count>first)gl.drawArrays(gl.TRIANGLES,first,b.count-first);
       }
       if(light.dark>0){
         gl.disable(gl.DEPTH_TEST);gl.depthMask(false);

@@ -1,4 +1,22 @@
-# ELITE TRAIN 3.1.1
+# ELITE TRAIN 3.1.2
+
+## Ruch i oświetlenie
+
+Auta jadą w obie strony. Przy dojeździe do kolarza samochód ocenia odstęp i przewidywany czas wyprzedzania grupy. Jeśli przeciwległy pas jest zajęty, zwalnia i czeka. Po minięciu rowerzystów wraca na swój pas. Po dużym skoku w symulacji aplikacja odtwarza ruch w nowym miejscu. To symulacja wzdłuż śladu, bez odwzorowania przepisów, skrzyżowań czy rzeczywistego ruchu drogowego.
+
+W **Ustawieniach → Wydajność grafiki → Żywy świat** można włączyć dźwięk auta nadjeżdżającego od tyłu. Domyślnie jest wyłączony. Po zmroku reflektory aut i przednie lampki rowerów oświetlają drogę. Tylne lampki rowerów migają w różnym rytmie. Wyłącz miganie, aby świeciły stale.
+
+## Droga i widoczność
+
+Aplikacja łączy kolejne fragmenty łuku w jeden zakręt. Znaki ostrzegają o podjeździe lub zjeździe ze średnim nachyleniem około 5% lub większym na odcinku od 40 m. Procent jest szacowany z profilu trasy. Drobne elementy pobocza pozostają widoczne. Budynki i drzewa zasłaniające kolarza znikają. Roślinność przy drodze jest sprawdzana względem całego śladu, również w pobliżu nawrotów.
+
+## Płynność i testy
+
+Domyślny limit to **30 FPS**. Opcjonalny licznik pokazuje liczbę renderowań mapy na sekundę. Po zatrzymaniu odświeżanie animacji jest rzadsze. Zasłonięcie mapy przez menu i ukrycie karty zatrzymuje animację bez wpływu na czas treningu. Przy aktywnej opcji szczegółów zależnych od odległości dalsze pojazdy i rowery mają prostsze modele.
+
+Testy ruchu i geometrii uruchom poleceniem `node tests/traffic.js`. Test licznika, menu i pamięci uruchom przez `python tests/resources.py` z Playwright i zmienną CHROMIUM wskazującą Chromium. Pamięć jest mierzona dla sterty JavaScript po odśmiecaniu w przyspieszonej symulacji. Nie obejmuje pamięci GPU.
+
+## Położenie na jezdni
 
 W widoku z widoczną jezdnią rowerzysta i duch jadą środkiem prawego pasa, 1,5 m od osi drogi. Przy odwróceniu trasy strona zmienia się zgodnie z kierunkiem jazdy. Nocą światło prowadzi po tym samym pasie. W 2D i z drona znacznik pozostaje na śladzie GPX. Dystans, wysokości i opór nie zmieniają się.
 
@@ -9,9 +27,9 @@ Pozostali kolarze mają skalę dobraną do modelu gracza i powiększenia mapy. P
 Wybierz trasę, włącz perspektywę i kamerę **Za kolarzem**. W **Ustawieniach → Mapy i teren** pozostaw włączone otoczenie 3D. W **Ustawieniach → Wydajność grafiki → Żywy świat** wybierzesz porę dnia i osobno włączysz lub wyłączysz elementy otoczenia.
 
 - Domyślnie trwa dzień. Poranek, zmierzch i noc są stałymi wariantami. Automat korzysta z lokalnej godziny urządzenia i uproszczonego przebiegu dnia, bez ustalania lokalizacji GPS. Motyw interfejsu działa niezależnie.
-- Wirtualni kolarze jadą w obie strony. Kolarzy jadących w tym samym kierunku można wyprzedzić. Auta nadjeżdżają z przeciwka. Ruch zatrzymuje się z czasem treningu. Nie ma kolizji, premii za jazdę w grupie ani dodatkowego oporu.
+- Wirtualni kolarze jadą w obie strony. Kolarzy jadących w tym samym kierunku można wyprzedzić. Ruch zatrzymuje się z czasem treningu. Nie ma kolizji, premii za jazdę w grupie ani dodatkowego oporu.
 - Zakręty i nachylenie decydują o ustawieniu znaków i barierek. Słupki pojawiają się co 100 m, z numerem na pełnym kilometrze. Krzewy, drzewa i latarnie uzupełniają pobocze. To dekoracje generowane wzdłuż śladu. Mogą pojawiać się również na ścieżkach i nie odwzorowują lokalnej organizacji ruchu.
-- Cienie budynków i drzew są uproszczone. Po zmroku zapalają się latarnie, część okien, reflektory aut i światła roweru. Do lamp na modelu roweru włącz kolarza 3D.
+- Cienie budynków i drzew są uproszczone. Po zmroku zapalają się latarnie, część okien, reflektory aut i światła rowerów. Do lamp na modelu roweru włącz kolarza 3D.
 - Ruch i pobocze są generowane lokalnie w pobliżu kolarza przy powiększeniu co najmniej 15. Działają z dotychczasowymi pakietami map offline.
 
 Test sceny w przeglądarce uruchomisz przez `python tests/world.py` z Playwright i zmienną CHROMIUM wskazującą przeglądarkę Chromium. Zrzuty przedstawiają kontrolowaną symulację na syntetycznej trasie testowej.

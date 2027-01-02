@@ -2276,3 +2276,4 @@ dialog.rideChoice button.destructive{background:#ad2838;color:#fff}
 .ghostBike b{transform:translateX(-50%) scale(var(--ghost-scale,1));transform-origin:bottom center}
 .ghostBike canvas{display:block}
 #graphicsGroup input[type=checkbox]{flex:none;margin:0}
+#map .map-fps{position:absolute;bottom:28px;left:10px;z-index:4;font:600 12px/1.3 system-ui;font-variant-numeric:tabular-nums;background:#092232d9;color:#fff;border-radius:8px;padding:4px 8px;pointer-events:none}

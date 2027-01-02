@@ -82,6 +82,23 @@ with sync_playwright() as pw:
         g.wait_for_timeout(850)
         assert g.evaluate('state.map.bikeLit')==(mode!='day')
         if os.getenv('SNAP'):g.screenshot(path='/tmp/world-'+mode+'.png')
+    # Przejazd od startu GPX. Sprawdzamy reflektory i wyprzedzanie w obu kierunkach.
+    g.evaluate("""()=>{
+      const m=state.map;m.rideFleet={};
+      const select=$("gfxDaytime");select.value="night";select.onchange();
+      for(let i=0;i<=80;i++)worldTraffic(i*.7,state.totalM,i*.1,0,m.rideFleet);
+      seekSim(56);m.worldTime=8;m.triggerRepaint();
+    }""")
+    g.wait_for_timeout(650)
+    if os.getenv("SNAP"):g.screenshot(path='/tmp/lights312.png')
+    assert g.evaluate("""()=>{
+      const m=state.map;
+      for(let i=81;i<=150;i++)worldTraffic(i*.7,state.totalM,i*.1,0,m.rideFleet);
+      seekSim(105);m.worldTime=15;m.triggerRepaint();
+      return m.rideFleet.cars.some(c=>c.dir===1&&c.passing&&c.side<0&&c.at>105);
+    }""")
+    g.wait_for_timeout(650)
+    if os.getenv("SNAP"):g.screenshot(path='/tmp/pass312.png')
     assert g.evaluate('''()=>{
       const a=worldTraffic(62,500,7.6,0),b=worldTraffic(62,500,8.6,0);
       if(!a.some(o=>o.kind==="car")||!a.some(o=>o.kind==="bike")||!a.some((o,i)=>o.at!==b[i]?.at))return false;
@@ -91,7 +108,7 @@ with sync_playwright() as pw:
       if(!geometry(true).every(Number.isFinite)||!geometry(false).length)return false;
       const s=sceneData(m.pack.data.features,15,50);
       if(!worldShadows(s,day).features.length||worldShadows(s,night).features.length)return false;
-      for(const key of ["cars","cyclists","lamps","plants","rails","signs","km","bikeLights","shadows"])
+      for(const key of ["cars","cyclists","lamps","plants","rails","signs","hills","km","bikeLights","shadows"])
         $("gfx-"+key).click();
       return !geometry(true).length&&!geometry(false).length&&!m.bikeLit&&!worldShadows(s,day).features.length;
     }''')

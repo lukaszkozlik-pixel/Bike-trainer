@@ -31,19 +31,8 @@ function sceneData(features,lon,lat,view=null){
   const west=view?.west??lon-.005,east=view?.east??lon+.005,south=view?.south??lat-.003,north=view?.north??lat+.003;
   const stride=view?Math.max(1,2**Math.ceil(Math.log2(Math.sqrt((east-west)*(north-south)/.00020/.00013/6000)))):1;
   const radius=view?Math.max(600,X(east),-X(west),Y(north),-Y(south)):600;
-  const route=[];
-  for(let i=1;i<state.points.length;i++){
-    const a=state.points[i-1],b=state.points[i];
-    if(Math.abs(Y(a.lat))>radius&&Math.abs(Y(b.lat))>radius&&Y(a.lat)*Y(b.lat)>0)continue;
-    const x=X(a.lon),y=Y(a.lat),u=X(b.lon)-x,v=Y(b.lat)-y;
-    if(Math.abs(x)<radius+Math.abs(u))route.push([x,y,u,v]);
-  }
-  function nearRoad(x,y){
-    return route.some(([a,b,u,v])=>{
-      const t=Math.max(0,Math.min(1,((x-a)*u+(y-b)*v)/(u*u+v*v||1)));
-      return (x-a-u*t)**2+(y-b-v*t)**2<81;
-    });
-  }
+  const route=localRoads(state.points,lon,lat,radius+15,features);
+  const nearRoad=(x,y)=>!clearOfRoad(route,x,y,9);
   for(const f of features){
     const {type,height,trees:wood}=f.properties;
     if(type!=="building"&&(!wood||!limit))continue;
@@ -98,7 +87,7 @@ function mountScenery(map,pack){
   const empty={type:"FeatureCollection",features:[]};
   map.addSource("scenery",{type:"geojson",data:empty,maxzoom:17,tolerance:.15,attribution:LAYERS.map.credit+" · ODbL"});
   for(const faded of [false,true])map.addLayer({id:faded?"scenery-faded":"scenery",filter:faded?false:["!",["has","solid"]],type:"fill-extrusion",source:"scenery",minzoom:14,layout:{visibility:"none"},
-    paint:{"fill-extrusion-height":["get","top"],"fill-extrusion-base":["get","base"],"fill-extrusion-color":["get","color"],"fill-extrusion-opacity":faded?.16:1}});
+    paint:{"fill-extrusion-height":["get","top"],"fill-extrusion-base":["get","base"],"fill-extrusion-color":["get","color"],"fill-extrusion-opacity":faded?0:1}});
   const canopy=mountCanopy(map);
   try{mountBuildingDetails(map);}catch(e){console.warn("Detale budynków",e);}
   try{mountRoadWorld(map);}catch(e){console.warn("Żywy świat",e);}
@@ -113,7 +102,7 @@ function mountScenery(map,pack){
       map.setSky(enabled?{"sky-color":"#519deb","horizon-color":"#f6fcff","fog-color":"#d6e5ec","sky-horizon-blend":.68,"horizon-fog-blend":.45,"fog-ground-blend":.48}:undefined);
       map.updateWorld?.();
     }
-    if(document.hidden)return;
+    if(document.hidden||map.rideHidden)return;
     const c=map.getCenter(),frame=enabled?droneFrame(map):null;
     canopy(features,!!frame);
     if(!enabled||(!frame&&map.getZoom()<14)){controller?.abort();return;}

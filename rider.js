@@ -41,7 +41,7 @@ const drawRider3D=(()=>{
     }
     if(fixed){
       if(lit){
-        oval([-.375,0,.9],.049,.07,.07,0xff1529);
+        if(lit===2)oval([-.375,0,.9],.052,.078,.078,0xff1529);
         oval([.51,0,.97],.06,.07,.065,0xfffbc7);
       }
       const head=[.32,0,.84];
@@ -130,7 +130,7 @@ const drawRider3D=(()=>{
       gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
       gl.uniform1f(roll,lean*tau/360);
       gl.uniform3f(cam,a*tau/360,p*tau/360,Math.atan(g/100));
-      for(const id of [lit?"lit":ghost,"moving"]){
+      for(const id of [lit?"lit"+lit:ghost,"moving"]){
         if(!buffers.has(id))buffers.set(id,{buffer:gl.createBuffer()});
         const entry=buffers.get(id);
         gl.bindBuffer(gl.ARRAY_BUFFER,entry.buffer);

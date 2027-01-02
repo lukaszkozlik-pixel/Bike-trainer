@@ -85,11 +85,12 @@ function turnBike(distance=state.positionM,map=state.map,marker=state.positionMa
   const lean=moving?smoothLean(c,distance,bikeLean(distance,state.lastSpeed)):0;
   if(!moving){c.lean=0;c.leanAt=null;}
   c.dataset.lean=String(lean);
-  const key=[!!map.bikeLit,model,angle,pitch,slope,lean,pitch<20?0:phase,pitch<20?0:wheel].join("/");
+  const lamps=!ghost&&map.bikeLit?(tailPulse(map.worldTime||0)?2:1):0;
+  const key=[lamps,model,angle,pitch,slope,lean,pitch<20?0:phase,pitch<20?0:wheel].join("/");
   c.dataset.slope=String(slope);
   if(c.dataset.view===key)return;
   c.dataset.view=key;
-  const rendered=model&&drawRider3D(c,angle,pitch,slope,phase,wheel,!!ghost,lean,!ghost&&map.bikeLit);
+  const rendered=model&&drawRider3D(c,angle,pitch,slope,phase,wheel,!!ghost,lean,lamps);
   c.dataset.model=rendered?"3d":"classic";
   if(rendered)return;
   const ctx=c.getContext("2d"),rad=Math.PI/180;
@@ -190,6 +191,7 @@ function initMap(){
     pitchAlignment:"viewport",rotationAlignment:"viewport",subpixelPositioning:true})
     .setLngLat(riderCoords(state.positionM,map)).addTo(map);
   mountRideFrames(map,state.positionMarker);
+  monitorRideMap(map);
   map.addControl(new maplibregl.NavigationControl({showCompass:false}),"top-right");
   let timer;
   map.on("remove",()=>clearTimeout(timer));
@@ -258,13 +260,15 @@ function rideFrameDue(clock,time,fps){
 }
 function mountRideFrames(map,marker){
   const c=marker.getElement(),clock={};
-  let id=null,last=null,visual=null;
+  let id=null,last=null,visual=null,idle=null;
   function stop(){
     if(id!==null)cancelAnimationFrame(id);
+    clearTimeout(idle);idle=null;
     id=null;last=visual=null;clock.fps=null;
+    if(map.resetMeter){roadAudio(map);map.resetMeter();}
   }
   function start(){
-    if(id===null&&state.running&&!state.free&&state.map===map&&!document.hidden)
+    if(id===null&&idle===null&&!map.rideHidden&&state.running&&!state.free&&state.map===map&&!document.hidden)
       id=requestAnimationFrame(frame);
   }
   function visibility(){if(document.hidden)stop();else start();}
@@ -289,6 +293,10 @@ function mountRideFrames(map,marker){
       c.wheelPhase=((c.wheelPhase||0)+speed*dt*2*Math.PI/7.56)%(2*Math.PI);
     }
     map.worldDistance=visual;map.worldTime=getElapsed();
+    if(!speed&&!rpm&&dt>=0&&id!==null){
+      cancelAnimationFrame(id);id=null;
+      idle=setTimeout(()=>{idle=null;start();},180);
+    }
     if(state.followMap&&!touching&&!map.isZooming()&&!map.isMoving()){
       map.followingFrame=true;
       try{followPosition(visual,false,dt);}finally{map.followingFrame=false;}
