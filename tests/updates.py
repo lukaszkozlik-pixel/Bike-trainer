@@ -22,6 +22,8 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
     version=g.evaluate('APP_VERSION')
     new=version.rsplit('.',1)[0]+'.'+str(int(version.split('.')[-1])+1)
     g.click('#home .settingsLink');g.click('#graphicsGroup summary')
+    assert g.input_value('#gfxFps')=='30'
+    g.select_option('#gfxFps','0')
     g.select_option('#gfxTrees','80');g.select_option('#gfxRange','150');g.select_option('#gfxQuality','low')
     assert g.evaluate("""()=>{
       const f=vectorFeature({tags:{building:"church","building:colour":"#abc","roof:colour":"red"},geometry:[[15,50],[15.0001,50],[15.0001,50.0001],[15,50]].map(([lon,lat])=>({lon,lat}))});
@@ -44,7 +46,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
     g.reload()
     g.wait_for_selector('#updateBanner')
     assert g.evaluate('APP_VERSION')==version
-    assert g.evaluate('scenePrefs.quality==="low"&&scenePrefs.trees===80&&scenePrefs.range===150')
+    assert g.evaluate('scenePrefs.fps===0&&scenePrefs.quality==="low"&&scenePrefs.trees===80&&scenePrefs.range===150')
     g.evaluate("state.running=true");g.click('#reviewUpdate')
     g.wait_for_selector('#installUpdate:disabled')
     g.evaluate('state.running=false')
@@ -66,7 +68,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
     assert g.evaluate('APP_VERSION')==new
     g.click('#home .settingsLink');g.click('#graphicsGroup summary');g.click('#graphicsGroup button')
     g.reload()
-    assert g.evaluate('scenePrefs.quality==="normal"&&scenePrefs.trees===240&&scenePrefs.range===700')
+    assert g.evaluate('scenePrefs.fps===30&&scenePrefs.quality==="normal"&&scenePrefs.trees===240&&scenePrefs.range===700')
     assert not errors,errors
     print("OK blokada treningu, anulowanie, aktywacja, ustawienia, GPX, mapa, historia i start offline")
     b.close();server.shutdown()

@@ -6,7 +6,7 @@ const slopeScale=[
 const slopeColor=g=>slopeScale.find(([top])=>Math.round(g*10)/10<top)?.[1]||"#97a3ad";
 const slopeLegend=()=>'<div class="slopeLegend" aria-label="Kolory nachylenia">'+slopeScale.map(([,color,label])=>'<span><i style="background:'+color+'"></i>'+label+'</span>').join("")+'</div>';
 const mapOptions={
-  source:pref("eliteSource","auto"),bands:pref("eliteBands","on")==="on",
+  source:pref("eliteSource","online"),bands:pref("eliteBands","on")==="on",
   shade:pref("eliteShade","on")==="on",camera:pref("eliteCamera","on")==="on",
   terrain:pref("eliteTerrain","on")==="on",scale:Number(pref("eliteTerrainScale","1.5"))||1.5
 };
@@ -155,7 +155,7 @@ ${slopeLegend()}
 <details class="apiInfo"><summary>Skąd pochodzą wysokości?</summary><p>Wysokości pobieramy na bieżąco z Amazon S3. Bez internetu potrzebny jest pakiet z terenem 3D. Skala zmienia tylko obraz. Pas i opór trenażera korzystają z profilu GPX.</p></details>`;
 $("themeCard").after(terrainCard);
 function sourceHint(){
-  $("sourceHint").textContent=({auto:"Używa pobranej mapy, a jeśli jej nie ma, korzysta z internetu.",online:"Gdy przeglądarka zgłosi brak sieci, włączy się pobrana mapa.",local:"Nie pobiera tła GPX z sieci. Bez pakietu widać sam ślad."})[mapOptions.source];
+  $("sourceHint").textContent=({auto:"Używa pobranej mapy, a jeśli jej nie ma, korzysta z internetu.",online:"Online domyślnie zobaczysz satelitę. Bez sieci aplikacja użyje pobranej mapy trasy.",local:"Nie pobiera tła GPX z sieci. Bez pakietu widać sam ślad."})[mapOptions.source];
 }
 $("mapSource").value=mapOptions.source;sourceHint();
 $("mapSource").onchange=e=>{

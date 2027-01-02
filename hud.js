@@ -38,15 +38,4 @@ function updateHudTop(){
 
 /* --- Rower w środku widocznej części mapy --- */
 let touching=false;
-for(const [ev,on] of [["touchstart",true],["touchend",false],["touchcancel",false]])$("map").addEventListener(ev,e=>touching=on&&e.touches.length>0,{passive:true});
-function smoothPosition(){
-  const age=state.running?Math.min(1.5,Math.max(0,(performance.now()-state.lastPositionAt)/1000)):0;
-  const d=state.positionM+(age&&performance.now()-state.lastSpeedAt<1500&&Number.isFinite(state.lastSpeed)?state.lastSpeed/3.6*age:0);
-  return state.free?d:Math.min(state.totalM,d);
-}
-setInterval(()=>{
-  const map=state.map;
-  if(state.free||!map||!state.running||!state.followMap||touching||document.hidden)return;
-  if(map.isZooming()||map.isMoving())return;
-  followPosition(smoothPosition());
-},100);
+for(const [ev,on] of [["touchstart",true],["touchend",false],["touchcancel",false],["touchcancel",false]])$("map").addEventListener(ev,e=>touching=on&&e.touches.length>0,{passive:true});

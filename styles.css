@@ -2269,3 +2269,7 @@ dialog.rideChoice button.destructive{background:#ad2838;color:#fff}
 .updateActions button{flex:1 1 auto;padding:10px 14px;font-size:15px;min-height:42px;margin:0}
 #updateGroup b{color:var(--md-primary)}
 #updateGroup p{line-height:1.55}
+
+.ghostBike b{transform:translateX(-50%) scale(var(--ghost-scale,1));transform-origin:bottom center}
+.ghostBike canvas{display:block}
+#graphicsGroup input[type=checkbox]{flex:none;margin:0}

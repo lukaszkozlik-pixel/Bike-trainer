@@ -3,7 +3,24 @@
 // Minimalny rozmiar pozwala odnaleźć kolarza po oddaleniu mapy.
 function scaleBike(el,map){
   if(!el||!map)return;
-  const size=map.getPitch()<20?null:Math.round(Math.max(34,Math.min(86,86*2**((map.getZoom()-19)*.45))));
+  const isGhost=el.classList.contains("ghostBike");
+  const base=Math.max(34,Math.min(86,86*2**((map.getZoom()-19)*.45)));
+  let size=map.getPitch()<20?null:Math.round(base);
+  if(isGhost){
+    const pos=ghostMarker?.getLngLat();
+    let ratio=1;
+    if(pos&&map.getPitch()>=20){
+      // Rzut odcinka prostopadłego do osi kamery maleje wraz z odległością.
+      const yaw=map.getBearing()*Math.PI/180;
+      const span=p=>{
+        const offset=[p.lng+Math.cos(yaw)*.00001/Math.max(.1,Math.cos(p.lat*Math.PI/180)),p.lat-Math.sin(yaw)*.00001];
+        return map.project(p).dist(map.project(offset));
+      };
+      ratio=span(pos)/(span(map.getCenter())||1);
+    }
+    size=Math.round(Math.max(17,Math.min(90,base*.94*Math.min(1.25,ratio||1))));
+    el.style.setProperty("--ghost-scale",Math.max(.66,Math.min(1,size/68)));
+  }
   const css=size?size+"px":"";
   if(el.style.width!==css)el.style.width=el.style.height=css;
 }
@@ -142,7 +159,7 @@ function turnBike(distance=state.positionM,map=state.map,marker=state.positionMa
   path([[12,50],[15,50]],dark,2);
   leg(side,phase,true);
 }
-function followPosition(distance,resetZoom=false){
+function followPosition(distance,resetZoom=false,dt=.1){
   const map=state.map;
   if(!map||!state.points.length)return;
   const camera=rideCamera(),drone=perspective&&camera===rideViews.drone;
@@ -150,7 +167,7 @@ function followPosition(distance,resetZoom=false){
   showRoutePass(map,state.points,distance);
   state.positionMarker.setLngLat(center);
   const target=camera.pitch+(!drone&&mapOptions.camera?roadTilt(distance)*.35:0);
-  const pitch=resetZoom||map.getPitch()<20||!mapOptions.camera?target:map.getPitch()+(target-map.getPitch())*.19;
+  const pitch=resetZoom||map.getPitch()<20||!mapOptions.camera?target:map.getPitch()+(target-map.getPitch())*(1-Math.pow(.81,dt*10));
   map.jumpTo({center,bearing,pitch:perspective?pitch:0,...(resetZoom?{zoom:perspective?rideCamera().zoom:Math.max(16,map.getZoom())}:{})});
   map.refreshPavement?.(distance);
   turnBike(distance);
@@ -166,8 +183,7 @@ function initMap(){
   state.positionMarker=new maplibregl.Marker({element:bikeElement(),anchor:"center",
     pitchAlignment:"viewport",rotationAlignment:"viewport",subpixelPositioning:true})
     .setLngLat(coordsOf(pointAt(state.positionM))).addTo(map);
-  animateBike(map,state.positionMarker,()=>state.running&&state.map===map&&!state.free&&document.body.classList.contains("ride-mode")&&!menuDlg.open?
-    [smoothPosition(),riderCadence(performance.now()),performance.now()-state.lastSpeedAt<2500?state.lastSpeed:0]:null);
+  mountRideFrames(map,state.positionMarker);
   map.addControl(new maplibregl.NavigationControl({showCompass:false}),"top-right");
   let timer;
   map.on("remove",()=>clearTimeout(timer));
@@ -191,7 +207,8 @@ function initMap(){
     scaleBike(state.positionMarker?.getElement(),map);
     scaleBike(ghostMarker?.getElement(),map);
   });
-  map.on("pitch",()=>{turnBike();scaleBike(ghostMarker?.getElement(),map);});
+  map.on("move",()=>{if(ghostMarker)scaleBike(ghostMarker.getElement(),map);});
+  map.on("pitch",()=>{if(!map.followingFrame)turnBike();});
   $("followMapBtn").onclick=follow;
   const button=$("perspectiveBtn");
   const label=()=>{button.textContent=perspective?"Widok 2D":"Perspektywa";button.setAttribute("aria-pressed",String(perspective));};
@@ -223,19 +240,62 @@ function kneeAt([hx,hz],[ax,az],length){
   const offset=Math.sqrt(Math.max(0,length*length-d*d/4))/d;
   return [(hx+ax)/2-z*offset,(hz+az)/2+x*offset];
 }
-function animateBike(map,marker,read){
-  const c=marker.getElement();
-  let last=performance.now();
-  const timer=setInterval(()=>{
-    const now=performance.now(),dt=Math.min(.18,(now-last)/1000);last=now;
-    if(document.hidden||map.getPitch()<20)return;
-    const frame=read();
-    if(!frame)return;
-    const [d,rpm,speed]=frame;
-    if(!(rpm>0||speed>0||Math.abs(c.lean||0)>.2))return;
-    c.crankPhase=((c.crankPhase||0)+rpm*dt*Math.PI/30)%(2*Math.PI);
-    c.wheelPhase=((c.wheelPhase||0)+speed*dt*2*Math.PI/7.56)%(2*Math.PI);
-    turnBike(d,map,marker);
-  },40);
-  map.once("remove",()=>clearInterval(timer));
+// Terminy liczymy od poprzedniego planowanego odświeżenia. Spóźnione
+// klatki pomijamy, bez nadrabiania ich serią wywołań w jednej klatce.
+function rideFrameDue(clock,time,fps){
+  if(clock.fps!==fps){clock.fps=fps;clock.next=time;}
+  if(!fps)return true;
+  if(time+.5<clock.next)return false;
+  const period=1000/fps;
+  clock.next+=period*(1+Math.floor((time+.5-clock.next)/period));
+  return true;
+}
+function mountRideFrames(map,marker){
+  const c=marker.getElement(),clock={};
+  let id=null,last=null,visual=null;
+  function stop(){
+    if(id!==null)cancelAnimationFrame(id);
+    id=null;last=visual=null;clock.fps=null;
+  }
+  function start(){
+    if(id===null&&state.running&&!state.free&&state.map===map&&!document.hidden)
+      id=requestAnimationFrame(frame);
+  }
+  function visibility(){if(document.hidden)stop();else start();}
+  function frame(time){
+    id=null;
+    start();
+    if(id===null||!rideFrameDue(clock,time,scenePrefs.fps))return;
+    if(menuDlg.open||!document.body.classList.contains("ride-mode")){
+      last=visual=null;return;
+    }
+    const dt=last===null?0:(time-last)/1000;
+    last=time;
+    const now=performance.now(),speed=now-state.lastSpeedAt<1500?state.lastSpeed||0:0;
+    const rpm=riderCadence(now),v=speed/3.6;
+    // Korekta dotyczy wyłącznie obrazu. Dystans i opór nadal liczy consumeBikeFrame.
+    const age=Math.max(0,Math.min(1.5,(now-state.lastPositionAt)/1000));
+    const target=Math.min(state.totalM,state.positionM+v*age);
+    if(visual===null||dt>.35||Math.abs(target-visual)>10)visual=target;
+    else visual=Math.min(state.totalM,Math.max(visual,target+(visual+v*dt-target)*Math.exp(-dt/.1)));
+    if(map.getPitch()>=20&&dt>0&&dt<.5){
+      c.crankPhase=((c.crankPhase||0)+rpm*dt*Math.PI/30)%(2*Math.PI);
+      c.wheelPhase=((c.wheelPhase||0)+speed*dt*2*Math.PI/7.56)%(2*Math.PI);
+    }
+    if(state.followMap&&!touching&&!map.isZooming()&&!map.isMoving()){
+      map.followingFrame=true;
+      try{followPosition(visual,false,dt);}finally{map.followingFrame=false;}
+    }else{
+      if(!state.followMap)marker.setLngLat(coordsOf(pointAt(visual)));
+      turnBike(visual,map,marker);
+    }
+  }
+  map.startFrames=start;map.stopFrames=stop;
+  map.resetVisualPosition=()=>{visual=null;};
+  document.addEventListener("visibilitychange",visibility);
+  map.once("remove",()=>{
+    stop();document.removeEventListener("visibilitychange",visibility);
+    delete map.startFrames;delete map.stopFrames;delete map.resetVisualPosition;
+  });
+  start();
 }

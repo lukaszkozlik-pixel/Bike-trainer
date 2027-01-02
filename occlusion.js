@@ -71,7 +71,7 @@ function watchScenery(map){
     if(!position||map!==state.map)return;
     const ids=sceneryBlockers(map,objects,position),key=ids.join(",");
     if(key===last)return;
-    last=key;
+    last=key;map.hideDetails?.(ids);
     const hit=ids.length?["in",["get","object"],["literal",ids]]:false;
     map.setFilter("scenery",ids.length?["!",hit]:null);
     map.setFilter("scenery-faded",hit);
@@ -82,7 +82,7 @@ function watchScenery(map){
   map.on("move",schedule);map.on("idle",schedule);
   map.once("remove",()=>clearTimeout(timer));
   return data=>{
-    objects=sceneryIndex(data);
+    objects=sceneryIndex(data);map.setDetailData?.(data);
     map.getSource("scenery").setData(data);
     last=null;
     schedule();

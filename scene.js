@@ -21,19 +21,22 @@ for(const [id,key] of [["Rider","rider"],["World","world"],["View","view"]]){
     turnBike();
   };
 }
-function sceneData(features,lon,lat){
+function sceneData(features,lon,lat,view=null){
   if(!features.length)return {type:"FeatureCollection",features:[]};
   const {quality,range,trees:limit}=scenePrefs;
   const sides={low:4,normal:6,high:10}[quality];
   const scale=111320*Math.cos(lat*Math.PI/180),items=[],trees=[];
   const X=x=>(x-lon)*scale,Y=y=>(y-lat)*111320;
   const planted=new Set();
+  const west=view?.west??lon-.005,east=view?.east??lon+.005,south=view?.south??lat-.003,north=view?.north??lat+.003;
+  const stride=view?Math.max(1,2**Math.ceil(Math.log2(Math.sqrt((east-west)*(north-south)/.00020/.00013/6000)))):1;
+  const radius=view?Math.max(600,X(east),-X(west),Y(north),-Y(south)):600;
   const route=[];
   for(let i=1;i<state.points.length;i++){
     const a=state.points[i-1],b=state.points[i];
-    if(Math.abs(Y(a.lat))>600&&Math.abs(Y(b.lat))>600&&Y(a.lat)*Y(b.lat)>0)continue;
+    if(Math.abs(Y(a.lat))>radius&&Math.abs(Y(b.lat))>radius&&Y(a.lat)*Y(b.lat)>0)continue;
     const x=X(a.lon),y=Y(a.lat),u=X(b.lon)-x,v=Y(b.lat)-y;
-    if(Math.abs(x)<600+Math.abs(u))route.push([x,y,u,v]);
+    if(Math.abs(x)<radius+Math.abs(u))route.push([x,y,u,v]);
   }
   function nearRoad(x,y){
     return route.some(([a,b,u,v])=>{
@@ -52,16 +55,16 @@ function sceneData(features,lon,lat){
     }
     let left=180,right=-180,top=-90,bottom=90;
     for(const [x,y] of ring){left=Math.min(left,x);right=Math.max(right,x);bottom=Math.min(bottom,y);top=Math.max(top,y);}
-    const dx=.00020,dy=.00013;
+    const dx=.00020*stride,dy=.00013*stride;
     const holes=f.geometry.coordinates.slice(1);
-    for(let i=Math.floor(Math.max(lat-.003,bottom)/dy);i*dy<=Math.min(lat+.003,top);i++)
-      for(let j=Math.floor(Math.max(lon-.005,left)/dx);j*dx<=Math.min(lon+.005,right);j++){
+    for(let i=Math.floor(Math.max(south,bottom)/dy);i*dy<=Math.min(north,top);i++)
+      for(let j=Math.floor(Math.max(west,left)/dx);j*dx<=Math.min(east,right);j++){
         const rand=Math.abs(Math.sin(i*12.98+j*78.23)*43758.55)%1;
         const x=(j+rand)*dx,y=(i+rand*17%1)*dy,d=X(x)**2+Y(y)**2;
         const cell=i+","+j;
-        if(d>Math.min(range,320)**2||planted.has(cell)||!inForestRing(x,y,ring)||holes.some(h=>inForestRing(x,y,h))||nearRoad(X(x),Y(y)))continue;
+        if((view?!view.contains(x,y):d>Math.min(range,320)**2)||planted.has(cell)||!inForestRing(x,y,ring)||holes.some(h=>inForestRing(x,y,h))||nearRoad(X(x),Y(y)))continue;
         planted.add(cell);
-        trees.push({x,y,d,rand});
+        trees.push({x,y,d,rand,rank:view?Math.abs(Math.sin(i*42.47-j*17.53)*17891.21)%1:d});
       }
   }
   let object=0;
@@ -70,11 +73,21 @@ function sceneData(features,lon,lat){
     const top=properties.top;properties.object=++object;
     if(quality!=="low")result.push({geometry,properties:{object,base:top,top:top+.55,color:properties.roof}});
   }
-  for(const {x,y,rand} of trees.sort((a,b)=>a.d-b.d).slice(0,limit)){
+  for(const {x,y,rand,d} of trees.sort((a,b)=>a.rank-b.rank).slice(0,limit)){
     const h=7+rand*6;object++;
-    for(const [r,base,top,color] of [[.45,0,3,"#805c44"],[h*.31,2,h*.75,rand<.5?"#397e60":"#588c4f"],[h*.21,h*.75,h,rand<.5?"#59a676":"#84b95f"]]){
-      if(quality==="low"&&base>2)continue;
-      const ring=Array.from({length:sides+1},(_,i)=>[x+r*Math.cos(i%sides*2*Math.PI/sides)/scale,y+r*Math.sin(i%sides*2*Math.PI/sides)/111320]);
+    const far=scenePrefs.lod&&d>155**2;
+    const pine=scenePrefs.species&&rand<.43;
+    const simple=quality==="low"||far;
+    const layers=[[.45,0,3,"#805c44"]];
+    if(pine){
+      layers.push([h*.255,2,h*.61,"#235b49"],[h*.19,h*.61,h*.87,"#347558"],[h*.105,h*.87,h*1.12,"#55926c"]);
+    }else{
+      layers.push([h*.31,2,h*.75,rand<.65?"#397e60":"#588c4f"],[h*.21,h*.75,h,rand<.65?"#59a676":"#84b95f"]);
+    }
+    if(simple){layers.length=2;layers[1][2]=h*.92;}
+    const n=far?4:sides;
+    for(const [r,base,top,color] of layers){
+      const ring=Array.from({length:n+1},(_,i)=>[x+r*Math.cos(i%n*2*Math.PI/n)/scale,y+r*Math.sin(i%n*2*Math.PI/n)/111320]);
       result.push({geometry:{type:"Polygon",coordinates:[ring]},properties:{object,base,top,color}});
     }
   }
@@ -86,7 +99,10 @@ function mountScenery(map,pack){
   map.addSource("scenery",{type:"geojson",data:empty,maxzoom:17,tolerance:.15,attribution:LAYERS.map.credit+" · ODbL"});
   for(const faded of [false,true])map.addLayer({id:faded?"scenery-faded":"scenery",...(faded?{filter:false}:{}),type:"fill-extrusion",source:"scenery",minzoom:14,layout:{visibility:"none"},
     paint:{"fill-extrusion-height":["get","top"],"fill-extrusion-base":["get","base"],"fill-extrusion-color":["get","color"],"fill-extrusion-opacity":faded?.16:1}});
+  const canopy=mountCanopy(map);
+  try{mountBuildingDetails(map);}catch(e){console.warn("Detale budynków",e);}
   const setScenery=watchScenery(map);
+  let frameKey="",coverage=0;
   const far=(a,b,m)=>!a||a.distanceTo(b)>m;
   function update(){
     const visible=sceneOptions.world&&map.getPitch()>=20;
@@ -96,29 +112,34 @@ function mountScenery(map,pack){
       map.setSky(enabled?{"sky-color":"#519deb","horizon-color":"#f6fcff","fog-color":"#d6e5ec","sky-horizon-blend":.68,"horizon-fog-blend":.45,"fog-ground-blend":.48}:undefined);
       if(enabled)map.setLight({anchor:"map",position:[1.5,210,35],intensity:.42});
     }
-    if(!enabled||map.getZoom()<14||document.hidden){controller?.abort();return;}
-    const c=map.getCenter();
-    if(features.length&&far(last,c,55)){
-      last=c;
-      setScenery(sceneData(features,c.lng,c.lat));
+    if(document.hidden)return;
+    const c=map.getCenter(),frame=enabled?droneFrame(map):null;
+    canopy(features,!!frame);
+    if(!enabled||(!frame&&map.getZoom()<14)){controller?.abort();return;}
+    const key=frame?[map.getZoom().toFixed(1),Math.round(map.getBearing()),map.getCanvas().width,map.getCanvas().height].join("/"):"ride";
+    if(features.length&&(key!==frameKey||far(last,c,frame?24:30))){
+      last=c;frameKey=key;
+      setScenery(map.getZoom()<14?empty:sceneData(features,c.lng,c.lat,frame));
     }
     if(pack||!allowRaster(map)){controller?.abort();return;}
-    if(controller||!far(origin,c,310)||performance.now()-previous<25000)return;
+    const radius=frame?Math.min(3500,Math.max(620,Math.ceil(frame.extent+220))):620;
+    if(controller||(!far(origin,c,310)&&radius<=coverage+25)||performance.now()-previous<(radius>coverage?4500:25000))return;
     previous=performance.now();
     const area="(around:620,"+c.lat.toFixed(5)+","+c.lng.toFixed(5)+")";
-    const forest=forestQuery(area,[{lat:c.lat,lon:c.lng}]);
-    const data='[out:json][timeout:18];'+forest.prefix+'('+forest.extra+['["building"]','["natural"="wood"]','["landuse"="forest"]','["leisure"="park"]'].map(f=>"way"+f+area+";").join("")+");out geom;";
+    const woods=area.replace("around:620,","around:"+radius+",");
+    const forest=forestQuery(woods,[{lat:c.lat,lon:c.lng}]);
+    const data='[out:json][timeout:18];'+forest.prefix+'('+forest.extra+'way["building"]'+area+';'+['["natural"="wood"]','["landuse"="forest"]','["leisure"="park"]'].map(f=>"way"+f+woods+";").join("")+");out geom;";
     controller=new AbortController();
     const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(21000)]);
     fetch("https://overpass-api.de/api/interpreter",{method:"POST",body:new URLSearchParams({data}),signal})
       .then(r=>r.ok?r.json():null).then(json=>{
         if(signal.aborted||!Array.isArray(json?.elements))return;
-        features=json.elements.flatMap(mapFeatures);origin=c;last=null;
+        features=json.elements.flatMap(mapFeatures);origin=c;coverage=radius;last=null;
         if(!features.length)setScenery(empty);
         update();
       }).catch(()=>{}).finally(()=>{controller=null;});
   }
-  map.refreshScene=force=>{if(force)last=null;update();};map.on("pitchend",update);update();
+  map.refreshScene=force=>{if(force)last=null;update();};map.on("pitchend",update);map.on("zoomend",update);map.on("resize",update);update();
   const timer=setInterval(update,1500);
   map.once("remove",()=>{clearInterval(timer);controller?.abort();delete map.refreshScene;});
 }

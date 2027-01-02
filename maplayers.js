@@ -6,7 +6,7 @@ const LAYERS={
   sat:{url:"https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",maxzoom:18,
     credit:"Tiles © Esri, Maxar, Earthstar Geographics, GIS User Community"}
 };
-let mapStyle="map";
+let mapStyle="sat";
 let showTiles=!DEMO||preferences.getItem("eliteTrainTiles")!=="off";
 function toggleTiles(visible){
   showTiles=visible;
@@ -18,7 +18,7 @@ function toggleTiles(visible){
   }
   networkChanged();
 }
-try{if(preferences.getItem("eliteTrainMap")==="sat")mapStyle="sat";}catch(e){}
+try{if(preferences.getItem("eliteTrainMap")==="map")mapStyle="map";}catch(e){}
 const liveMaps=new Set();
 const layerLabel=()=>mapStyle==="map"?"🛰 Satelita":"🗺 Mapa";
 function layerButton(){

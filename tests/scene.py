@@ -76,6 +76,45 @@ with sync_playwright() as pw:
     })""")
     assert sizes[0]<=sizes[1]<sizes[2]<sizes[3]<100,sizes
     print("Rozmiary znacznika",sizes)
+    # Dach musi mieć ciągłe podparcie nawet przy wyłączonych elewacjach i różnicy 4 m.
+    assert g.evaluate("""()=>{
+      const m=state.map,d=sceneData(m.pack.data.features,15,50);
+      const f=d.features.find(f=>f.properties.group==="house");
+      const ring=f.geometry.coordinates[0];
+      const slope={getTerrain:()=>true,queryTerrainElevation:([lon])=>lon>ring[0][0]?104:100};
+      const saved=scenePrefs.facades;
+      try{
+        scenePrefs.facades=false;
+        const {vertices:v}=streetscapeMesh({features:[f]},slope,{lng:15,lat:50});
+        const eaves=102+f.properties.top, feet=new Set(),top=new Set();
+        let ridge=false;
+        for(let i=0;i<v.length;i+=9){
+          const key=v[i]+"/"+v[i+1],z=v[i+2];
+          if(z<100)feet.add(key);
+          if(Math.abs(z-eaves)<.01)top.add(key);
+          if(z>eaves+1)ridge=true;
+        }
+        return ridge&&feet.size===4&&[...feet].every(k=>top.has(k));
+      }finally{scenePrefs.facades=saved;}
+    }""")
+    checks=g.evaluate("""()=>{
+      const m=state.map,d=sceneData(m.pack.data.features,15,50);
+      const size=()=>streetscapeMesh(d,m,m.getCenter()).vertices.length;
+      const both=size();$("gfx-facades").click();const roofs=size();$("gfx-roofs").click();
+      const disabled=size();$("gfx-roofs").click();$("gfx-facades").click();
+      const el=document.createElement('div');el.className='ghostBike';el.append(bikeElement());
+      const old=ghostMarker;
+      ghostMarker=new maplibregl.Marker({element:el}).setLngLat(coordsOf(pointAt(5))).addTo(m);
+      m.jumpTo({center:coordsOf(pointAt(5)),bearing:0,pitch:72});
+      const w=z=>{m.setZoom(z);turnBike(5,m,ghostMarker);return el.offsetWidth;};
+      const small=w(15),near=w(19);ghostMarker.setLngLat(coordsOf(pointAt(80)));turnBike(80,m,ghostMarker);
+      const far=el.offsetWidth;ghostMarker.remove();ghostMarker=old;
+      return [both,roofs,disabled,small,near,far,ghostGap(534),ghostGap(-534)];
+    }""")
+    print(checks)
+    both,roofs,disabled,small,near,far,a,bgap=checks
+    assert both>roofs>0 and disabled==0 and small<near and far<near
+    assert '08:54 przed' in a and '08:54 za' in bgap
     for mode in ('chase','classic','side','opposite','drone','rear','front'):
         if mode=='drone':g.set_viewport_size({"width":390,"height":812})
         g.click('#rideCameraBtn');g.click('[data-camera="'+mode+'"]')
@@ -88,7 +127,11 @@ with sync_playwright() as pw:
                 followPosition(400,true);const a=m.getBearing();
                 followPosition(1300,true);const b=m.getBearing();
                 followPosition(state.positionM,true);
-                return routeBearing(1300)>85&&Math.abs(a)<.01&&Math.abs(b)<.01&&
+                const wood={properties:{trees:true},geometry:{coordinates:[[[14.99,49.993],[15.01,49.993],[15.01,50.007],[14.99,50.007],[14.99,49.993]]]}};
+                const view={west:14.99,east:15.01,north:50.007,south:49.993,contains:()=>true};
+                const trees=sceneData([wood],15,50,view).features.map(f=>f.geometry.coordinates[0][0]);
+                const spread=[1,-1].every(i=>[1,-1].every(j=>trees.some(([x,y])=>i*(x-15)>.004&&j*(y-50)>.004)));
+                return spread&&m.getLayoutProperty("forest-floor","visibility")==="visible"&&routeBearing(1300)>85&&Math.abs(a)<.01&&Math.abs(b)<.01&&
                   m.getLayoutProperty("road-grain","visibility")==="none";
             }""")
         else:

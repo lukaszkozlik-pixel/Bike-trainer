@@ -9,6 +9,7 @@ const CORE_ASSETS = [
   "./forests.js",
   "./graphics.js",
   "./updates.js",
+  "./details.js",
   "./scene.js",
   "./rider.js",
   "./styles.css",

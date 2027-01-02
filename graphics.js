@@ -1,8 +1,9 @@
 /* Limity dotyczą rysowania sceny. Nie zmieniają zapisanych pakietów. */
 const graphics={
-  trees:[0,80,160,240,360],range:[150,300,450,700],quality:["low","normal","high"]
+  trees:[0,80,160,240,360],range:[150,300,450,700],quality:["low","normal","high"],fps:[15,30,60,0]
 };
-const scenePrefs={trees:240,range:700,quality:"normal"};
+const scenePrefs={trees:240,range:700,quality:"normal",fps:30};
+const detailLabels={facades:"Okna, drzwi i faktury ścian",roofs:"Przestrzenne dachy",species:"Drzewa liściaste i iglaste",lod:"Szczegóły zależne od odległości",canopy:"Las w całym widoku drona"};
 {
   const group=document.createElement("details");
   group.className="settingsGroup";group.id="graphicsGroup";
@@ -10,6 +11,8 @@ const scenePrefs={trees:240,range:700,quality:"normal"};
     <div class="card"><label>Liczba drzew<select id="gfxTrees"></select></label>
     <label>Zasięg otoczenia<select id="gfxRange"></select></label>
     <label>Jakość modeli<select id="gfxQuality"></select></label>
+    <label>Płynność jazdy<select id="gfxFps"></select></label>
+    <small>Limit dotyczy kamery i kolarza. Bez ograniczenia animacja korzysta z rytmu odświeżania ekranu.</small>
     <p id="gfxHint"></p><button class="secondary" type="button">Przywróć domyślne</button></div>`;
   $("mapGroup").after(group);
   const defaults={...scenePrefs};
@@ -18,8 +21,19 @@ const scenePrefs={trees:240,range:700,quality:"normal"};
     normal:"Oddzielne dachy i dwie warstwy korony. Ustawienie domyślne.",
     high:"Dokładniejsze obrysy drzew i większy limit budynków. Może obniżyć płynność."
   };
+  for(const [key,title] of Object.entries(detailLabels)){
+    const label=document.createElement("label"),box=document.createElement("input");
+    box.type="checkbox";box.id="gfx-"+key;label.textContent=title;label.append(box);
+    box.checked=scenePrefs[key]=pref("eliteTrainGfx-"+key,"on")!=="off";
+    box.onchange=()=>{
+      scenePrefs[key]=box.checked;
+      try{preferences.setItem("eliteTrainGfx-"+key,box.checked?"on":"off");}catch{}
+      apply();
+    };
+    $("gfxHint").before(label);
+  }
   function apply(){
-    $("gfxHint").textContent=description[scenePrefs.quality]+" Zasięg ogranicza budynki i drzewa do dostępnych danych. Drzewa są widoczne do 320 m.";
+    $("gfxHint").textContent=description[scenePrefs.quality]+(scenePrefs.canopy?" W dronie limit drzew rozkłada się na cały widoczny las.":" Drzewa są widoczne do 320 m.")+(scenePrefs.quality==="low"?" Detale budynków są wyłączone w trybie oszczędnym.":"");
     state.map?.refreshScene?.(true);
   }
   for(const [key,values] of Object.entries(graphics)){
@@ -27,7 +41,7 @@ const scenePrefs={trees:240,range:700,quality:"normal"};
     const storage="eliteTrainGfx-"+key;
     for(const value of values){
       const label=key==="quality"?({low:"Oszczędna",normal:"Standardowa",high:"Wysoka"})[value]:
-        key==="range"?value+" m":value?"Do "+value:"Wyłączone";
+        key==="fps"?(value?value+" FPS":"Bez ograniczenia"):key==="range"?value+" m":value?"Do "+value:"Wyłączone";
       select.add(new Option(label,value));
     }
     const saved=pref(storage,"");
@@ -40,6 +54,10 @@ const scenePrefs={trees:240,range:700,quality:"normal"};
     };
   }
   group.querySelector("button").onclick=()=>{
+    for(const key of Object.keys(detailLabels)){
+      $("gfx-"+key).checked=scenePrefs[key]=true;
+      try{preferences.setItem("eliteTrainGfx-"+key,"on");}catch{}
+    }
     for(const [i,key] of Object.keys(defaults).entries()){
       scenePrefs[key]=defaults[key];
       group.querySelectorAll("select")[i].value=defaults[key];
@@ -63,7 +81,7 @@ function buildingStyle(t){
       if(/^#[a-f0-9]{6}$/i.test(ctx.fillStyle))return ctx.fillStyle;
     }
   };
-  return {building:token(t.building),material:token(t["building:material"]??t.material),
+  return {building:token(t.building),roofShape:token(t["roof:shape"]??t.roofShape),material:token(t["building:material"]??t.material),
     roofMaterial:token(t["roof:material"]??t.roofMaterial),
     facade:color(t["building:colour"]??t["building:color"]??t.facade),
     roof:color(t["roof:colour"]??t["roof:color"]??t.roof)};
@@ -88,6 +106,6 @@ function buildingPaint(p,ring){
   for(const n of ring[0])hash=Math.imul(hash^Math.round(n*1e6),16777619)>>>0;
   const material={brick:"#b8765f",wood:"#a07856",timber:"#a07856",glass:"#92afbe",metal:"#a2adb3",concrete:"#bdbab1",stone:"#bba995"};
   const roofing={copper:"#598c7c",metal:"#79838d",roof_tiles:"#ae553c",slate:"#555660",tar_paper:"#51565a"};
-  return {color:p.facade||(Object.hasOwn(material,p.material)&&material[p.material])||walls[hash%walls.length],
+  return {group,material:p.material,roofShape:p.roofShape,color:p.facade||(Object.hasOwn(material,p.material)&&material[p.material])||walls[hash%walls.length],
     roof:p.roof||(Object.hasOwn(roofing,p.roofMaterial)&&roofing[p.roofMaterial])||roofs[(hash>>>12)%roofs.length]};
 }

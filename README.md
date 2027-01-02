@@ -1,4 +1,22 @@
-# ELITE TRAIN 3.0.2
+# ELITE TRAIN 3.0.5
+
+**Ustawienia → Wydajność grafiki → Płynność jazdy** pozwalają wybrać 15, 30 (domyślnie), 60 FPS lub „Bez ograniczenia”. Kamera, korby i koła korzystają z jednego cyklu odświeżania ekranu. Limit dotyczy animacji jazdy. Faktyczna liczba wyświetlanych klatek zależy od telefonu i przeglądarki. Pauza i ukrycie karty zatrzymują animację. Wybór jest zapamiętywany.
+
+Na telefonie porównaj ten sam odcinek w symulacji przy 30 i 60 FPS, najlepiej na zakręcie między budynkami. Sprawdź też wznowienie po pauzie i przejście z drona do kamery za rowerem. Test zegara animacji uruchomisz poleceniem `node tests/frames.js`.
+
+Domyślnie aplikacja wyświetla zdjęcia satelitarne online i przygotowaną mapę trasy offline. Zapamiętuje ręczny wybór podkładu online. Na stokach dach i ściany korzystają ze wspólnej wysokości okapu.
+
+Duch zmienia rozmiar wraz z przybliżeniem mapy i odległością od kamery. Różnicę czasu odczytasz w minutach i sekundach. Na przykład „08:54 przed duchem” oznacza przewagę 8 minut i 54 sekund.
+
+## Szczegóły otoczenia w 3.0.3
+
+W **Ustawieniach → Wydajność grafiki** możesz osobno wyłączyć pięć domyślnie aktywnych opcji.
+
+- **Okna, drzwi i faktury ścian** dodają umowne detale elewacji. Układ okien jest generowany na podstawie wymiarów ściany.
+- **Przestrzenne dachy** dodają połacie na prostych bryłach. Złożone obrysy i budynki z dziedzińcami zachowują płaski dach.
+- **Drzewa liściaste i iglaste** różnicują kształt i kolor koron.
+- **Szczegóły zależne od odległości** upraszczają dalsze modele. Wyłączenie tej opcji pozwala zachować szczegóły w większej odległości.
+- **Las w całym widoku drona** rozkłada drzewa 3D po całym kadrze i wypełnia zalesione obszary wzorem koron. Liczba drzew ustawiona na 0 wyłącza obie warstwy. Zasięg zależy od danych OSM i granic pakietu offline. Online aplikacja pobiera lasy w promieniu do 3,5 km.
 
 ## Aktualizacje aplikacji
 
@@ -12,7 +30,7 @@ Połączona z internetem aplikacja sprawdza aktualizacje przy uruchomieniu i po 
 
 ## Grafika
 
-**Ustawienia → Wydajność grafiki** pozwalają regulować liczbę drzew (0–360), zasięg otoczenia (150–700 m) i jakość modeli. Wartości domyślne to 240 drzew, 700 m i jakość standardowa. Zasięg jest górnym limitem dla dostępnych obiektów. Drzewa są rysowane do 320 m. Tryb oszczędny upraszcza korony drzew, zmniejsza limit budynków i pomija osobne dachy.
+**Ustawienia → Wydajność grafiki** pozwalają regulować liczbę drzew (0–360), zasięg otoczenia (150–700 m) i jakość modeli. Wartości domyślne to 240 drzew, 700 m i jakość standardowa. Zasięg jest górnym limitem dla dostępnych obiektów. Poza pełnym widokiem lasu z drona drzewa są rysowane do 320 m. Tryb oszczędny upraszcza korony drzew, zmniejsza limit budynków i pomija osobne dachy.
 
 Budynki i drzewa mają pełne krycie, z wyjątkiem przeszkód zasłaniających rower. Duch zachowuje półprzezroczystość. Przy doborze barwy elewacji i dachu pierwszeństwo mają kolory z OpenStreetMap, następnie rozpoznane materiały, rodzaj zabudowy i stała paleta zależna od położenia. Starsze pakiety nadal działają. Ponownie przygotuj mapę offline, aby uwzględnić nowe informacje o budynkach.
 
@@ -181,7 +199,7 @@ Rower przechyla się w osi jazdy. W **Ustawienia → Mapy i teren** można wył�
 | Swobodna jazda po drogach | Tak | Niedostępna |
 | ERG, trenażer, lokalna muzyka | Tak | Tak, po udostępnieniu urządzenia lub plików |
 
-**Automatycznie** wybiera gotowy pakiet, jeśli istnieje. **Preferuj internet** korzysta z tła sieciowego i przełącza na gotowy pakiet, gdy przeglądarka zgłosi brak sieci. **Tylko lokalnie** wyłącza pobieranie tła GPX. Pobranie pakietu oraz uzupełnianie brakujących wysokości GPX nadal wymagają internetu.
+**Automatycznie** wybiera gotowy pakiet, jeśli istnieje. Domyślna opcja **Preferuj internet** korzysta z tła sieciowego i przełącza na gotowy pakiet, gdy przeglądarka zgłosi brak sieci. **Tylko lokalnie** wyłącza pobieranie tła GPX. Pobranie pakietu oraz uzupełnianie brakujących wysokości GPX nadal wymagają internetu.
 
 ### Przenoszenie przygotowanego pakietu
 
@@ -283,7 +301,7 @@ Wykrycie braku internetu wyłącza kafelek i wstrzymuje bieżącą jazdę. Po po
 
 1. Będąc online, otwórz **Rower**, dodaj plik GPX lub otwórz zapisaną trasę. Jeśli brakuje wysokości, aplikacja pobierze je podczas importu.
 2. W szczegółach trasy rozwiń **Mapa offline** i wybierz pas po każdej stronie śladu (500 m, 1 km lub 2 km). Dla mniejszego pakietu odznacz **Teren 3D**. Naciśnij **Przygotuj do jazdy offline** i zostaw podgląd otwarty do końca pobierania.
-3. Po zapisie zobaczysz oznaczenie **✓ Offline** i rozmiar danych. Na liście w menu Rower pojawi się ta sama informacja o dostępności. Przygotowana mapa jest domyślnie używana również po zmianie kierunku i punktu startu. Aby na tę jazdę wybrać zwykłą mapę lub zdjęcia satelitarne, odznacz **Używaj pobranej mapy** przy aktywnym internecie i włączonym pobieraniu tła.
+3. Po zapisie zobaczysz oznaczenie **✓ Offline** i rozmiar danych. Na liście w menu Rower pojawi się ta sama informacja o dostępności. Pakiet działa również po zmianie kierunku i punktu startu. Aby korzystać z niego przy aktywnym internecie, zaznacz **Używaj pobranej mapy**.
 4. Odłącz internet i otwórz aplikację w tej samej przeglądarce. Wybierz trasę z oznaczeniem **✓ Offline**. Po kliknięciu **JEDŹ** rozpocznij pedałowanie.
 5. W ustawieniach można zmienić wysokość wzniesień od płaskiego widoku po 3×. Domyślne 1,5× dotyczy tylko obrazu podczas jazdy. Profil i obciążenie nadal wynikają z GPX. W podglądzie oraz podsumowaniu mapa z terenem używa cieniowania. Rzeźba terenu jest przybliżona i może się różnić od profilu drogi, szczególnie na wiaduktach i w tunelach.
 

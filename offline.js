@@ -207,7 +207,9 @@ function offlinePanel(id,original,redraw){
     try{
       const data=await preparePack(id,original,+width.value,terrain.checked,task,update);
       if(task!==packJob)return;
+      const choice=pack?.online;
       pack=data;
+      if(choice!==undefined)pack.online=choice;
       routePacks.set(original,pack);routePacks.set(state.points,pack);
       redraw();
     }catch(e){

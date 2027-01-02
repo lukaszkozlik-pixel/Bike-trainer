@@ -52,8 +52,9 @@ with sync_playwright() as pw:
     assert int(page.input_value("#startRange"))==8
     assert not requests, requests[:2]
     page.evaluate("toggleTiles(true)")
-    page.click("#routeDlg .layer-btn")
     assert page.evaluate('previewMap.getLayoutProperty("sat","visibility")==="visible"')
+    page.click("#routeDlg .layer-btn")
+    assert page.evaluate('previewMap.getLayoutProperty("map","visibility")==="visible"')
     page.click("#routeDlg .layer-btn")
     print("OK   import GPX, wybór startu na mapie i satelita")
     page.fill("#startRange","0")

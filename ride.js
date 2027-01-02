@@ -55,6 +55,9 @@ function ghostTimeAt(d){ // po ilu sekundach duch był na tym dystansie
   return t0+(ghostT(r[i],i)-t0)*((d-d0)/((r[i].dist-d0)||1));
 }
 
+function ghostGap(seconds){
+  return (seconds>=0?"▲ ":"▼ ")+formatTime(Math.abs(seconds))+(seconds>=0?" przed duchem":" za duchem");
+}
 function updateHud(){
   if(typeof updateHudTop==="function")updateHudTop();
   const badge=$("slopeNow"),g=state.free?null:gradeAt(state.positionM);
@@ -74,7 +77,7 @@ function updateHud(){
   else{
     const lapTime=Math.max(0,t-(state.extraM?state.lapStarted||0:0));
     const lead=Math.round(ghostTimeAt(pos)-lapTime);
-    info.textContent=lead>=0?`▲ ${lead} s przed duchem`:`▼ ${-lead} s za duchem`;info.style.color=lead>=0?"#56d39b":"#ff6b78";
+    info.textContent=ghostGap(lead);info.style.color=lead>=0?"#56d39b":"#ff6b78";
     let i=ghost.rec.findIndex((s,k)=>ghostT(s,k)>lapTime);if(i<0)i=ghost.rec.length;
     const a=i?ghost.rec[i-1]:{dist:0,t:0},b=ghost.rec[i]||a;
     const f=Math.min(1,Math.max(0,(lapTime-(a.t??i))/(((b.t??i+1)-(a.t??i))||1)));
