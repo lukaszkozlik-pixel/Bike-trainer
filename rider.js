@@ -7,7 +7,7 @@ const drawRider3D=(()=>{
   const unit=a=>a.map(v=>v/Math.hypot(...a));
   const cross=([x,y,z],[u,v,w])=>[y*w-z*v,z*u-x*w,x*v-y*u];
   const dark=0x172137,white=0xf5fbff,skin=0xf4ac79,red=0xff3049,steel=0xaac7d3;
-  function geometry(ghost,phase,wheel){
+  function geometry(ghost,phase,wheel,lit=false){
     const fixed=phase===undefined,out=[],mint=ghost?0xbc89ff:0x00d6b1;
     function tri(a,b,c,col){
       for(const p of [a,b,c])out.push(...p,(col>>16)/255,(col>>8&255)/255,(col&255)/255);
@@ -40,6 +40,10 @@ const drawRider3D=(()=>{
       }
     }
     if(fixed){
+      if(lit){
+        oval([-.375,0,.9],.049,.07,.07,0xff1529);
+        oval([.51,0,.97],.06,.07,.065,0xfffbc7);
+      }
       const head=[.32,0,.84];
       tube(bb,seat,.032,red);tube(bb,head,.043,red);tube([-.212,0,.79],head,.028,red);
       tube(head,bar,.024,dark);tube([.39,-.21,.94],[.39,.21,.94],.022,dark);
@@ -121,17 +125,17 @@ const drawRider3D=(()=>{
     const cam=gl.getUniformLocation(program,"camera"),buffers=new Map();
     canvas.onwebglcontextlost=e=>{e.preventDefault();};
     canvas.onwebglcontextrestored=()=>{renderer=null;};
-    return (c,a,p,g,phase,wheel,ghost,lean=0)=>{
+    return (c,a,p,g,phase,wheel,ghost,lean=0,lit=false)=>{
       if(gl.isContextLost())return false;
       gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
       gl.uniform1f(roll,lean*tau/360);
       gl.uniform3f(cam,a*tau/360,p*tau/360,Math.atan(g/100));
-      for(const id of [ghost,"moving"]){
+      for(const id of [lit?"lit":ghost,"moving"]){
         if(!buffers.has(id))buffers.set(id,{buffer:gl.createBuffer()});
         const entry=buffers.get(id);
         gl.bindBuffer(gl.ARRAY_BUFFER,entry.buffer);
         if(!entry.count||id==="moving"&&(phase!==entry.phase||wheel!==entry.wheel)){
-          const data=id==="moving"?geometry(ghost,phase,wheel):geometry(ghost);
+          const data=id==="moving"?geometry(ghost,phase,wheel):geometry(ghost,undefined,undefined,lit);
           gl.bufferData(gl.ARRAY_BUFFER,data,id==="moving"?gl.DYNAMIC_DRAW:gl.STATIC_DRAW);
           entry.count=data.length/6;entry.phase=phase;entry.wheel=wheel;
         }

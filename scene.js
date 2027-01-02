@@ -97,12 +97,13 @@ function mountScenery(map,pack){
   let enabled=false,controller,last,origin,previous=-Infinity,features=pack?.data?.features||[];
   const empty={type:"FeatureCollection",features:[]};
   map.addSource("scenery",{type:"geojson",data:empty,maxzoom:17,tolerance:.15,attribution:LAYERS.map.credit+" · ODbL"});
-  for(const faded of [false,true])map.addLayer({id:faded?"scenery-faded":"scenery",...(faded?{filter:false}:{}),type:"fill-extrusion",source:"scenery",minzoom:14,layout:{visibility:"none"},
+  for(const faded of [false,true])map.addLayer({id:faded?"scenery-faded":"scenery",filter:faded?false:["!",["has","solid"]],type:"fill-extrusion",source:"scenery",minzoom:14,layout:{visibility:"none"},
     paint:{"fill-extrusion-height":["get","top"],"fill-extrusion-base":["get","base"],"fill-extrusion-color":["get","color"],"fill-extrusion-opacity":faded?.16:1}});
   const canopy=mountCanopy(map);
   try{mountBuildingDetails(map);}catch(e){console.warn("Detale budynków",e);}
+  try{mountRoadWorld(map);}catch(e){console.warn("Żywy świat",e);}
   const setScenery=watchScenery(map);
-  let frameKey="",coverage=0;
+  let frameKey="",coverage=0,seekTimer,requested,urgent=false;
   const far=(a,b,m)=>!a||a.distanceTo(b)>m;
   function update(){
     const visible=sceneOptions.world&&map.getPitch()>=20;
@@ -110,7 +111,7 @@ function mountScenery(map,pack){
       enabled=visible;
       for(const layer of ["scenery","scenery-faded"])map.setLayoutProperty(layer,"visibility",enabled?"visible":"none");
       map.setSky(enabled?{"sky-color":"#519deb","horizon-color":"#f6fcff","fog-color":"#d6e5ec","sky-horizon-blend":.68,"horizon-fog-blend":.45,"fog-ground-blend":.48}:undefined);
-      if(enabled)map.setLight({anchor:"map",position:[1.5,210,35],intensity:.42});
+      map.updateWorld?.();
     }
     if(document.hidden)return;
     const c=map.getCenter(),frame=enabled?droneFrame(map):null;
@@ -123,23 +124,37 @@ function mountScenery(map,pack){
     }
     if(pack||!allowRaster(map)){controller?.abort();return;}
     const radius=frame?Math.min(3500,Math.max(620,Math.ceil(frame.extent+220))):620;
-    if(controller||(!far(origin,c,310)&&radius<=coverage+25)||performance.now()-previous<(radius>coverage?4500:25000))return;
+    if(controller||seekTimer||(!far(origin,c,310)&&radius<=coverage+25))return;
+    if(!urgent&&performance.now()-previous<(radius>coverage?4500:25000))return;
+    urgent=false;requested=c;
     previous=performance.now();
     const area="(around:620,"+c.lat.toFixed(5)+","+c.lng.toFixed(5)+")";
     const woods=area.replace("around:620,","around:"+radius+",");
     const forest=forestQuery(woods,[{lat:c.lat,lon:c.lng}]);
     const data='[out:json][timeout:18];'+forest.prefix+'('+forest.extra+'way["building"]'+area+';'+['["natural"="wood"]','["landuse"="forest"]','["leisure"="park"]'].map(f=>"way"+f+woods+";").join("")+");out geom;";
     controller=new AbortController();
-    const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(21000)]);
+    const task=controller;
+    const signal=AbortSignal.any([task.signal,AbortSignal.timeout(21000)]);
     fetch("https://overpass-api.de/api/interpreter",{method:"POST",body:new URLSearchParams({data}),signal})
       .then(r=>r.ok?r.json():null).then(json=>{
         if(signal.aborted||!Array.isArray(json?.elements))return;
         features=json.elements.flatMap(mapFeatures);origin=c;coverage=radius;last=null;
         if(!features.length)setScenery(empty);
         update();
-      }).catch(()=>{}).finally(()=>{controller=null;});
+      }).catch(()=>{}).finally(()=>{if(controller===task)controller=null;});
   }
+  map.afterSeek=()=>{
+    if(pack||!allowRaster(map))return;
+    clearTimeout(seekTimer);
+    seekTimer=setTimeout(()=>{
+      seekTimer=null;
+      const c=map.getCenter();
+      if(controller&&far(requested,c,500)){controller.abort();controller=null;}
+      urgent=!controller&&far(origin,c,500);
+      update();
+    },500);
+  };
   map.refreshScene=force=>{if(force)last=null;update();};map.on("pitchend",update);map.on("zoomend",update);map.on("resize",update);update();
   const timer=setInterval(update,1500);
-  map.once("remove",()=>{clearInterval(timer);controller?.abort();delete map.refreshScene;});
+  map.once("remove",()=>{clearInterval(timer);clearTimeout(seekTimer);controller?.abort();delete map.afterSeek;delete map.refreshScene;});
 }

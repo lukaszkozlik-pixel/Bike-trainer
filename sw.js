@@ -11,6 +11,7 @@ const CORE_ASSETS = [
   "./updates.js",
   "./details.js",
   "./scene.js",
+  "./world.js",
   "./rider.js",
   "./styles.css",
   "./app.js",

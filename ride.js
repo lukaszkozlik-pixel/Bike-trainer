@@ -91,7 +91,7 @@ function updateHud(){
         ghostMarker=new maplibregl.Marker({element:el,anchor:"center",pitchAlignment:"viewport",rotationAlignment:"viewport"})
           .setLngLat(coordsOf(p)).addTo(state.map);
       }
-      ghostMarker.setLngLat(coordsOf(p));turnBike(distance,state.map,ghostMarker);
+      ghostMarker.routeM=distance;ghostMarker.setLngLat(riderCoords(distance,state.map));turnBike(distance,state.map,ghostMarker);
     }
   }
   const c=climbs.find(c=>c.to>pos+20),grade=(a,b)=>100*(elevationAt(b)-elevationAt(a))/((b-a)||1),pc=v=>v.toFixed(1).replace(".",",")+"%";

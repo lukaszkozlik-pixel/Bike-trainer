@@ -91,6 +91,7 @@ function createMap(container,{points=[],rec=[],center=[18.77,49.92],zoom=11,pitc
   try{
     map=new maplibregl.Map({container,style:{version:8,sources,layers},center,zoom,pitch,
       interactive,attributionControl:{compact:true},touchPitch:false,maxPitch:ride?83:70,maxZoom:ride?21:19});
+    if(relief)joinTerrainEdges(map);
     if(ride)map.once("style.load",()=>{
       mountScenery(map,savedPack);
       mountPavement(map);

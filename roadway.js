@@ -8,6 +8,23 @@ $("pavement").onchange=()=>{
   try{preferences.setItem("elitePavement",$("pavement").checked?"on":"off");}catch{}
   state.map?.refreshPavement?.();
 };
+const roadWidthM=6;
+function hasRideLanes(pitch,zoom){
+  return $("pavement").checked&&pitch>=20&&zoom>=17.5&&rideCamera()!==rideViews.drone;
+}
+// Przesunięcie tylko do rysowania. Oś GPX i dystans są wspólne dla obu pasów.
+function rideLane(pitch,zoom){
+  return hasRideLanes(pitch,zoom)?roadWidthM/4:0;
+}
+function riderCoords(d,map,pitch=map.getPitch(),zoom=map.getZoom()){
+  const p=pointAt(d),side=rideLane(pitch,zoom);
+  if(!side)return coordsOf(p);
+  const a=bikeHeading(d,2)*Math.PI/180;
+  const v=maplibregl.MercatorCoordinate.fromLngLat(coordsOf(p));
+  const offset=side*v.meterInMercatorCoordinateUnits();
+  v.x+=Math.cos(a)*offset;v.y+=Math.sin(a)*offset;
+  return v.toLngLat().toArray();
+}
 function roadTexture(kind){
   const c=document.createElement("canvas");
   c.width=c.height=128;
@@ -64,7 +81,7 @@ function mountPavement(map){
   map.addSource("pavement",{type:"geojson",data:empty,maxzoom:19,tolerance:.1});
   // Około 6 m szerokości w środkowej części ekranu.
   const latitude=Math.min(75,Math.abs(map.getCenter().lat));
-  const width=6*512*2**19/(40075017*Math.cos(latitude*Math.PI/180));
+  const width=roadWidthM*512*2**19/(40075017*Math.cos(latitude*Math.PI/180));
   const widths=extra=>["interpolate",["exponential",2],["zoom"],17,width/4+extra,21,width*4+extra];
   const band=widths(22);
   const route=["==",["get","kind"],"route"];
@@ -79,9 +96,11 @@ function mountPavement(map){
   let visible=false,key,points,session;
   function refresh(d=state.positionM){
     if(state.map!==map)return;
-    const show=$("pavement").checked&&map.getPitch()>=20&&map.getZoom()>=17.5&&rideCamera()!==rideViews.drone;
+    const show=hasRideLanes(map.getPitch(),map.getZoom());
     if(visible!==show){
       visible=show;
+      if(state.positionMarker)state.positionMarker.setLngLat(riderCoords(map.worldDistance??state.positionM,map));
+      if(ghostMarker&&Number.isFinite(ghostMarker.routeM))ghostMarker.setLngLat(riderCoords(ghostMarker.routeM,map));
       for(const id of ["road-rim","road-bed","road-grain"])map.setLayoutProperty(id,"visibility",show?"visible":"none");
       const size=show?band:base;
       map.setPaintProperty("grade-band","line-width",size);

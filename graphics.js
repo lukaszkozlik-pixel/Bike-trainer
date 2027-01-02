@@ -1,9 +1,12 @@
 /* Limity dotyczą rysowania sceny. Nie zmieniają zapisanych pakietów. */
 const graphics={
-  trees:[0,80,160,240,360],range:[150,300,450,700],quality:["low","normal","high"],fps:[15,30,60,0]
+  trees:[0,80,160,240,360],range:[150,300,450,700],quality:["low","normal","high"],fps:[15,30,60,0],daytime:["auto","dawn","day","dusk","night"]
 };
-const scenePrefs={trees:240,range:700,quality:"normal",fps:30};
-const detailLabels={facades:"Okna, drzwi i faktury ścian",roofs:"Przestrzenne dachy",species:"Drzewa liściaste i iglaste",lod:"Szczegóły zależne od odległości",canopy:"Las w całym widoku drona"};
+const scenePrefs={trees:240,range:700,quality:"normal",fps:30,daytime:"day"};
+const detailLabels={facades:"Okna, drzwi i faktury ścian",roofs:"Przestrzenne dachy",species:"Drzewa liściaste i iglaste",lod:"Szczegóły zależne od odległości",canopy:"Las w całym widoku drona",
+  cyclists:"Inni kolarze",cars:"Samochody z naprzeciwka",signs:"Znaki na zakrętach",
+  lamps:"Latarnie",rails:"Barierki",km:"Słupki kilometrowe",plants:"Krzewy i drzewa przy drodze",
+  shadows:"Cienie",bikeLights:"Światła roweru po zmroku"};
 {
   const group=document.createElement("details");
   group.className="settingsGroup";group.id="graphicsGroup";
@@ -13,6 +16,9 @@ const detailLabels={facades:"Okna, drzwi i faktury ścian",roofs:"Przestrzenne d
     <label>Jakość modeli<select id="gfxQuality"></select></label>
     <label>Płynność jazdy<select id="gfxFps"></select></label>
     <small>Limit dotyczy kamery i kolarza. Bez ograniczenia animacja korzysta z rytmu odświeżania ekranu.</small>
+    <h3>Żywy świat</h3>
+    <label>Pora dnia<select id="gfxDaytime"></select></label>
+    <small>W trybie automatycznym oświetlenie zależy od godziny na urządzeniu. Ruch i wyposażenie pobocza są symulowane w widoku 3D.</small>
     <p id="gfxHint"></p><button class="secondary" type="button">Przywróć domyślne</button></div>`;
   $("mapGroup").after(group);
   const defaults={...scenePrefs};
@@ -30,17 +36,18 @@ const detailLabels={facades:"Okna, drzwi i faktury ścian",roofs:"Przestrzenne d
       try{preferences.setItem("eliteTrainGfx-"+key,box.checked?"on":"off");}catch{}
       apply();
     };
-    $("gfxHint").before(label);
+    if(["facades","roofs","species","lod","canopy"].includes(key))group.querySelector("h3").before(label);
+    else $("gfxHint").before(label);
   }
   function apply(){
     $("gfxHint").textContent=description[scenePrefs.quality]+(scenePrefs.canopy?" W dronie limit drzew rozkłada się na cały widoczny las.":" Drzewa są widoczne do 320 m.")+(scenePrefs.quality==="low"?" Detale budynków są wyłączone w trybie oszczędnym.":"");
-    state.map?.refreshScene?.(true);
+    state.map?.refreshScene?.(true);state.map?.updateWorld?.();
   }
   for(const [key,values] of Object.entries(graphics)){
     const select=group.querySelector("#gfx"+key[0].toUpperCase()+key.slice(1));
     const storage="eliteTrainGfx-"+key;
     for(const value of values){
-      const label=key==="quality"?({low:"Oszczędna",normal:"Standardowa",high:"Wysoka"})[value]:
+      const label=key==="daytime"?({auto:"Automatycznie",day:"Dzień",night:"Noc",dawn:"Poranek",dusk:"Zmierzch"})[value]:key==="quality"?({low:"Oszczędna",normal:"Standardowa",high:"Wysoka"})[value]:
         key==="fps"?(value?value+" FPS":"Bez ograniczenia"):key==="range"?value+" m":value?"Do "+value:"Wyłączone";
       select.add(new Option(label,value));
     }

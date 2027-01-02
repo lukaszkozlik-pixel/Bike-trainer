@@ -6,7 +6,7 @@ for(const fps of [15,30,60,0]){
   const callbacks=new Map(),positions=[],canvas={};
   const map={getPitch:()=>65,isMoving:()=>false,isZooming:()=>false,once:(ev,cb)=>{remove=cb;}};
   const state={map,running:true,followMap:true,lastSpeed:36,totalM:500};
-  const ctx={state,document:{body:{classList:{contains:()=>true}},
+  const ctx={state,getElapsed:()=>time/1000,document:{body:{classList:{contains:()=>true}},
       addEventListener:(ev,cb)=>{visibility=cb;},removeEventListener:()=>{}},
     requestAnimationFrame:cb=>{callbacks.set(++id,cb);return id;},
     cancelAnimationFrame:n=>callbacks.delete(n),performance:{now:()=>time},

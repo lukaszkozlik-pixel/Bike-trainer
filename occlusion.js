@@ -73,7 +73,8 @@ function watchScenery(map){
     if(key===last)return;
     last=key;map.hideDetails?.(ids);
     const hit=ids.length?["in",["get","object"],["literal",ids]]:false;
-    map.setFilter("scenery",ids.length?["!",hit]:null);
+    const simple=["!",["has","solid"]];
+    map.setFilter("scenery",ids.length?["all",simple,["!",hit]]:simple);
     map.setFilter("scenery-faded",hit);
   }
   function schedule(){
@@ -82,7 +83,7 @@ function watchScenery(map){
   map.on("move",schedule);map.on("idle",schedule);
   map.once("remove",()=>clearTimeout(timer));
   return data=>{
-    objects=sceneryIndex(data);map.setDetailData?.(data);
+    objects=sceneryIndex(data);map.worldScenery?.(data);map.setDetailData?.(data);
     map.getSource("scenery").setData(data);
     last=null;
     schedule();

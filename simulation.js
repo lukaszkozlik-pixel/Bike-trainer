@@ -85,6 +85,7 @@ function seekSim(m){
   state.startM=Math.min(state.startM,state.positionM);
   state.lastPositionAt=performance.now();
   state.map?.resetVisualPosition?.();
+  state.map?.afterSeek?.();
   state.followMap=true;updateFollowButton();followPosition(state.positionM,true);
   updateLive();syncSimPanel();
 }

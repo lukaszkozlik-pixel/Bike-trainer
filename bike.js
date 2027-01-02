@@ -1,10 +1,13 @@
 /* Rzut roweru w układzie kamery. Oś X biegnie wzdłuż drogi, Z pionowo.
    Punkt kotwiczenia leży na jezdni pomiędzy oponami. */
 // Minimalny rozmiar pozwala odnaleźć kolarza po oddaleniu mapy.
+function riderPixels(zoom){
+  return Math.max(34,Math.min(86,86*2**((zoom-19)*.45)));
+}
 function scaleBike(el,map){
   if(!el||!map)return;
   const isGhost=el.classList.contains("ghostBike");
-  const base=Math.max(34,Math.min(86,86*2**((map.getZoom()-19)*.45)));
+  const base=riderPixels(map.getZoom());
   let size=map.getPitch()<20?null:Math.round(base);
   if(isGhost){
     const pos=ghostMarker?.getLngLat();
@@ -82,11 +85,11 @@ function turnBike(distance=state.positionM,map=state.map,marker=state.positionMa
   const lean=moving?smoothLean(c,distance,bikeLean(distance,state.lastSpeed)):0;
   if(!moving){c.lean=0;c.leanAt=null;}
   c.dataset.lean=String(lean);
-  const key=[model,angle,pitch,slope,lean,pitch<20?0:phase,pitch<20?0:wheel].join("/");
+  const key=[!!map.bikeLit,model,angle,pitch,slope,lean,pitch<20?0:phase,pitch<20?0:wheel].join("/");
   c.dataset.slope=String(slope);
   if(c.dataset.view===key)return;
   c.dataset.view=key;
-  const rendered=model&&drawRider3D(c,angle,pitch,slope,phase,wheel,!!ghost,lean);
+  const rendered=model&&drawRider3D(c,angle,pitch,slope,phase,wheel,!!ghost,lean,!ghost&&map.bikeLit);
   c.dataset.model=rendered?"3d":"classic";
   if(rendered)return;
   const ctx=c.getContext("2d"),rad=Math.PI/180;
@@ -162,13 +165,16 @@ function turnBike(distance=state.positionM,map=state.map,marker=state.positionMa
 function followPosition(distance,resetZoom=false,dt=.1){
   const map=state.map;
   if(!map||!state.points.length)return;
+  map.worldDistance=distance;map.worldTime=getElapsed();
   const camera=rideCamera(),drone=perspective&&camera===rideViews.drone;
-  const center=coordsOf(pointAt(distance)),bearing=drone?0:perspective?bikeHeading(distance,10)-camera.angle:routeBearing(distance);
+  const zoom=resetZoom?(perspective?camera.zoom:Math.max(16,map.getZoom())):map.getZoom();
+  const center=riderCoords(distance,map,perspective?camera.pitch:0,zoom);
+  const bearing=drone?0:perspective?bikeHeading(distance,10)-camera.angle:routeBearing(distance);
   showRoutePass(map,state.points,distance);
   state.positionMarker.setLngLat(center);
   const target=camera.pitch+(!drone&&mapOptions.camera?roadTilt(distance)*.35:0);
   const pitch=resetZoom||map.getPitch()<20||!mapOptions.camera?target:map.getPitch()+(target-map.getPitch())*(1-Math.pow(.81,dt*10));
-  map.jumpTo({center,bearing,pitch:perspective?pitch:0,...(resetZoom?{zoom:perspective?rideCamera().zoom:Math.max(16,map.getZoom())}:{})});
+  map.jumpTo({center,bearing,pitch:perspective?pitch:0,...(resetZoom?{zoom}:{})});
   map.refreshPavement?.(distance);
   turnBike(distance);
 }
@@ -182,7 +188,7 @@ function initMap(){
   if(state.simulating&&!state.roam)map.on("click",pickSimPoint);
   state.positionMarker=new maplibregl.Marker({element:bikeElement(),anchor:"center",
     pitchAlignment:"viewport",rotationAlignment:"viewport",subpixelPositioning:true})
-    .setLngLat(coordsOf(pointAt(state.positionM))).addTo(map);
+    .setLngLat(riderCoords(state.positionM,map)).addTo(map);
   mountRideFrames(map,state.positionMarker);
   map.addControl(new maplibregl.NavigationControl({showCompass:false}),"top-right");
   let timer;
@@ -231,7 +237,7 @@ function drawMap(){
 function moveMapMarker(){
   if(!state.map||!state.points.length||state.running&&state.followMap)return;
   showRoutePass(state.map,state.points,state.positionM);
-  state.positionMarker.setLngLat(coordsOf(pointAt(state.positionM)));turnBike();
+  state.positionMarker.setLngLat(riderCoords(state.positionM,state.map));turnBike();
 }
 
 // Przecięcie dwóch okręgów o stałej długości ud i podudzi.
@@ -282,11 +288,13 @@ function mountRideFrames(map,marker){
       c.crankPhase=((c.crankPhase||0)+rpm*dt*Math.PI/30)%(2*Math.PI);
       c.wheelPhase=((c.wheelPhase||0)+speed*dt*2*Math.PI/7.56)%(2*Math.PI);
     }
+    map.worldDistance=visual;map.worldTime=getElapsed();
     if(state.followMap&&!touching&&!map.isZooming()&&!map.isMoving()){
       map.followingFrame=true;
       try{followPosition(visual,false,dt);}finally{map.followingFrame=false;}
     }else{
-      if(!state.followMap)marker.setLngLat(coordsOf(pointAt(visual)));
+      map.triggerRepaint?.();
+      if(!state.followMap)marker.setLngLat(riderCoords(visual,map));
       turnBike(visual,map,marker);
     }
   }

@@ -81,15 +81,19 @@ function streetscapeMesh(data,map,center){
       if(len>longest){longest=len;index=i;}
     }
     const sign=Math.sign(area);
-    if(scenePrefs.facades&&(!lod||d<far*.65+25)){
+    const textured=scenePrefs.facades&&(!lod||d<far*.65+25);
+    let solid=false;
+    function walls(closed){
       for(let i=0;i<xy.length;i++){
         const [x,y]=xy[i],[u,v]=xy[(i+1)%xy.length],len=Math.hypot(u-x,v-y);
-        if(len<2)continue;
+        if(!len||(!closed&&len<2))continue;
         const nx=(v-y)*sign/len,ny=(x-u)*sign/len;
-        const w=(a,b,z)=>[a+nx*.105,b+ny*.105,z];
+        const offset=closed?0:.14;
+        const w=(a,b,z)=>[a+nx*offset,b+ny*offset,z];
         const style=p.group==="industry"||p.group==="farm"?3:p.group==="office"?4:p.material==="brick"?2:1;
-        paint([w(x,y,ground),w(u,v,ground),w(u,v,height),w(x,y,height)],wall,.86-.12*nx-.08*ny,
-          i===index?style+4:style,Math.max(1,Math.round(len/(style===3?6:3.6))));
+        const bottom=closed?foot:ground;
+        paint([w(x,y,bottom),w(u,v,bottom),w(u,v,height),w(x,y,height)],wall,.86-.12*nx-.08*ny,
+          textured&&len>=2?(i===index?style+4:style):0,Math.max(1,Math.round(len/(style===3?6:3.6))));
       }
     }
     // Dach oparty na najdłuższej ścianie. Nie przykrywamy dziedzińców.
@@ -106,25 +110,21 @@ function streetscapeMesh(data,map,center){
         // Zamykamy bryłę od spodu i łączymy okap ze ścianą w tej samej siatce.
         // Osobna warstwa MapLibre może próbkować inną wysokość niż model.
         paint([A,D,C,B],roof,.65);
-        for(let i=0;i<xy.length;i++){
-          const [x,y]=xy[i],[a,b]=xy[(i+1)%xy.length];
-          const len=Math.hypot(a-x,b-y);
-          if(!len)continue;
-          const nx=(b-y)*sign/len,ny=(x-a)*sign/len;
-          paint([[x,y,foot],[a,b,foot],[a,b,z],[x,y,z]],wall,.86-.12*nx-.08*ny);
-        }
+        solid=true;
+        walls(true);
         const inset=p.roofShape==="pyramidal"?(r-l)/2:["hipped","half-hipped"].includes(p.roofShape)?Math.min((r-l)*.4,(t-s)*.4):0;
         const E=pt(l+inset,(s+t)/2,h),F=pt(r-inset,(s+t)/2,h);
         paint([A,B,F,E],roof,1.08);paint([C,D,E,F],roof,.76);
         paint([B,C,F],inset?roof:wall,.92);paint([D,A,E],inset?roof:wall,.81);
       }
     }
-    if(out.length/9>first)ranges.push({id:p.object,first,count:out.length/9-first});
+    if(!solid&&textured)walls(false);
+    if(out.length/9>first)ranges.push({id:p.object,solid,first,count:out.length/9-first});
   }
   return {origin,unit,vertices:new Float32Array(out),ranges};
 }
 function mountBuildingDetails(map){
-  let gl,program,vao,buffer,matrix,mesh,data,center,dirty=false,blocked=new Set();
+  let gl,program,vao,buffer,matrix,darkness,mesh,data,center,dirty=false,blocked=new Set();
   function init(context){
     gl=context;program=gl.createProgram();
     function shader(type,source){
@@ -139,9 +139,10 @@ function mountBuildingDetails(map){
       out vec3 base,tex;
       void main(){gl_Position=localToClip*vec4(point,1.);base=tint;tex=surface;}`);
     shader(gl.FRAGMENT_SHADER,`precision highp float;
-      in vec3 base,tex;out vec4 frag;
+      in vec3 base,tex;out vec4 frag;uniform float darkness;
       void main(){
         vec3 color=base;
+        float footprint=max(fwidth(tex.x),fwidth(tex.y));
         if(tex.z>.5){
           vec2 uv=fract(tex.xy);
           float code=mod(tex.z-1.+.01,4.)+1.;
@@ -158,16 +159,20 @@ function mountBuildingDetails(map){
             color=vec3(.88,.86,.78);
             if(a<width&&uv.y>bottom&&uv.y<.80){
               color=entrance?vec3(.29,.215,.17):mix(vec3(.18,.29,.36),vec3(.55,.69,.76),uv.y);
+              if(!entrance&&mod(floor(tex.x)*7.+floor(tex.y)*3.+floor(base.r*17.),11.)<4.)
+                color=mix(color,vec3(2.1,1.52,.62),darkness);
               if(!entrance&&(a<.014||abs(uv.y-.64)<.014))color=vec3(.84,.84,.79);
               if(entrance&&barn)color*=.8+.2*step(.1,fract(uv.y*11.));
             }
           }
         }
-        frag=vec4(color,1.);
+        // Wygaszamy detale mniejsze od piksela, zanim zaczną migotać.
+        frag=vec4(mix(color,base,smoothstep(.08,.30,footprint)),1.);
       }`);
     gl.linkProgram(program);
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
     matrix=gl.getUniformLocation(program,"localToClip");
+    darkness=gl.getUniformLocation(program,"darkness");
     vao=gl.createVertexArray();buffer=gl.createBuffer();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
     for(let i=0;i<3;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,3,gl.FLOAT,false,36,12*i);}
     gl.bindVertexArray(null);dirty=true;
@@ -177,14 +182,14 @@ function mountBuildingDetails(map){
     render(context,args){
       if(!data||!sceneOptions.world||map.getPitch()<20||map.getZoom()<14)return;
       if(dirty){
-        mesh=streetscapeMesh(data,map,center);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+        if(!mesh)mesh=streetscapeMesh(data,map,center);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
         gl.bufferData(gl.ARRAY_BUFFER,mesh.vertices,gl.STATIC_DRAW);dirty=false;
       }
       if(!mesh?.ranges.length)return;
       const m=args.defaultProjectionData.mainMatrix,a=new Float32Array(16);
       for(let i=0;i<12;i++)a[i]=m[i]*mesh.unit;
       for(let i=0;i<4;i++)a[12+i]=m[12+i]+m[i]*mesh.origin.x+m[4+i]*mesh.origin.y;
-      gl.useProgram(program);gl.bindVertexArray(vao);gl.uniformMatrix4fv(matrix,false,a);
+      gl.useProgram(program);gl.bindVertexArray(vao);gl.uniformMatrix4fv(matrix,false,a);gl.uniform1f(darkness,map.worldDark||0);
       gl.disable(gl.CULL_FACE);
       let from=0;
       for(const r of mesh.ranges)if(blocked.has(r.id)){
@@ -197,9 +202,15 @@ function mountBuildingDetails(map){
     onRemove(){gl.deleteBuffer(buffer);gl.deleteVertexArray(vao);gl.deleteProgram(program);}
   };
   map.addLayer(layer);
-  map.setDetailData=next=>{data=next;center=map.getCenter();dirty=true;};
+  map.setDetailData=next=>{
+    data=next;center=map.getCenter();dirty=true;
+    mesh=streetscapeMesh(data,map,center);
+    // Pełna bryła WebGL zastępuje obie bryły MapLibre, także w oddali.
+    const solid=new Set(mesh.ranges.filter(r=>r.solid).map(r=>r.id));
+    for(const f of data.features)if(solid.has(f.properties.object))f.properties.solid=true;
+  };
   map.hideDetails=ids=>{blocked=new Set(ids);};
-  map.on("sourcedata",e=>{if(e.sourceId==="heights"&&e.tile)dirty=true;});
-  map.on("terrain",()=>{dirty=true;});
+  map.on("sourcedata",e=>{if(e.sourceId==="heights"&&e.tile){mesh=null;dirty=true;}});
+  map.on("terrain",()=>{mesh=null;dirty=true;});
   map.on("webglcontextrestored",()=>init(gl));
 }

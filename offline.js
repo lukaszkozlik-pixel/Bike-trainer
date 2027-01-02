@@ -291,3 +291,35 @@ function applyTerrain(map){
   if((map.getTerrain()?.exaggeration??0)===scale)return;
   map.setTerrain(scale>0?{source:"heights",exaggeration:scale}:null);
 }
+
+// MapLibre uzupełnia marginesy DEM przy wczytaniu tylko dla kafli będących
+// jednocześnie w kadrze. Po skoku lub powrocie z pamięci podręcznej oba
+// kafle mogą już być załadowane, lecz wciąż mieć niezależne krawędzie.
+function joinTerrainEdges(map){
+  const recent=new Map();
+  function receive(e){
+    const t=e.tile,c=t?.tileID?.canonical;
+    if(e.sourceId!=="heights"||!c||!t.dem?.backfillBorder)return;
+    const {x,y,z}=c,n=2**z;
+    const key=(a,b)=>z+"/"+((a+n)%n)+"/"+b;
+    const k=key(x,y);
+    if(recent.get(k)?.dem===t.dem)return;
+    recent.delete(k);
+    recent.set(k,{tile:t,dem:t.dem});
+    if(recent.size>32)recent.delete(recent.keys().next().value);
+    let joined=false;
+    for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
+      if(!i&&!j)continue;
+      const other=recent.get(key(x+i,y+j));
+      if(!other||other.tile===t||other.dem.dim!==t.dem.dim)continue;
+      t.dem.backfillBorder(other.dem,i,j);
+      other.dem.backfillBorder(t.dem,-i,-j);
+      t.needsTerrainPrepare=true;
+      if(other.tile.dem===other.dem)other.tile.needsTerrainPrepare=true;
+      joined=true;
+    }
+    if(joined)map.triggerRepaint();
+  }
+  map.on("sourcedata",receive);
+  map.once("remove",()=>{recent.clear();map.off("sourcedata",receive);});
+}

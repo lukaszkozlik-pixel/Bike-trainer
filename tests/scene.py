@@ -113,7 +113,22 @@ with sync_playwright() as pw:
     }""")
     print(checks)
     both,roofs,disabled,small,near,far,a,bgap=checks
-    assert both>roofs>0 and disabled==0 and small<near and far<near
+    assert g.evaluate("""()=>{
+      const m=state.map,d=sceneData(m.pack.data.features,15,50);
+      const full=streetscapeMesh(d,m,m.getCenter());
+      const solid=full.ranges.filter(r=>r.solid);
+      return solid.length>0&&solid.some(r=>full.vertices[r.first*9+8]===0)&&
+        full.vertices.some((v,i)=>i%9===8&&v>0)&&JSON.stringify(m.getFilter("scenery")).includes("solid");
+    }""")
+    assert both>=roofs>0 and disabled==0 and small<near and far<near
+    assert g.evaluate("""()=>{
+      const row=$("slopeNow").parentNode, ghost=$("hudGhost"),prev=ghost.textContent;
+      const mid=e=>{const r=e.getBoundingClientRect();return r.x+r.width/2;};
+      try{return ["","▲ 08:54 przed duchem","Swobodna jazda"].every(msg=>{
+        ghost.textContent=msg;
+        return row.offsetWidth>0&&Math.abs(mid($("slopeNow"))-mid(row))<.6&&Math.abs(mid($("slopeNow"))-mid(document.querySelector(".hud-power")))<1;
+      });}finally{ghost.textContent=prev;}
+    }""")
     assert '08:54 przed' in a and '08:54 za' in bgap
     for mode in ('chase','classic','side','opposite','drone','rear','front'):
         if mode=='drone':g.set_viewport_size({"width":390,"height":812})

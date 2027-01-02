@@ -1,4 +1,29 @@
-# ELITE TRAIN 3.0.5
+# ELITE TRAIN 3.1.1
+
+W widoku z widoczną jezdnią rowerzysta i duch jadą środkiem prawego pasa, 1,5 m od osi drogi. Przy odwróceniu trasy strona zmienia się zgodnie z kierunkiem jazdy. Nocą światło prowadzi po tym samym pasie. W 2D i z drona znacznik pozostaje na śladzie GPX. Dystans, wysokości i opór nie zmieniają się.
+
+Pozostali kolarze mają skalę dobraną do modelu gracza i powiększenia mapy. Przy mijaniu zawodnik jadący w tym samym kierunku zbliża się do prawej krawędzi jezdni.
+
+## Żywy świat
+
+Wybierz trasę, włącz perspektywę i kamerę **Za kolarzem**. W **Ustawieniach → Mapy i teren** pozostaw włączone otoczenie 3D. W **Ustawieniach → Wydajność grafiki → Żywy świat** wybierzesz porę dnia i osobno włączysz lub wyłączysz elementy otoczenia.
+
+- Domyślnie trwa dzień. Poranek, zmierzch i noc są stałymi wariantami. Automat korzysta z lokalnej godziny urządzenia i uproszczonego przebiegu dnia, bez ustalania lokalizacji GPS. Motyw interfejsu działa niezależnie.
+- Wirtualni kolarze jadą w obie strony. Kolarzy jadących w tym samym kierunku można wyprzedzić. Auta nadjeżdżają z przeciwka. Ruch zatrzymuje się z czasem treningu. Nie ma kolizji, premii za jazdę w grupie ani dodatkowego oporu.
+- Zakręty i nachylenie decydują o ustawieniu znaków i barierek. Słupki pojawiają się co 100 m, z numerem na pełnym kilometrze. Krzewy, drzewa i latarnie uzupełniają pobocze. To dekoracje generowane wzdłuż śladu. Mogą pojawiać się również na ścieżkach i nie odwzorowują lokalnej organizacji ruchu.
+- Cienie budynków i drzew są uproszczone. Po zmroku zapalają się latarnie, część okien, reflektory aut i światła roweru. Do lamp na modelu roweru włącz kolarza 3D.
+- Ruch i pobocze są generowane lokalnie w pobliżu kolarza przy powiększeniu co najmniej 15. Działają z dotychczasowymi pakietami map offline.
+
+Test sceny w przeglądarce uruchomisz przez `python tests/world.py` z Playwright i zmienną CHROMIUM wskazującą przeglądarkę Chromium. Zrzuty przedstawiają kontrolowaną symulację na syntetycznej trasie testowej.
+
+## Poprawki z wersji 3.0.6
+
+- W klasycznym HUD nachylenie pozostaje pośrodku pod mocą, niezależnie od informacji o duchu.
+- Przy przejściu między kaflami wysokości aplikacja dopasowuje ich brzegi również po skoku w symulacji. Dotyczy to obrazu terenu. Profil GPX i opór pozostają bez zmian. Dotychczasowe pakiety offline działają bez ponownego pobierania.
+- Zamknięte modele budynków zastępują nakładające się bryły. Drobne detale elewacji zanikają wraz z odległością.
+- Po przewinięciu symulacji o ponad 500 m poza poprzednie centrum aplikacja może wcześniej pobrać nowe otoczenie. Po zakończeniu przewijania odczekuje pół sekundy. Czas wyświetlenia budynków zależy od odpowiedzi serwera.
+
+## Płynność jazdy
 
 **Ustawienia → Wydajność grafiki → Płynność jazdy** pozwalają wybrać 15, 30 (domyślnie), 60 FPS lub „Bez ograniczenia”. Kamera, korby i koła korzystają z jednego cyklu odświeżania ekranu. Limit dotyczy animacji jazdy. Faktyczna liczba wyświetlanych klatek zależy od telefonu i przeglądarki. Pauza i ukrycie karty zatrzymują animację. Wybór jest zapamiętywany.
 
